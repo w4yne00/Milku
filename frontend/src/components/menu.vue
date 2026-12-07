@@ -1491,7 +1491,7 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
 
 
     .active-upload {
-        color: var(--td-brand-color);
+        color: var(--td-text-color-brand);
     }
 
     .menu_item_active {
@@ -1500,7 +1500,7 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
 
         .menu_icon,
         .menu_title {
-            color: var(--td-brand-color) !important;
+            color: var(--td-text-color-brand) !important;
         }
     }
 
@@ -1734,7 +1734,7 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
             background: var(--td-bg-color-container-hover);
 
             :deep(.submenu_item) {
-                color: var(--td-brand-color);
+                color: var(--td-text-color-brand);
             }
 
             :deep(.menu-more) {
@@ -1787,7 +1787,7 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
         .menu-more {
             display: inline-block;
             font-weight: bold;
-            color: var(--td-brand-color);
+            color: var(--td-text-color-brand);
         }
 
         .submenu_title--batch {
@@ -1883,7 +1883,7 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
 
     &.is-active {
         background: var(--td-bg-color-container-hover);
-        color: var(--td-brand-color);
+        color: var(--td-text-color-brand);
     }
 
     .header-icon-img {

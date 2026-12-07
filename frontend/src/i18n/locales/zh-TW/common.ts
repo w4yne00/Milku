@@ -155,7 +155,7 @@ export default {
     pinned: '已置頂'
   },
   platform: {
-    illustrationCaption: '介面示例',
+    illustrationCaption: '契約違約責任檢索示例',
     description: 'RAG 檢索、智慧代理推論、Wiki 知識庫，讓文件真正被理解和運用',
     rag: 'RAG 增強生成',
     agent: 'ReAct 智慧代理',

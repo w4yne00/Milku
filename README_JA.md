@@ -378,7 +378,7 @@ weknora chat "設計ドキュメントを要約して"
 
 ## ドキュメント
 
-[Milku のドキュメント](./website-docs/README.md)には、インストール、機能、開発の情報があります。上流の情報は [Tencent WeKnora のドキュメント](https://weknora.weixin.qq.com/docs/)を参照してください。
+[Milku クイックスタート](./website-docs/01-getting-started/03-quickstart.md)から始めてください。上流の情報は [Tencent WeKnora のドキュメント](https://weknora.weixin.qq.com/docs/)を参照してください。
 
 | ここから | |
 |---------|---|
@@ -387,7 +387,7 @@ weknora chat "設計ドキュメントを要約して"
 | [設定](./website-docs/01-getting-started/04-configuration.md) | 環境変数とモデル設定 |
 | [トラブルシューティング](./website-docs/01-getting-started/05-troubleshooting.md) | よくある問題と解決方法 |
 | [API ドキュメント](./website-docs/04-api/01-api-overview.md) | REST API の概要 |
-| [リリースノート](https://weknora.weixin.qq.com/docs/07-releases/v0.9.1) | 各バージョンの変更点 |
+| [上流のリリースノート](./website-docs/07-releases/v0.9.1.md) | 各バージョンの変更点 |
 
 ## 開発ガイド
 

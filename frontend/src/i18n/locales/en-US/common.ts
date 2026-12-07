@@ -532,7 +532,7 @@ export default {
     }
   },
   platform: {
-    illustrationCaption: 'Example interface',
+    illustrationCaption: 'Example of looking up liability for breach of contract',
     description: 'RAG retrieval, agentic reasoning and Wiki knowledge bases — so your documents are truly understood and put to work',
     rag: 'RAG Enhanced Generation',
     agent: 'ReAct Agent',

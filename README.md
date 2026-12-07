@@ -378,7 +378,7 @@ For headless / CI use, set `WEKNORA_API_KEY` + `WEKNORA_HOST` and skip `auth log
 
 ## Documentation
 
-The [Milku documentation](./website-docs/README.md) covers setup, features, and development. [Tencent WeKnora documentation](https://weknora.weixin.qq.com/docs/) is the upstream reference.
+Start with the [Milku quickstart](./website-docs/01-getting-started/03-quickstart.md). [Tencent WeKnora documentation](https://weknora.weixin.qq.com/docs/) is the upstream reference.
 
 | Start here | |
 |------------|---|
@@ -387,7 +387,7 @@ The [Milku documentation](./website-docs/README.md) covers setup, features, and 
 | [Configuration](./website-docs/01-getting-started/04-configuration.md) | Environment variables and models |
 | [Troubleshooting FAQ](./website-docs/01-getting-started/05-troubleshooting.md) | Common problems and fixes |
 | [API reference](./website-docs/04-api/01-api-overview.md) | REST API overview |
-| [Release notes](https://weknora.weixin.qq.com/docs/07-releases/v0.9.1) | What changed in each release |
+| [Upstream release notes](./website-docs/07-releases/v0.9.1.md) | What changed in each release |
 
 ## Development
 

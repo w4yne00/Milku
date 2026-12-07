@@ -388,7 +388,7 @@ weknora chat "설계 문서를 요약해 줘"
 
 ## 문서
 
-[Milku 문서](./website-docs/README.md)에서 설치, 기능, 개발 정보를 확인하세요. 업스트림 자료는 [Tencent WeKnora 문서](https://weknora.weixin.qq.com/docs/)에서 볼 수 있습니다.
+[Milku 빠른 시작](./website-docs/01-getting-started/03-quickstart.md)부터 확인하세요. 업스트림 자료는 [Tencent WeKnora 문서](https://weknora.weixin.qq.com/docs/)에서 볼 수 있습니다.
 
 | 여기서 시작 | |
 |------------|---|
@@ -397,7 +397,7 @@ weknora chat "설계 문서를 요약해 줘"
 | [설정](./website-docs/01-getting-started/04-configuration.md) | 환경 변수와 모델 설정 |
 | [문제 해결 FAQ](./website-docs/01-getting-started/05-troubleshooting.md) | 자주 발생하는 문제와 해결 방법 |
 | [API 문서](./website-docs/04-api/01-api-overview.md) | REST API 개요 |
-| [릴리스 노트](https://weknora.weixin.qq.com/docs/07-releases/v0.9.1) | 버전별 변경 사항 |
+| [업스트림 릴리스 노트](./website-docs/07-releases/v0.9.1.md) | 버전별 변경 사항 |
 
 ## 개발자 가이드
 

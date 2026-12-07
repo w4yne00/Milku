@@ -532,7 +532,7 @@ export default {
     }
   },
   platform: {
-    illustrationCaption: '画面の例',
+    illustrationCaption: '契約違反時の責任を検索する例',
     description: 'RAG検索、エージェント推論、Wikiナレッジベースにより、ドキュメントを本当に理解し活用できます',
     rag: 'RAG拡張生成',
     agent: 'ReActエージェント',

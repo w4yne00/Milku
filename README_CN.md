@@ -378,7 +378,7 @@ weknora chat "总结一下设计文档"
 
 ## 文档
 
-[Milku 文档](./website-docs/README.md)涵盖安装、功能与开发。[腾讯 WeKnora 文档](https://weknora.weixin.qq.com/docs/)可作为上游参考。
+从 [Milku 快速上手](./website-docs/01-getting-started/03-quickstart.md)开始。[腾讯 WeKnora 文档](https://weknora.weixin.qq.com/docs/)可作为上游参考。
 
 | 从这里开始 | |
 |------------|---|
@@ -387,7 +387,7 @@ weknora chat "总结一下设计文档"
 | [配置说明](./website-docs/01-getting-started/04-configuration.md) | 环境变量与模型配置 |
 | [常见问题排查](./website-docs/01-getting-started/05-troubleshooting.md) | 常见问题与解决办法 |
 | [API 文档](./website-docs/04-api/01-api-overview.md) | REST API 总览 |
-| [版本说明](https://weknora.weixin.qq.com/docs/07-releases/v0.9.1) | 各版本变更详解 |
+| [上游版本说明](./website-docs/07-releases/v0.9.1.md) | 各版本变更详解 |
 
 ## 开发指南
 

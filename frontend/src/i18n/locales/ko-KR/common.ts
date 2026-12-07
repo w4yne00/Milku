@@ -155,7 +155,7 @@ export default {
     pinned: '고정됨'
   },
   platform: {
-    illustrationCaption: '화면 예시',
+    illustrationCaption: '계약 위반 책임 검색 예시',
     description: 'RAG 검색, 에이전트 추론, Wiki 지식베이스로 문서를 진정으로 이해하고 활용합니다',
     rag: 'RAG 강화 생성',
     agent: 'ReAct 에이전트',

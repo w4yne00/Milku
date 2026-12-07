@@ -1008,8 +1008,8 @@ onMounted(async () => {
   margin: 10px 0 0;
   padding: 8px 12px;
   border-radius: var(--app-radius-md);
-  background: var(--td-success-color-light);
-  color: var(--td-brand-color-active);
+  background: var(--td-brand-color-light);
+  color: var(--td-text-color-brand);
   font-size: 12.5px;
   line-height: 1.5;
   font-family: var(--app-font-family);
@@ -1051,12 +1051,12 @@ onMounted(async () => {
     font-size: var(--app-text-lg);
     font-weight: 500;
     border-color: var(--td-brand-color);
-    color: var(--td-brand-color);
+    color: var(--td-text-color-brand);
 
     &:hover {
       border-color: var(--td-brand-color-active);
-      color: var(--td-brand-color-active);
-      background: var(--td-success-color-light);
+      color: var(--td-text-color-brand);
+      background: var(--td-brand-color-light);
     }
   }
 }

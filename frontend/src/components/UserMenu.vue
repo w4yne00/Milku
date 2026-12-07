@@ -215,6 +215,7 @@
 </template>
 
 <script setup lang="ts">
+import { PROJECT_REPOSITORY } from '@/config/brand'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUIStore } from '@/stores/ui'
@@ -234,7 +235,6 @@ import { useRoleLabel, useHomeTenant } from '@/composables/useRoleLabel'
 import { getRootZoom, rectToCssPx, cssViewportSize } from '@/utils/zoom'
 import { openNewUserGuide } from '@/config/contextualGuides'
 import { SETTINGS_MANAGEMENT_SHORTCUT_MIN_ROLE } from '@/config/settingsAccess'
-import { docsUrl } from '@/utils/docsUrl'
 const { t } = useI18n()
 
 const router = useRouter()
@@ -514,13 +514,13 @@ const reopenGuide = () => {
 
 const openDocs = () => {
   menuVisible.value = false
-  window.open(docsUrl('home'), '_blank')
+  window.open(`${PROJECT_REPOSITORY}/blob/main/website-docs/01-getting-started/03-quickstart.md`, '_blank', 'noopener,noreferrer')
 }
 
 // 打开 GitHub
 const openGithub = () => {
   menuVisible.value = false
-  window.open('https://github.com/Tencent/WeKnora', '_blank')
+  window.open(PROJECT_REPOSITORY, '_blank', 'noopener,noreferrer')
 }
 
 // 注销

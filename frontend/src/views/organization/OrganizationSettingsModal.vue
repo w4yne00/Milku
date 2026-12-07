@@ -1,7 +1,10 @@
 <template>
-  <SettingsModalShell :visible="visible" :title="modalTitle" v-model="currentSection" :nav-groups="navGroups"
+  <SettingsModalShell :visible="visible" :title="`${PRODUCT_NAME} · ${modalTitle}`" v-model="currentSection" :nav-groups="navGroups"
     :overlay-class="isCreateMode ? 'organization-create-overlay' : ''"
     :z-index="2000" @close="modalShell.requestClose">
+    <template #sidebar-title>
+      <ProductBrand /> · {{ modalTitle }}
+    </template>
     <template #nav-icon="{ item, active }">
       <img v-if="item.key === 'sharedAgents'" :src="active ? agentIconActiveSrc : agentIconSrc"
         class="nav-icon nav-icon-img" alt="" aria-hidden="true" />
@@ -750,6 +753,8 @@
 </template>
 
 <script setup lang="ts">
+import { PRODUCT_NAME } from '@/config/brand'
+import ProductBrand from '@/components/ProductBrand.vue'
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
@@ -2157,7 +2162,7 @@ watch(addMemberPopupVisible, (visible) => {
   thead th { font-weight: 500; color: var(--td-text-color-primary); }
   tbody th { font-weight: 400; }
   tbody tr { border-top: 1px solid var(--td-component-stroke); }
-  .permission-allowed { display: inline-flex; vertical-align: middle; color: var(--td-brand-color); }
+  .permission-allowed { display: inline-flex; vertical-align: middle; color: var(--td-text-color-brand); }
   .permission-unavailable { color: var(--td-text-color-placeholder); }
 }
 
@@ -2224,7 +2229,7 @@ watch(addMemberPopupVisible, (visible) => {
 }
 
 .avatar-popover-content .avatar-clear-btn:hover {
-  color: var(--td-brand-color-active);
+  color: var(--td-text-color-brand);
 }
 
 // 邀请卡片样式
@@ -2243,7 +2248,7 @@ watch(addMemberPopupVisible, (visible) => {
 
       .invite-icon {
         font-size: var(--app-text-xl);
-        color: @primary-color;
+        color: var(--td-text-color-brand);
       }
 
       .invite-method-title {
@@ -2268,7 +2273,7 @@ watch(addMemberPopupVisible, (visible) => {
       font-size: var(--app-text-xl);
       font-weight: 600;
       letter-spacing: 2px;
-      color: @primary-color;
+      color: var(--td-text-color-brand);
     }
 
     .invite-code-actions {
@@ -2391,7 +2396,7 @@ watch(addMemberPopupVisible, (visible) => {
 
   &:hover {
     background-color: var(--td-bg-color-secondarycontainer);
-    color: var(--td-brand-color);
+    color: var(--td-text-color-brand);
   }
 
   &:focus-visible {
@@ -2587,7 +2592,7 @@ watch(addMemberPopupVisible, (visible) => {
 
   .owner-tag {
     background: var(--td-brand-color-light);
-    color: @primary-color;
+    color: var(--td-text-color-brand);
   }
 }
 
@@ -2682,7 +2687,7 @@ watch(addMemberPopupVisible, (visible) => {
         margin-left: auto;
         font-size: var(--app-text-sm);
         font-weight: 500;
-        color: var(--td-brand-color);
+        color: var(--td-text-color-brand);
         padding: 2px 8px;
         background: var(--td-brand-color-light);
         border-radius: var(--app-radius-xs);
@@ -2710,7 +2715,7 @@ watch(addMemberPopupVisible, (visible) => {
           color: var(--td-text-color-secondary);
 
           .t-icon {
-            color: var(--td-brand-color);
+            color: var(--td-text-color-brand);
           }
         }
 
@@ -3027,7 +3032,7 @@ watch(addMemberPopupVisible, (visible) => {
           margin-left: auto;
           font-size: var(--app-text-2xs);
           font-weight: 500;
-          color: var(--td-brand-color);
+          color: var(--td-text-color-brand);
           padding: 1px 5px;
           background: var(--td-brand-color-light);
           border-radius: var(--app-radius-xs);
@@ -3053,7 +3058,7 @@ watch(addMemberPopupVisible, (visible) => {
           }
 
           &.has .t-icon {
-            color: var(--td-brand-color);
+            color: var(--td-text-color-brand);
           }
 
           &.no {
@@ -3189,14 +3194,14 @@ watch(addMemberPopupVisible, (visible) => {
 
     &:hover,
     &:focus-visible {
-      color: var(--td-brand-color);
+      color: var(--td-text-color-brand);
       background: color-mix(in srgb, var(--td-brand-color) 8%, var(--td-bg-color-secondarycontainer));
       outline: none;
     }
 
     &.active {
       background: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
-      color: var(--td-brand-color);
+      color: var(--td-text-color-brand);
       font-weight: 500;
     }
   }

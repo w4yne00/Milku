@@ -1,6 +1,6 @@
-# 安装部署
+# Milku 安装部署
 
-WeKnora 支持 Docker Compose、Kubernetes Helm、Lite 单二进制和桌面应用。服务器部署可选择 Compose 或 Helm；本地使用可选择 Lite；参与开发时使用独立的开发编排。各方式的依赖、启动命令和数据目录如下。
+[Milku](https://github.com/w4yne00/Milku) 沿用 [WeKnora](https://github.com/Tencent/WeKnora) 的部署方式，支持 Docker Compose、Kubernetes Helm、Lite 单二进制和桌面应用。服务器部署可选择 Compose 或 Helm；本地使用可选择 Lite；参与开发时使用独立的开发编排。各方式的依赖、启动命令和数据目录如下。
 
 ## 部署形态总览
 
@@ -47,10 +47,10 @@ Compose 默认 ParadeDB 镜像自 `v0.22.6-pg17` 起 x86 CPU 基线为 `x86-64-v
 
 ## 一、Docker Compose 标准部署（docker-compose.yml）
 
-最快路径：
+默认 Compose 配置拉取上游 WeKnora 镜像。Milku 离线交付见[首版方案](https://github.com/w4yne00/Milku/issues/1)。
 
 ```bash
-git clone https://github.com/Tencent/WeKnora.git && cd WeKnora
+git clone https://github.com/w4yne00/Milku.git && cd Milku
 cp .env.example .env              # 编辑必填项：DB_USER/DB_PASSWORD/DB_NAME、REDIS_PASSWORD、JWT_SECRET、SYSTEM_AES_KEY
 make start-all                # 等价 ./scripts/start_all.sh（默认拉取最新镜像）
 # 或直接：

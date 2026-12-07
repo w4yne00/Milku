@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { fixture, flush } from '../../test-utils/vueFixture.ts'
 import type { TenantInviteCandidate } from '../../api/organization'
+import * as brand from '../../config/brand.ts'
 
 const SEARCH_DELAY_MS = 300
 
@@ -43,6 +44,7 @@ async function setup(t: TestContext) {
     'vue-router': { useRouter: () => ({ push() {} }) },
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
     'tdesign-vue-next': { MessagePlugin: messages },
+    '@/config/brand': brand,
     '@/stores/organization': { useOrganizationStore: () => organizationStore },
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true, canAccessAllTenants: false }) },
     '@/composables/useModalShell': { useModalShell: () => ({ markClean() {}, requestClose() {} }) },

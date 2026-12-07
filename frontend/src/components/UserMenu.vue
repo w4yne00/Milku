@@ -215,6 +215,7 @@
 </template>
 
 <script setup lang="ts">
+import { PROJECT_REPOSITORY } from '@/config/brand'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUIStore } from '@/stores/ui'
@@ -520,7 +521,7 @@ const openDocs = () => {
 // 打开 GitHub
 const openGithub = () => {
   menuVisible.value = false
-  window.open('https://github.com/Tencent/WeKnora', '_blank')
+  window.open(PROJECT_REPOSITORY, '_blank', 'noopener,noreferrer')
 }
 
 // 注销

@@ -1,7 +1,10 @@
 <template>
-  <SettingsModalShell :visible="visible" :title="modalTitle" v-model="currentSection" :nav-groups="navGroups"
+  <SettingsModalShell :visible="visible" :title="`${PRODUCT_NAME} · ${modalTitle}`" v-model="currentSection" :nav-groups="navGroups"
     :overlay-class="isCreateMode ? 'organization-create-overlay' : ''"
     :z-index="2000" @close="modalShell.requestClose">
+    <template #sidebar-title>
+      <ProductBrand /> · {{ modalTitle }}
+    </template>
     <template #nav-icon="{ item, active }">
       <img v-if="item.key === 'sharedAgents'" :src="active ? agentIconActiveSrc : agentIconSrc"
         class="nav-icon nav-icon-img" alt="" aria-hidden="true" />
@@ -750,6 +753,8 @@
 </template>
 
 <script setup lang="ts">
+import { PRODUCT_NAME } from '@/config/brand'
+import ProductBrand from '@/components/ProductBrand.vue'
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'

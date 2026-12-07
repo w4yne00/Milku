@@ -17,7 +17,7 @@
           <div class="settings-container">
             <aside class="settings-sidebar">
               <div class="sidebar-header">
-                <h2 class="sidebar-title">{{ title }}</h2>
+                <h2 class="sidebar-title"><slot name="sidebar-title">{{ title }}</slot></h2>
                 <slot name="sidebar-header-extra" />
               </div>
               <nav class="settings-nav" :data-guide="navGuide || undefined">

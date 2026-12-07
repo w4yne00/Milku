@@ -1,6 +1,9 @@
 <template>
-  <SettingsModalShell :visible="visible" :title="$t('general.settings')" overlay-class="all-settings-overlay"
+  <SettingsModalShell :visible="visible" :title="`${PRODUCT_NAME} · ${$t('general.settings')}`" overlay-class="all-settings-overlay"
     @close="modalShell.requestClose">
+    <template #sidebar-title>
+      <ProductBrand /> · {{ $t('general.settings') }}
+    </template>
     <template #nav>
       <template v-for="group in navGroups" :key="group.key">
         <div class="nav-group-title">{{ group.label }}</div>
@@ -208,6 +211,8 @@
 </template>
 
 <script setup lang="ts">
+import { PRODUCT_NAME } from '@/config/brand'
+import ProductBrand from '@/components/ProductBrand.vue'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { LocationQueryRaw } from 'vue-router'

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -65,5 +66,10 @@ func TestGetAgentToolsServesTheToolCatalog(t *testing.T) {
 	require.True(t, body.Data.Tools[byName[tools.ToolWikiDeletePage]].Danger)
 	require.Equal(t, []string{"wiki"}, body.Data.Tools[byName[tools.ToolWikiSearch]].Requirement.AllOf)
 	require.Equal(t, tools.DefaultAllowedTools(), body.Data.DefaultTools)
-	require.Equal(t, tools.SwitchManagedTools(), body.Data.SwitchManagedTools)
+	require.NotContains(t, byName, tools.ToolWebSearch)
+	require.NotContains(t, byName, tools.ToolWebFetch)
+	managedTools := slices.DeleteFunc(tools.SwitchManagedTools(), func(name string) bool {
+		return name == tools.ToolWebSearch || name == tools.ToolWebFetch
+	})
+	require.Equal(t, managedTools, body.Data.SwitchManagedTools)
 }

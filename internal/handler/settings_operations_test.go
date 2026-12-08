@@ -403,13 +403,13 @@ func TestDataSourceResourcePatchRejectsConcurrentConfigChange(t *testing.T) {
 		return &types.KnowledgeBase{ID: "kb", TenantID: 1}, nil
 	}}
 	original := &types.DataSource{
-		ID: "ds", TenantID: 1, KnowledgeBaseID: "kb", Type: "notion",
+		ID: "ds", TenantID: 1, KnowledgeBaseID: "kb", Type: types.ConnectorTypeGitLab,
 		Status: types.DataSourceStatusPaused,
-		Config: types.JSON(`{"type":"notion","resource_ids":["old"],"settings":{"version":"old"}}`),
+		Config: types.JSON(`{"type":"gitlab","resource_ids":["old"],"settings":{"version":"old"}}`),
 	}
 	require.NoError(t, repo.Create(context.Background(), original))
 	base := service.NewDataSourceService(repo, nil, nil, kb, nil, nil, scheduler, nil, nil, nil)
-	newConfig := types.JSON(`{"type":"notion","resource_ids":["other"],"settings":{"version":"new"}}`)
+	newConfig := types.JSON(`{"type":"gitlab","resource_ids":["other"],"settings":{"version":"new"}}`)
 	svc := &interleavedDataSourceService{DataSourceService: base, afterRead: func() {
 		require.NoError(t, db.Model(&types.DataSource{}).Where("id = ?", "ds").Update("config", newConfig).Error)
 	}}
@@ -428,7 +428,7 @@ func TestDataSourceResourcePatchRejectsConcurrentConfigChange(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(
 		t,
-		`{"type":"notion","credentials":null,"resource_ids":["requested"],"settings":{"version":"new"}}`,
+		`{"type":"gitlab","credentials":null,"resource_ids":["requested"],"settings":{"version":"new"}}`,
 		string(saved.Config),
 	)
 }

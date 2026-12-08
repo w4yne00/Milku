@@ -141,7 +141,7 @@ func (s *DataSourceService) ListDataSources(ctx context.Context, kbID string) ([
 	// Attach latest sync log to each data source
 	supported := make([]*types.DataSource, 0, len(dataSources))
 	for _, ds := range dataSources {
-		if !datasource.DeploymentConnectorAvailable(ds.Type) {
+		if !datasource.DeploymentSourceVisible(ds) {
 			continue
 		}
 		log, _ := s.syncLogRepo.FindLatest(ctx, ds.ID)
@@ -322,6 +322,11 @@ func (s *DataSourceService) UpdateDataSourceCredentials(
 	}
 	if err := s.dsRepo.Update(ctx, existing); err != nil {
 		return nil, err
+	}
+	if existing.Status == types.DataSourceStatusActive && existing.SyncSchedule != "" {
+		if err := s.scheduler.AddOrUpdate(existing); err != nil {
+			logger.Warnf(ctx, "failed to register cron for ds=%s: %v", existing.ID, err)
+		}
 	}
 	logger.Infof(ctx, "DataSource credentials updated: id=%s", secutils.SanitizeForLog(id))
 	recordKBActivity(ctx, s.audit, existing.TenantID, existing.KnowledgeBaseID, types.AuditActionDataSourceUpdated,

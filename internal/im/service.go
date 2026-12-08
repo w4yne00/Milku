@@ -3220,12 +3220,15 @@ type ChannelWithAgent struct {
 // overview lists stay consistent after agent removal.
 func (s *Service) ListChannelsByTenant(ctx context.Context, tenantID uint64) ([]ChannelWithAgent, error) {
 	builtinIDs := types.GetBuiltinAgentIDs()
-	var rows []ChannelWithAgent
+	var rows []struct {
+		ChannelWithAgent
+		Credentials types.JSON
+	}
 	q := s.db.Table("im_channels AS c").
 		Select(`c.id, c.tenant_id, c.agent_id,
                 COALESCE(a.name, '') AS agent_name,
                 c.platform, c.name, c.enabled, c.mode, c.output_mode, c.locale,
-                c.session_mode, c.bot_identity, c.created_at, c.updated_at`).
+                c.session_mode, c.bot_identity, c.created_at, c.updated_at, c.credentials`).
 		Joins(`LEFT JOIN custom_agents AS a
                ON a.id = c.agent_id AND a.tenant_id = c.tenant_id AND a.deleted_at IS NULL`).
 		Where("c.tenant_id = ? AND c.deleted_at IS NULL", tenantID)
@@ -3238,8 +3241,15 @@ func (s *Service) ListChannelsByTenant(ctx context.Context, tenantID uint64) ([]
 	if err != nil {
 		return nil, err
 	}
-	relocalizeBuiltinChannelAgentNames(ctx, rows)
-	return rows, nil
+	channels := make([]ChannelWithAgent, 0, len(rows))
+	for _, row := range rows {
+		config := &IMChannel{Platform: row.Platform, Mode: row.Mode, Credentials: row.Credentials}
+		if ValidateDeploymentChannel(config) == nil {
+			channels = append(channels, row.ChannelWithAgent)
+		}
+	}
+	relocalizeBuiltinChannelAgentNames(ctx, channels)
+	return channels, nil
 }
 
 // relocalizeBuiltinChannelAgentNames overlays YAML i18n names onto overview
@@ -3379,6 +3389,19 @@ func (s *Service) ToggleChannel(channelID string, tenantID uint64) (*IMChannel, 
 	var ch IMChannel
 	if err := s.db.Where("id = ? AND tenant_id = ? AND deleted_at IS NULL", channelID, tenantID).First(&ch).Error; err != nil {
 		return nil, err
+	}
+	if !ch.Enabled {
+		s.mu.RLock()
+		_, registered := s.adapterFactories[ch.Platform]
+		s.mu.RUnlock()
+		if !registered {
+			return nil, DeploymentChannelError("Choose an available messaging platform.")
+		}
+		if DeploymentPlatformSupported(ch.Platform) {
+			if err := ValidateDeploymentChannel(&ch); err != nil {
+				return nil, err
+			}
+		}
 	}
 	ch.Enabled = !ch.Enabled
 	if err := s.db.Save(&ch).Error; err != nil {

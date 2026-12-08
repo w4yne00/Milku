@@ -240,7 +240,7 @@ func (s *embedChannelService) PublicConfig(ctx context.Context, ch *types.EmbedC
 	agentWebSearchEnabled := false
 	agentImageUploadEnabled := false
 	if agent, err := s.agentService.GetAgentByID(ctx, ch.AgentID); err == nil && agent != nil {
-		agentWebSearchEnabled = agent.Config.WebSearchEnabled
+		agentWebSearchEnabled = product.WebSearchAvailable && agent.Config.WebSearchEnabled
 		agentImageUploadEnabled = agent.Config.ImageUploadEnabled
 	}
 	return types.EmbedChannelPublicConfig{

@@ -251,13 +251,6 @@
           <div class="drawer-form">
             <!-- WeCom credentials -->
             <template v-if="formData.platform === 'wecom'">
-              <div class="platform-link-hint">
-                <a href="https://work.weixin.qq.com/" target="_blank" rel="noopener noreferrer" class="doc-link">
-                  {{ $t('agentEditor.im.wecomConsole') }}
-                  <t-icon name="link" class="link-icon" />
-                </a>
-                <span class="hint-text">{{ $t('agentEditor.im.consoleTip') }}</span>
-              </div>
               <template v-if="formData.mode === 'websocket'">
                 <div class="form-item">
                   <label class="form-label">Bot ID</label>
@@ -268,7 +261,7 @@
                   <t-input v-model="formData.credentials.bot_secret" type="password" placeholder="Bot Secret" />
                 </div>
                 <div class="form-item">
-                  <label class="form-label">WebSocket Endpoint</label>
+                  <label class="form-label required">WebSocket Endpoint</label>
                   <t-input v-model="formData.credentials.ws_endpoint" placeholder="wss://im.example.com" />
                   <p class="form-desc">{{ $t('agentEditor.im.wecomWSEndpointHint') }}</p>
                 </div>
@@ -296,7 +289,7 @@
                     style="width: 100%;" />
                 </div>
                 <div class="form-item">
-                  <label class="form-label">API Base URL</label>
+                  <label class="form-label required">API Base URL</label>
                   <t-input v-model="formData.credentials.api_base_url" placeholder="https://im.example.com" />
                   <p class="form-desc">{{ $t('agentEditor.im.wecomAPIBaseURLHint') }}</p>
                 </div>
@@ -305,13 +298,6 @@
 
             <!-- Feishu / Lark credentials — same fields, different open platform -->
             <template v-if="formData.platform === 'feishu' || formData.platform === 'lark'">
-              <div class="platform-link-hint">
-                <a :href="openPlatformConsole.url" target="_blank" rel="noopener noreferrer" class="doc-link">
-                  {{ $t(openPlatformConsole.labelKey) }}
-                  <t-icon name="link" class="link-icon" />
-                </a>
-                <span class="hint-text">{{ $t('agentEditor.im.consoleTip') }}</span>
-              </div>
               <div class="form-item">
                 <label class="form-label">App ID</label>
                 <t-input v-model="formData.credentials.app_id" placeholder="App ID" />
@@ -321,7 +307,7 @@
                 <t-input v-model="formData.credentials.app_secret" type="password" placeholder="App Secret" />
               </div>
               <div class="form-item">
-                <label class="form-label">Base URL</label>
+                <label class="form-label required">Base URL</label>
                 <t-input v-model="formData.credentials.api_base_url" placeholder="https://im.example.com" />
                 <p class="form-desc">{{ $t('agentEditor.im.feishuAPIBaseURLHint') }}</p>
               </div>
@@ -686,14 +672,6 @@ const localeOptions = computed(() => ([
   { value: 'ru-RU' as IMLocale, label: 'Русский' },
 ]));
 
-// Feishu and Lark are the same product on separate clouds, so each has its own
-// open platform console. Bots must be created on the one matching the channel.
-const openPlatformConsole = computed(() =>
-  formData.value.platform === 'lark'
-    ? { url: 'https://open.larksuite.com/', labelKey: 'agentEditor.im.larkConsole' }
-    : { url: 'https://open.feishu.cn/', labelKey: 'agentEditor.im.feishuConsole' },
-);
-
 const drawerTitle = computed(() => {
   if (editingChannel.value) {
     return formData.value.name?.trim() || t('agentEditor.im.unnamed');
@@ -1020,7 +998,7 @@ function resetForm() {
   formData.value = {
     target_agent_id: filterAgentId.value || '',
     platform: 'mattermost',
-    name: defaultChannelName('wecom'),
+    name: defaultChannelName('mattermost'),
     mode: 'webhook',
     output_mode: 'stream',
     locale: '',
@@ -1031,6 +1009,18 @@ function resetForm() {
 }
 
 async function handleSave() {
+  const { platform, mode, credentials } = formData.value;
+  if (!editingChannel.value || editingEnabled.value) {
+    if (platform === 'wecom' && mode === 'websocket') {
+      if (!String(credentials.ws_endpoint || '').trim()) {
+        MessagePlugin.warning(t('agentEditor.im.wecomWSEndpointHint'));
+        return;
+      }
+    } else if (['wecom', 'feishu', 'lark'].includes(platform) && !String(credentials.api_base_url || '').trim()) {
+      MessagePlugin.warning(t(platform === 'wecom' ? 'agentEditor.im.wecomAPIBaseURLHint' : 'agentEditor.im.feishuAPIBaseURLHint'));
+      return;
+    }
+  }
   saving.value = true;
   try {
     // For WeChat, validate that credentials are bound

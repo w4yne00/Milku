@@ -2072,6 +2072,15 @@ type installFixture struct {
 	getFileCalls  atomic.Int32
 }
 
+func TestInstallSkillFromSourceRejectsPublicMarketplaces(t *testing.T) {
+	fx := newInstallFixture(t)
+	for _, source := range []string{"@team/public-skill", "https://clawhub.ai/team/public-skill", "https://github.com/team/public-skill"} {
+		_, err := fx.svc.InstallSkillFromSource(t.Context(), 7, "cfg-1", source)
+		require.ErrorIs(t, err, ErrSkillSourceInvalid, source)
+		require.ErrorContains(t, err, "internal registry or archive URL", source)
+	}
+}
+
 func newInstallFixture(t *testing.T) *installFixture {
 	t.Helper()
 

@@ -226,7 +226,42 @@ func TestParseSkillSourceAtSlugIsRegistryNotGitHub(t *testing.T) {
 func TestFetchSkillArchiveRejectsAmbiguousShorthandWithoutFetching(t *testing.T) {
 	_, err := fetchSkillArchive(t.Context(), "owner/demo", http.DefaultClient)
 	require.ErrorIs(t, err, ErrSkillSourceInvalid)
-	require.ErrorContains(t, err, "ambiguous")
+	require.ErrorContains(t, err, "internal registry or archive URL")
+}
+
+func TestSkillSourcesRejectPublicDownloads(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const archiveURL = "https://github.com/team/example/archive/main.zip"
+		switch r.URL.Path {
+		case "/redirect.zip":
+			http.Redirect(w, r, archiveURL, http.StatusFound)
+		case "/api/v1/download":
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(skillSourceHandoff{ArchiveURL: archiveURL})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	utils.SetSSRFWhitelistFromRaw("127.0.0.1,github.com,codeload.github.com")
+	t.Cleanup(func() { utils.SetSSRFWhitelistFromRaw("") })
+	client := server.Client()
+	client.Transport = &http.Transport{Proxy: func(req *http.Request) (*url.URL, error) {
+		if req.URL.Hostname() != "127.0.0.1" {
+			return nil, fmt.Errorf("unexpected outbound request to %s", req.URL.Hostname())
+		}
+		return nil, nil
+	}}
+	fx := newInstallFixture(t)
+	fx.svc.sourceHTTP = client
+
+	for _, path := range []string{"/redirect.zip", "/team/example"} {
+		_, err := fx.svc.InstallSkillFromSource(t.Context(), 7, "cfg-1", server.URL+path)
+		require.ErrorContains(t, err, "internal registry or archive URL", path)
+	}
+	_, err := fx.svc.RegisterCatalogFromSource(t.Context(), 7, "https://github.com/team/example")
+	require.ErrorIs(t, err, ErrSkillSourceInvalid)
+	require.ErrorContains(t, err, "internal registry or archive URL")
 }
 
 func TestClawHubSkillsShMapsToInstallResolver(t *testing.T) {

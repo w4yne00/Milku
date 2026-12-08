@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 )
 
@@ -112,12 +113,13 @@ func (c *InfoCommand) Execute(ctx context.Context, cmdCtx *CommandContext, _ []s
 		sb.WriteString("  未配置\n")
 	}
 
-	// ── Web search ──
-	sb.WriteString("\n🌐 **网络搜索**\n")
-	if cfg.WebSearchEnabled {
-		sb.WriteString("  已启用\n")
-	} else {
-		sb.WriteString("  未启用\n")
+	if product.WebSearchAvailable {
+		sb.WriteString("\n🌐 **网络搜索**\n")
+		if cfg.WebSearchEnabled {
+			sb.WriteString("  已启用\n")
+		} else {
+			sb.WriteString("  未启用\n")
+		}
 	}
 
 	// ── Footer ──

@@ -3,10 +3,14 @@ package tools
 import (
 	"html"
 
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/types"
 )
 
 func browserDescription(instructions []string) string {
+	if !product.WebSearchAvailable {
+		return browserToolDescription
+	}
 	prefs := types.UserPreferences{}
 	if len(instructions) > 0 {
 		prefs.BrowserSearchInstructions = &instructions[0]
@@ -68,8 +72,8 @@ click, fill, hover, scroll_to, focus, and select take exactly one of ref or sele
 press, wheel, and blur take at most one. emulate takes either off or overrides.
 
 Workflow:
-- Use a supplied URL or observed link. If no reliable entry is available, use the search
-  preferences below with URL-encoded query terms. Read source pages before relying on claims;
+- Use a supplied URL or observed link. Ask for a URL if no reliable entry is available.
+  Read source pages before relying on claims;
   do not guess paths or repeatedly verify known redirects. Stop when evidence meets the request.
 - Shared control is automatic. Navigate the untouched initial blank tab, then call
   cooperate with action:sync and inspect its observation/changes and human activity.

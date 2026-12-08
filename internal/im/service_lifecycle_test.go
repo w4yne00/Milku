@@ -184,6 +184,29 @@ func createLifecycleChannel(t *testing.T, db *gorm.DB, id, agentID string) *IMCh
 	return channel
 }
 
+func TestLegacyCloudChannelCanBeDisabledButCannotRestart(t *testing.T) {
+	db := newLifecycleTestDB(t)
+	svc := newLifecycleTestService(db, nil, "deployment")
+	channel := createLifecycleChannel(t, db, "legacy", "agent-1")
+	if err := db.Model(channel).Update("platform", "feishu").Error; err != nil {
+		t.Fatal(err)
+	}
+	counters := &lifecycleFactoryCounters{}
+	svc.RegisterAdapterFactory("feishu", counters.factory())
+
+	updated, err := svc.ToggleChannel(channel.ID, channel.TenantID)
+	if err != nil || updated.Enabled {
+		t.Fatalf("disable legacy channel: channel=%v, error=%v", updated, err)
+	}
+	if _, err := svc.ToggleChannel(channel.ID, channel.TenantID); err == nil {
+		t.Fatal("enabled a channel without an internal endpoint")
+	}
+	saved, err := svc.GetChannelByIDAndTenant(channel.ID, channel.TenantID)
+	if err != nil || saved.Enabled {
+		t.Fatalf("legacy channel was not left disabled: channel=%v, error=%v", saved, err)
+	}
+}
+
 func TestEnsureChannelAdapterRefreshesStaleConfig(t *testing.T) {
 	db := newLifecycleTestDB(t)
 	channel := createLifecycleChannel(t, db, "channel-refresh", "agent-old")

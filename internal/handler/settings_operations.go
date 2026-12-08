@@ -33,8 +33,6 @@ type PatchWebSearchProviderRequest struct {
 // @Success 200 {object} DataResponse{data=dto.WebSearchProviderResponse}
 // @Security Bearer
 // @Security ApiKeyAuth
-// @x-agent {"id":"web_search_provider.update","risk":"write","role":"admin","target":"web_search_provider.get","label":"name"}
-// @x-agent-hint "Changes name, description or workspace default only; omitted fields and all saved connection parameters and credentials are preserved. Making this the default affects agents that follow the workspace default, not agents with an explicit provider. Providers have no enabled flag: toggle web_search_enabled on the agent instead."
 func (h *WebSearchProviderHandler) PatchProvider(c *gin.Context) {
 	tenant := h.getTenantID(c)
 	if tenant == 0 {

@@ -185,6 +185,9 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 		for _, method := range []string{http.MethodGet, http.MethodPut} {
 			doJSON(t, client, method, baseURL+"/api/v1/tenants/kv/web-search-config", token, nil, http.StatusNotFound, nil)
 		}
+		doJSON(t, client, http.MethodPut, baseURL+"/api/v1/auth/me/preferences", token, map[string]any{
+			"browser_search_instructions": "Use the saved public search service.",
+		}, http.StatusNotFound, nil)
 
 		var connectors []struct {
 			Type string `json:"type"`

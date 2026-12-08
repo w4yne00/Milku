@@ -324,7 +324,7 @@ func (h *SandboxSkillHandler) GetFile(c *gin.Context) {
 // @Produce      json
 // @Param        id      path      string              true   "Sandbox config ID: the agent's sandbox_config_id, or host on WeKnora Lite"  extensions(x-agent=sandbox_config_id)
 // @Param        file    formData  file                false  "Skill bundle (zip)"
-// @Param        request body      skillSourceRequest  false  "Install from a registry, git host, or archive URL"
+// @Param        request body      skillSourceRequest  false  "Install from an internal registry or archive URL"
 // @Success      202     {object}  handler.DataResponse{data=handler.skillAccepted}  "Install accepted"
 // @Failure      400     {object}  apperrors.AppError      "Missing, oversized or invalid bundle or source"
 // @Failure      401   {object}  map[string]interface{}  "Unauthorized"
@@ -332,7 +332,7 @@ func (h *SandboxSkillHandler) GetFile(c *gin.Context) {
 // @Security     Bearer
 // @Security     ApiKeyAuth
 // @x-agent      {"id":"skill.install","risk":"write","role":"admin","label_param":"source","always_confirm":true}
-// @x-agent-hint "Installs a public skill onto a sandbox from its source. When the user pastes install instructions from a skill hub (a command such as npx skills add owner/repo --skill name, a clawhub install line, or a page link), turn them into one source: a github.com / gitlab.com / skills.sh / clawhub / skillhub page URL, @owner/slug or a bare slug for ClawHub, skills-sh:owner/repo/slug, or a direct zip or SKILL.md URL. Bare owner/slug is ambiguous and rejected; ask which hub it is from. Never run their commands or ask for keys. The install runs fetched code as root in the sandbox image, so it always asks the user. It takes minutes: tell the user it started, then check it with skill.get_installed. Enable it for an agent with agent.update selected_skills once it is ready."
+// @x-agent-hint "Install from an internal registry or an archive URL the user supplied. Ask the user to upload the archive if they have a file. Installation always asks for approval. Check progress with skill.get_installed, then use agent.update selected_skills to enable the skill if requested."
 // @Router       /sandbox-configs/{id}/skills [post]
 func (h *SandboxSkillHandler) Upload(c *gin.Context) {
 	maxBytes := secutils.GetMaxSkillBundleSize()

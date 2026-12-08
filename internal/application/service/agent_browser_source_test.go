@@ -58,7 +58,7 @@ func TestBrowserSourceKeepsOtherConfiguredTools(t *testing.T) {
 		_, err = engine.Execute(ctx, "session", "message", "use my browser and other sources", nil)
 		require.NoError(t, err)
 		for _, name := range []string{
-			tools.ToolSearchKnowledge, tools.ToolWebSearch, tools.ToolWebFetch, tools.ToolShellExec,
+			tools.ToolSearchKnowledge, tools.ToolShellExec,
 		} {
 			require.Contains(t, model.lastToolNames, name)
 		}
@@ -101,7 +101,7 @@ func TestBrowserSourceConfigPreservesOtherSelectionsAndResetsNextTurn(t *testing
 	cfg, err := svc.buildAgentConfig(t.Context(), req, &types.Tenant{ID: 1}, 1)
 	require.NoError(t, err)
 	require.True(t, cfg.LocalBrowserEnabled)
-	require.True(t, cfg.WebSearchEnabled)
+	require.False(t, cfg.WebSearchEnabled)
 	require.True(t, cfg.SkillsEnabled)
 	require.Equal(t, "all", cfg.MCPSelectionMode)
 	require.Empty(t, cfg.KnowledgeBases)
@@ -112,7 +112,7 @@ func TestBrowserSourceConfigPreservesOtherSelectionsAndResetsNextTurn(t *testing
 	cfg, err = svc.buildAgentConfig(t.Context(), req, &types.Tenant{ID: 1}, 1)
 	require.NoError(t, err)
 	require.False(t, cfg.LocalBrowserEnabled)
-	require.True(t, cfg.WebSearchEnabled)
+	require.False(t, cfg.WebSearchEnabled)
 	require.True(t, cfg.SkillsEnabled)
 	require.Equal(t, "all", cfg.MCPSelectionMode)
 }

@@ -151,7 +151,7 @@ func (h *IMHandler) ListIMChannels(c *gin.Context) {
 	}
 
 	channels = slices.DeleteFunc(channels, func(channel im.IMChannel) bool {
-		return !im.DeploymentPlatformSupported(channel.Platform)
+		return im.ValidateDeploymentChannel(&channel) != nil
 	})
 	c.JSON(http.StatusOK, gin.H{"data": im.SummarizeIMChannels(channels)})
 }
@@ -172,9 +172,6 @@ func (h *IMHandler) ListAllIMChannels(c *gin.Context) {
 		return
 	}
 
-	channels = slices.DeleteFunc(channels, func(channel im.ChannelWithAgent) bool {
-		return !im.DeploymentPlatformSupported(channel.Platform)
-	})
 	c.JSON(http.StatusOK, gin.H{"data": channels})
 }
 
@@ -273,9 +270,11 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 		}
 	}
 
-	if err := im.ValidateDeploymentChannel(channel); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
+	if channel.Enabled {
+		if err := im.ValidateDeploymentChannel(channel); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 	}
 	if err := h.imService.UpdateChannel(channel); err != nil {
 		logger.Errorf(c.Request.Context(), "[IM] Update channel failed: %v", err)
@@ -363,17 +362,17 @@ func (h *IMHandler) ToggleIMChannel(c *gin.Context) {
 		return
 	}
 
-	channel, err := h.imService.GetChannelByIDAndTenant(channelID, tenantID)
+	channel, err := h.imService.ToggleChannel(channelID, tenantID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "channel not found"})
-		return
-	}
-	if err := im.ValidateDeploymentChannel(channel); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	channel, err = h.imService.ToggleChannel(channelID, tenantID)
-	if err != nil {
+		var deploymentError im.DeploymentChannelError
+		if errors.As(err, &deploymentError) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": deploymentError.Error()})
+			return
+		}
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "channel not found"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to toggle channel"})
 		return
 	}

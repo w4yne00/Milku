@@ -469,11 +469,15 @@ func (s *agentService) CreateAgentEngine(
 	// Browser operations are native BrowserSkill RPCs, independent of shell and sandbox setup.
 	if config.LocalBrowserEnabled && s.browserSkill.Enabled() && !config.SkillInstallMode() {
 		scope := tools.BrowserSkillScope(ctx)
-		instructions, err := s.browserSearchInstructions(ctx)
-		if err != nil {
-			return nil, err
+		var instructions []string
+		if product.WebSearchAvailable {
+			preference, err := s.browserSearchInstructions(ctx)
+			if err != nil {
+				return nil, err
+			}
+			instructions = []string{preference}
 		}
-		toolRegistry.RegisterTool(tools.NewBrowserSkillTool(s.browserSkill, scope, sessionID, instructions))
+		toolRegistry.RegisterTool(tools.NewBrowserSkillTool(s.browserSkill, scope, sessionID, instructions...))
 	}
 
 	if s.collaboration != nil {

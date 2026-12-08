@@ -8,6 +8,11 @@ import (
 	"github.com/Tencent/WeKnora/internal/types"
 )
 
+var (
+	errHostedDataSource = errors.New("Enter an internal data source endpoint.")
+	errConfluenceCloud  = errors.New("Select Confluence Server or Data Center.")
+)
+
 // DeploymentConnectorAvailable mirrors the connectors registered by the application.
 func DeploymentConnectorAvailable(kind string) bool {
 	switch kind {
@@ -49,14 +54,17 @@ func ValidateDeploymentConfig(kind string, cfg *types.DataSourceConfig) error {
 			edition, _ = cfg.Settings["edition"].(string)
 		}
 		if strings.EqualFold(strings.TrimSpace(edition), "cloud") {
-			return errors.New("Select Confluence Server or Data Center.")
+			return errConfluenceCloud
 		}
 		if strings.TrimSpace(endpoint) == "" {
 			endpoint, _ = cfg.Settings["base_url"].(string)
 		}
 	}
-	if !product.HasDeploymentEndpoint(endpoint, hostedDomains...) {
+	if !product.HasDeploymentEndpoint(endpoint) {
 		return errors.New("Enter the endpoint for your internal data source.")
+	}
+	if !product.HasDeploymentEndpoint(endpoint, hostedDomains...) {
+		return errHostedDataSource
 	}
 	return nil
 }
@@ -68,4 +76,13 @@ func ValidateDeploymentSource(ds *types.DataSource) error {
 		return ErrInvalidConfig
 	}
 	return ValidateDeploymentConfig(ds.Type, cfg)
+}
+
+// DeploymentSourceVisible lets users reconfigure internal sources after clearing credentials.
+func DeploymentSourceVisible(ds *types.DataSource) bool {
+	if !DeploymentConnectorAvailable(ds.Type) {
+		return false
+	}
+	err := ValidateDeploymentSource(ds)
+	return !errors.Is(err, errHostedDataSource) && !errors.Is(err, errConfluenceCloud)
 }

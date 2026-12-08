@@ -39,6 +39,27 @@ func TestLegacyDingTalkSourceCannotResumeSync(t *testing.T) {
 	require.Zero(t, testingSource.scheduler.EntryCount())
 }
 
+func TestDataSourceListKeepsInternalSourceAfterClearingCredentials(t *testing.T) {
+	ctx := t.Context()
+	fixture := newSQLiteDataSourceDeleteFixture(t)
+	fixture.ds.Type = types.ConnectorTypeConfluence
+	fixture.ds.Config = types.JSON(`{"credentials":{"edition":"server","base_url":"https://docs.example.test"}}`)
+	require.NoError(t, fixture.dsRepo.Update(ctx, fixture.ds))
+
+	hosted := *fixture.ds
+	hosted.ID = "ds-confluence-cloud"
+	hosted.Config = types.JSON(`{"credentials":{"edition":"cloud","base_url":"https://example.atlassian.net"}}`)
+	require.NoError(t, fixture.dsRepo.Create(ctx, &hosted))
+	svc := &DataSourceService{dsRepo: fixture.dsRepo, syncLogRepo: fixture.syncLogRepo, scheduler: fixture.scheduler}
+	require.NoError(t, svc.ClearDataSourceCredentials(ctx, fixture.ds.ID))
+
+	listed, err := svc.ListDataSources(ctx, fixture.ds.KnowledgeBaseID)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	require.Equal(t, fixture.ds.ID, listed[0].ID)
+	require.Error(t, datasource.ValidateDeploymentSource(listed[0]))
+}
+
 func TestProcessSyncCancelsWhenKnowledgeBaseDeleted(t *testing.T) {
 	ds := &types.DataSource{
 		ID:              "ds-1",

@@ -220,7 +220,7 @@ func (s *TenantSkillService) RegisterCatalogFromArchive(
 	return s.upsertCatalogFromBundle(ctx, tenantID, bundle, archive, true)
 }
 
-// RegisterCatalogFromSource fetches a public skill and records it in the catalog.
+// RegisterCatalogFromSource fetches a skill from an internal source and records it in the catalog.
 func (s *TenantSkillService) RegisterCatalogFromSource(
 	ctx context.Context, tenantID uint64, source string,
 ) (*types.TenantSkillCatalogEntity, error) {

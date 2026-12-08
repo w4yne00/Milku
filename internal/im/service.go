@@ -35,6 +35,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 const (
@@ -3193,9 +3194,7 @@ func (s *Service) ListChannelsByAgent(agentID string, tenantID uint64) ([]IMChan
 }
 
 // ChannelWithAgent augments an IMChannel summary with its owning agent's display name.
-// Credentials are intentionally omitted so this type is safe to return from a
-// tenant-scoped list endpoint; callers that need credentials must use the
-// per-agent endpoint which enforces the same tenant scope anyway.
+// Credentials are omitted so viewers can read tenant and per-agent lists safely.
 type ChannelWithAgent struct {
 	ID          string    `json:"id"`
 	TenantID    uint64    `json:"tenant_id"`
@@ -3243,8 +3242,8 @@ func (s *Service) ListChannelsByTenant(ctx context.Context, tenantID uint64) ([]
 	}
 	channels := make([]ChannelWithAgent, 0, len(rows))
 	for _, row := range rows {
-		config := &IMChannel{Platform: row.Platform, Mode: row.Mode, Credentials: row.Credentials}
-		if ValidateDeploymentChannel(config) == nil {
+		config := &IMChannel{Platform: row.Platform, Mode: row.Mode, Enabled: row.Enabled, Credentials: row.Credentials}
+		if DeploymentChannelVisible(config) {
 			channels = append(channels, row.ChannelWithAgent)
 		}
 	}
@@ -3324,6 +3323,24 @@ func (s *Service) SetChannelKnowledgeBaseID(ctx context.Context, channel *IMChan
 	return nil
 }
 
+// ErrChannelChanged indicates that the saved configuration changed during an edit.
+var ErrChannelChanged = errors.New("Reopen the channel and try again.")
+
+func (s *Service) saveChannelUpdate(channel *IMChannel) error {
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		var saved IMChannel
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("updated_at").
+			Where("id = ? AND tenant_id = ?", channel.ID, channel.TenantID).Take(&saved).Error; err != nil {
+			return err
+		}
+		// An edit or toggle can otherwise overwrite a credential rotation from another request.
+		if !saved.UpdatedAt.Equal(channel.UpdatedAt) {
+			return ErrChannelChanged
+		}
+		return tx.Save(channel).Error
+	})
+}
+
 // UpdateChannel updates a channel and restarts it if needed.
 // Returns a duplicate_bot error if the bot identity is already used by another channel.
 func (s *Service) UpdateChannel(channel *IMChannel) error {
@@ -3333,7 +3350,7 @@ func (s *Service) UpdateChannel(channel *IMChannel) error {
 	if err := s.checkDuplicateBot(channel, channel.ID); err != nil {
 		return err
 	}
-	if err := s.db.Save(channel).Error; err != nil {
+	if err := s.saveChannelUpdate(channel); err != nil {
 		return err
 	}
 	// Restart channel: stop old, start new if enabled
@@ -3404,7 +3421,7 @@ func (s *Service) ToggleChannel(channelID string, tenantID uint64) (*IMChannel, 
 		}
 	}
 	ch.Enabled = !ch.Enabled
-	if err := s.db.Save(&ch).Error; err != nil {
+	if err := s.saveChannelUpdate(&ch); err != nil {
 		return nil, err
 	}
 	if ch.Enabled {

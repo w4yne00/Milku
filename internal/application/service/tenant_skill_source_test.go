@@ -229,6 +229,25 @@ func TestFetchSkillArchiveRejectsAmbiguousShorthandWithoutFetching(t *testing.T)
 	require.ErrorContains(t, err, "internal registry or archive URL")
 }
 
+func TestDeploymentSkillSourceRequiresApprovedHost(t *testing.T) {
+	utils.SetSSRFWhitelistFromRaw("registry.example.test,*.packages.example.test,127.0.0.0/8,github.com")
+	t.Cleanup(func() { utils.SetSSRFWhitelistFromRaw("") })
+
+	for _, source := range []string{
+		"https://registry.example.test/team/demo",
+		"https://skills.packages.example.test/demo.zip",
+		"http://127.0.0.1/demo.zip",
+	} {
+		require.NoError(t, validateDeploymentSkillSource(source), source)
+	}
+	for _, source := range []string{
+		"https://archives.example.test/demo.zip",
+		"https://github.com/team/demo",
+	} {
+		require.ErrorIs(t, validateDeploymentSkillSource(source), errSkillDeploymentSource, source)
+	}
+}
+
 func TestSkillSourcesRejectPublicDownloads(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		const archiveURL = "https://github.com/team/example/archive/main.zip"

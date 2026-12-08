@@ -864,6 +864,7 @@ export default {
       sectionChannel: '채널 정보',
       sectionConnection: '연결 설정',
       sectionCredentials: '플랫폼 자격 증명',
+      editCredentialsHint: '저장된 자격 증명을 유지하려면 비워 두세요.',
       selectPlatform: '플랫폼 선택',
       selectPlatformDesc: '연결할 메시징 플랫폼을 선택하세요',
       enabled: '채널 활성화',

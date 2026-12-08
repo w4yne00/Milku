@@ -1931,6 +1931,7 @@ export default {
       sectionChannel: 'Channel info',
       sectionConnection: 'Connection',
       sectionCredentials: 'Platform credentials',
+      editCredentialsHint: 'Leave fields blank to keep saved credentials.',
       selectPlatform: 'Select platform',
       selectPlatformDesc: 'Choose the messaging platform to connect',
       enabled: 'Enable channel',

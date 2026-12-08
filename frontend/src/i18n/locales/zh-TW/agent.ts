@@ -864,6 +864,7 @@ export default {
       sectionChannel: '通路資訊',
       sectionConnection: '連結設定',
       sectionCredentials: '平台憑證',
+      editCredentialsHint: '留空以保留已儲存的憑證。',
       selectPlatform: '選擇平台',
       selectPlatformDesc: '選擇要接入的即時通訊平台',
       enabled: '啟用通路',

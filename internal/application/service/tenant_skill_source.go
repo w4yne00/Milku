@@ -24,7 +24,7 @@ import (
 // source so the handler can map the class to 400 without matching on text.
 var ErrSkillSourceInvalid = errors.New("skill source is invalid")
 
-var errSkillDeploymentSource = fmt.Errorf("%w: paste an internal registry or archive URL", ErrSkillSourceInvalid)
+var errSkillDeploymentSource = fmt.Errorf("%w: use an internal registry or archive URL on the deployment allowlist", ErrSkillSourceInvalid)
 
 type skillSourceHTTPError struct {
 	statusCode int
@@ -130,7 +130,11 @@ func (s *TenantSkillService) InstallSkillFromSource(
 }
 
 func validateDeploymentSkillSource(source string) error {
-	if !strings.Contains(source, "://") || !product.HasDeploymentEndpoint(source,
+	endpoint, err := url.Parse(strings.TrimSpace(source))
+	if err != nil || (endpoint.Scheme != "http" && endpoint.Scheme != "https") {
+		return errSkillDeploymentSource
+	}
+	if !secutils.IsSSRFWhitelistedByName(endpoint.Hostname()) || !product.HasDeploymentEndpoint(source,
 		"clawhub.ai", "clawhub.com", "skills.sh", "skillhub.cn", "github.com", "githubusercontent.com", "gitlab.com",
 	) {
 		return errSkillDeploymentSource

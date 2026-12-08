@@ -363,12 +363,13 @@ export interface IMChannel {
   updated_at?: string;
 }
 
+export type IMChannelSummary = Omit<IMChannel, 'credentials'> & { credentials_configured: boolean };
+
 export function listIMChannels(agentId: string) {
-  return get<{ data: IMChannel[] }>(`/api/v1/agents/${agentId}/im-channels`);
+  return get<{ data: IMChannelSummary[] }>(`/api/v1/agents/${agentId}/im-channels`);
 }
 
-// Tenant-wide overview row. Credentials are intentionally omitted — use
-// listIMChannels(agentId) when you need to edit a specific channel.
+// Tenant-wide overview row.
 export interface IMChannelOverview {
   id: string;
   tenant_id: number;
@@ -394,7 +395,7 @@ export function createIMChannel(agentId: string, data: Partial<IMChannel>) {
   return post<{ data: IMChannel }>(`/api/v1/agents/${agentId}/im-channels`, data);
 }
 
-export function updateIMChannel(id: string, data: Partial<IMChannel>) {
+export function updateIMChannel(id: string, data: Partial<IMChannel> & { credential_updates?: Record<string, unknown> }) {
   return put<{ data: IMChannel }>(`/api/v1/im-channels/${id}`, data);
 }
 

@@ -864,6 +864,7 @@ export default {
       sectionChannel: 'Информация о канале',
       sectionConnection: 'Подключение',
       sectionCredentials: 'Учётные данные платформы',
+      editCredentialsHint: 'Оставьте поля пустыми, чтобы сохранить текущие данные.',
       selectPlatform: 'Выберите платформу',
       selectPlatformDesc: 'Выберите платформу обмена сообщениями для подключения',
       enabled: 'Включить канал',

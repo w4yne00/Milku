@@ -1178,13 +1178,13 @@ func IsSSRFWhitelisted(hostname string) bool {
 	return false
 }
 
-// isSSRFWhitelistedByName matches a host against the whitelist without any
+// IsSSRFWhitelistedByName matches a host against the whitelist without any
 // DNS query: exact and wildcard names, and CIDR entries for an IP literal.
-func isSSRFWhitelistedByName(hostname string) bool {
+func IsSSRFWhitelistedByName(hostname string) bool {
 	return whitelistedByName(loadSSRFWhitelist(), hostname)
 }
 
-// whitelistedByName is isSSRFWhitelistedByName against an already-loaded
+// whitelistedByName matches a host against an already-loaded
 // whitelist.
 func whitelistedByName(wl *ssrfWhitelistConfig, hostname string) bool {
 	if wl == nil {
@@ -1243,7 +1243,7 @@ var ErrSSRFHostNotWhitelisted = errors.New("host is not in the SSRF whitelist")
 // admits everything and the usual checks apply. An IP literal is judged here
 // too: the URL layer is where "no direct IP" belongs.
 func CheckSSRFWhitelistOnly(host string) error {
-	if !SSRFWhitelistOnlyEnabled() || isSSRFWhitelistedByName(host) {
+	if !SSRFWhitelistOnlyEnabled() || IsSSRFWhitelistedByName(host) {
 		return nil
 	}
 	return fmt.Errorf("%w: %s (SSRF_DNS_WHITELIST_ONLY is on; add it to SSRF_WHITELIST to allow it)",

@@ -40,6 +40,15 @@ func ValidateDeploymentConfig(kind string, cfg *types.DataSourceConfig) error {
 		hostedDomains = []string{"ima.qq.com"}
 	case types.ConnectorTypeConfluence:
 		hostedDomains = []string{"atlassian.net"}
+	case types.ConnectorTypeGitLab:
+		// GitLab drafts can save their sync settings before credentials are added.
+		if cfg != nil {
+			endpoint, _ := cfg.Credentials["base_url"].(string)
+			if product.HasDeploymentEndpoint(endpoint) && !product.HasDeploymentEndpoint(endpoint, "gitlab.com") {
+				return errHostedDataSource
+			}
+		}
+		return nil
 	default:
 		return nil
 	}

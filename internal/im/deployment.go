@@ -6,6 +6,8 @@ type DeploymentChannelError string
 
 func (e DeploymentChannelError) Error() string { return string(e) }
 
+const errHostedDeploymentChannel = DeploymentChannelError("Replace the hosted messaging endpoint with an internal address.")
+
 func DeploymentPlatformSupported(platform string) bool {
 	switch platform {
 	case "mattermost", "wecom", "feishu", "lark":
@@ -31,8 +33,20 @@ func ValidateDeploymentChannel(channel *IMChannel) error {
 	if channel.Platform == "wecom" && ResolveMode(channel, "websocket") == "websocket" {
 		endpoint = GetString(credentials, "ws_endpoint")
 	}
-	if !product.HasDeploymentEndpoint(endpoint, "weixin.qq.com", "feishu.cn", "larksuite.com") {
-		return DeploymentChannelError("Enter the endpoint for your internal messaging service.")
+	if product.HasDeploymentEndpoint(endpoint, "weixin.qq.com", "feishu.cn", "larksuite.com") {
+		return nil
 	}
-	return nil
+	if product.HasDeploymentEndpoint(endpoint) {
+		return errHostedDeploymentChannel
+	}
+	return DeploymentChannelError("Enter the endpoint for your internal messaging service.")
+}
+
+// DeploymentChannelVisible lets administrators repair a disabled channel's connection settings.
+func DeploymentChannelVisible(channel *IMChannel) bool {
+	if !DeploymentPlatformSupported(channel.Platform) {
+		return false
+	}
+	err := ValidateDeploymentChannel(channel)
+	return err == nil || (!channel.Enabled && err != errHostedDeploymentChannel)
 }

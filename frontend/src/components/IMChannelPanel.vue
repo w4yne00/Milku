@@ -248,6 +248,7 @@
       <div v-else class="im-step-body">
         <section class="setting-drawer__section im-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('agentEditor.im.sectionCredentials') }}</h4>
+          <p v-if="editingChannel" class="form-desc">{{ $t('agentEditor.im.editCredentialsHint') }}</p>
           <div class="drawer-form">
             <!-- WeCom credentials -->
             <template v-if="formData.platform === 'wecom'">
@@ -261,7 +262,7 @@
                   <t-input v-model="formData.credentials.bot_secret" type="password" placeholder="Bot Secret" />
                 </div>
                 <div class="form-item">
-                  <label class="form-label required">WebSocket Endpoint</label>
+                  <label class="form-label" :class="{ required: !editingChannel }">WebSocket Endpoint</label>
                   <t-input v-model="formData.credentials.ws_endpoint" placeholder="wss://im.example.com" />
                   <p class="form-desc">{{ $t('agentEditor.im.wecomWSEndpointHint') }}</p>
                 </div>
@@ -289,7 +290,7 @@
                     style="width: 100%;" />
                 </div>
                 <div class="form-item">
-                  <label class="form-label required">API Base URL</label>
+                  <label class="form-label" :class="{ required: !editingChannel }">API Base URL</label>
                   <t-input v-model="formData.credentials.api_base_url" placeholder="https://im.example.com" />
                   <p class="form-desc">{{ $t('agentEditor.im.wecomAPIBaseURLHint') }}</p>
                 </div>
@@ -307,7 +308,7 @@
                 <t-input v-model="formData.credentials.app_secret" type="password" placeholder="App Secret" />
               </div>
               <div class="form-item">
-                <label class="form-label required">Base URL</label>
+                <label class="form-label" :class="{ required: !editingChannel }">Base URL</label>
                 <t-input v-model="formData.credentials.api_base_url" placeholder="https://im.example.com" />
                 <p class="form-desc">{{ $t('agentEditor.im.feishuAPIBaseURLHint') }}</p>
               </div>
@@ -465,7 +466,12 @@
                     <p class="desc">{{ $t('agentEditor.im.mattermostPostToMainHint') }}</p>
                   </div>
                   <div class="setting-control">
-                    <t-switch :value="!!formData.credentials.post_to_main" size="small"
+                    <t-select v-if="editingChannel" v-model="formData.credentials.post_to_main" size="small" clearable
+                      :placeholder="$t('agentEditor.im.editCredentialsHint')">
+                      <t-option :value="true" :label="$t('common.on')" />
+                      <t-option :value="false" :label="$t('common.off')" />
+                    </t-select>
+                    <t-switch v-else :value="!!formData.credentials.post_to_main" size="small"
                       @change="(v: boolean) => { formData.credentials.post_to_main = v }" />
                   </div>
                 </div>
@@ -582,10 +588,9 @@ import { getApiBaseUrl } from '@/utils/api-base';
 import {
   listIMChannels, createIMChannel, updateIMChannel, deleteIMChannel, toggleIMChannel,
   getWeChatQRCode, pollWeChatQRCodeStatus, listAllIMChannels,
-  type IMChannelOverview, type CustomAgent,
+  type IMChannel, type IMChannelOverview, type IMChannelSummary, type CustomAgent,
 } from '@/api/agent';
 import { useChatResourcesStore } from '@/stores/chatResources';
-import type { IMChannel } from '@/api/agent';
 import { useAuthStore } from '@/stores/auth';
 import SettingDrawer from '@/components/settings/SettingDrawer.vue';
 import IntegrationsAgentFilter from '@/components/IntegrationsAgentFilter.vue';
@@ -637,7 +642,7 @@ const channels = computed(() => {
 const loading = ref(false);
 const saving = ref(false);
 const showCreateDialog = ref(false);
-const editingChannel = ref<IMChannel | null>(null);
+const editingChannel = ref<IMChannelSummary | null>(null);
 const editingEnabled = ref(true);
 const wizardStep = ref(0);
 const channelNameTouched = ref(false);
@@ -779,6 +784,7 @@ function platformSupportsThread(platform: string): boolean {
 watch(
   () => formData.value.platform,
   (p) => {
+    if (editingChannel.value) return;
     if (p === 'dingtalk' || p === 'qqbot') formData.value.mode = 'websocket';
     if (p === 'mattermost') {
       formData.value.mode = 'webhook';
@@ -929,12 +935,12 @@ async function loadChannels() {
   }
 }
 
-function getCallbackUrl(channel: IMChannel): string {
+function getCallbackUrl(channel: Pick<IMChannel, 'id'>): string {
   // Webhook URLs must carry the SPA base prefix on subpath deployments.
   return `${window.location.origin}${getApiBaseUrl()}/api/v1/im/callback/${channel.id}`;
 }
 
-async function copyUrl(channel: IMChannel) {
+async function copyUrl(channel: Pick<IMChannel, 'id'>) {
   await copyWithToast(getCallbackUrl(channel), 'common.copySuccess');
 }
 
@@ -952,34 +958,30 @@ function openDrawer(channel: IMChannel | IMChannelOverview) {
 
 async function editChannel(channel: IMChannel | IMChannelOverview) {
   wizardStep.value = 0;
-  let fullChannel: IMChannel | null = null;
-  if (!('credentials' in channel)) {
-    try {
-      const res = await listIMChannels(channel.agent_id);
-      fullChannel = (res.data || []).find((item) => item.id === channel.id) || null;
-    } catch {
-      fullChannel = null;
-    }
-  } else {
-    fullChannel = channel as IMChannel;
+  let savedChannel: IMChannelSummary | undefined;
+  try {
+    const res = await listIMChannels(channel.agent_id);
+    savedChannel = res.data?.find((item) => item.id === channel.id);
+  } catch {
+    savedChannel = undefined;
   }
-  if (!fullChannel) {
+  if (!savedChannel) {
     MessagePlugin.error(t('common.operationFailed'));
     return;
   }
-  editingChannel.value = fullChannel;
-  editingEnabled.value = fullChannel.enabled;
+  editingChannel.value = savedChannel;
+  editingEnabled.value = savedChannel.enabled;
   channelNameTouched.value = true;
   formData.value = {
-    target_agent_id: fullChannel.agent_id,
-    platform: fullChannel.platform,
-    name: fullChannel.name,
-    mode: fullChannel.mode,
-    output_mode: fullChannel.output_mode,
-    locale: fullChannel.locale || '',
-    session_mode: fullChannel.session_mode || 'user',
-    knowledge_base_id: fullChannel.knowledge_base_id || '',
-    credentials: { ...fullChannel.credentials },
+    target_agent_id: savedChannel.agent_id,
+    platform: savedChannel.platform,
+    name: savedChannel.name,
+    mode: savedChannel.mode,
+    output_mode: savedChannel.output_mode,
+    locale: savedChannel.locale || '',
+    session_mode: savedChannel.session_mode || 'user',
+    knowledge_base_id: savedChannel.knowledge_base_id || '',
+    credentials: defaultCredentials(),
   };
   normalizeYunzhijiaCredentials();
   showCreateDialog.value = true;
@@ -1010,7 +1012,7 @@ function resetForm() {
 
 async function handleSave() {
   const { platform, mode, credentials } = formData.value;
-  if (!editingChannel.value || editingEnabled.value) {
+  if (!editingChannel.value) {
     if (platform === 'wecom' && mode === 'websocket') {
       if (!String(credentials.ws_endpoint || '').trim()) {
         MessagePlugin.warning(t('agentEditor.im.wecomWSEndpointHint'));
@@ -1039,6 +1041,9 @@ async function handleSave() {
     }
 
     if (editingChannel.value) {
+      const credentialUpdates = Object.fromEntries(Object.entries(credentials).filter(([, value]) =>
+        value != null && (typeof value !== 'string' || value.trim() !== ''),
+      ));
       await updateIMChannel(editingChannel.value.id, {
         name: resolvedChannelName(),
         mode: formData.value.mode,
@@ -1046,7 +1051,7 @@ async function handleSave() {
         locale: formData.value.locale,
         session_mode: formData.value.session_mode,
         knowledge_base_id: normalizeOptionalString(formData.value.knowledge_base_id),
-        credentials: formData.value.credentials,
+        ...(Object.keys(credentialUpdates).length > 0 ? { credential_updates: credentialUpdates } : {}),
         enabled: editingEnabled.value,
         ...(formData.value.target_agent_id ? { agent_id: formData.value.target_agent_id } : {}),
       });

@@ -175,6 +175,35 @@ func (e *fakeTaskEnqueuer) Enqueue(task *asynq.Task, opts ...asynq.Option) (*asy
 // Tests
 // ──────────────────────────────────────────────────────────────────────
 
+func TestSchedulerRegistersOnlySelfHostedGitLabSources(t *testing.T) {
+	for _, tt := range []struct {
+		name        string
+		config      types.JSON
+		wantEntries int
+	}{
+		{"hosted", types.JSON(`{"credentials":{"base_url":"https://gitlab.com","access_token":"test-token"}}`), 0},
+		{"self-hosted", types.JSON(`{"credentials":{"base_url":"https://gitlab.example.test","access_token":"test-token"}}`), 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := newFakeDataSourceRepo()
+			if err := repo.Create(t.Context(), &types.DataSource{
+				ID: "gitlab", TenantID: 1, Type: types.ConnectorTypeGitLab, Config: tt.config,
+				Status: types.DataSourceStatusActive, SyncSchedule: "0 0 0 * * *",
+			}); err != nil {
+				t.Fatal(err)
+			}
+			scheduler := NewScheduler(repo, newFakeSyncLogRepo(), &fakeTaskEnqueuer{})
+			if err := scheduler.Start(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(scheduler.Stop)
+			if got := scheduler.EntryCount(); got != tt.wantEntries {
+				t.Errorf("scheduled sources = %d, want %d", got, tt.wantEntries)
+			}
+		})
+	}
+}
+
 func TestScheduler_StartWithActiveDataSources(t *testing.T) {
 	repo := newFakeDataSourceRepo()
 	_ = repo.Create(context.Background(), &types.DataSource{

@@ -864,6 +864,7 @@ export default {
       sectionChannel: '渠道信息',
       sectionConnection: '连接设置',
       sectionCredentials: '平台凭证',
+      editCredentialsHint: '留空保留已保存的凭证。',
       selectPlatform: '选择平台',
       selectPlatformDesc: '选择要接入的即时通讯平台',
       enabled: '启用渠道',

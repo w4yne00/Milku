@@ -2,6 +2,7 @@ package im
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -204,6 +205,34 @@ func TestLegacyCloudChannelCanBeDisabledButCannotRestart(t *testing.T) {
 	saved, err := svc.GetChannelByIDAndTenant(channel.ID, channel.TenantID)
 	if err != nil || saved.Enabled {
 		t.Fatalf("legacy channel was not left disabled: channel=%v, error=%v", saved, err)
+	}
+}
+
+func TestChannelUpdateRejectsStaleCredentialsAfterRotation(t *testing.T) {
+	db := newLifecycleTestDB(t)
+	svc := newLifecycleTestService(db, nil, "instance")
+	channel := createLifecycleChannel(t, db, "channel-rotation", "agent-1")
+	svc.RegisterAdapterFactory(channel.Platform, (&lifecycleFactoryCounters{}).factory())
+	t.Cleanup(svc.Stop)
+	stale, err := svc.GetChannelByIDAndTenant(channel.ID, channel.TenantID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	channel.Credentials = types.JSON(`{"token":"rotated"}`)
+	if err := svc.UpdateChannel(channel); err != nil {
+		t.Fatal(err)
+	}
+
+	stale.Name = "New name"
+	if err := svc.UpdateChannel(stale); !errors.Is(err, ErrChannelChanged) {
+		t.Errorf("stale channel save error = %v, want ErrChannelChanged", err)
+	}
+	saved, err := svc.GetChannelByIDAndTenant(channel.ID, channel.TenantID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(saved.Credentials) != `{"token":"rotated"}` {
+		t.Error("the stored token was overwritten")
 	}
 }
 

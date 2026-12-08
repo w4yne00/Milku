@@ -1931,6 +1931,7 @@ export default {
       sectionChannel: 'チャネル情報',
       sectionConnection: '接続',
       sectionCredentials: 'プラットフォームの認証情報',
+      editCredentialsHint: '保存済みの認証情報を使う場合は空欄のままにしてください。',
       selectPlatform: 'プラットフォームを選択',
       selectPlatformDesc: '接続するメッセージングプラットフォームを選択します',
       enabled: 'チャネルを有効化',

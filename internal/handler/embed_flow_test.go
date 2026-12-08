@@ -255,7 +255,7 @@ func TestPatchEmbedChatPayloadInjectsAgentID(t *testing.T) {
 	}
 }
 
-func TestPatchEmbedChatPayloadWebSearchRequiresClientOptIn(t *testing.T) {
+func TestPatchEmbedChatPayloadDisablesLegacyWebSearch(t *testing.T) {
 	ch := &types.EmbedChannel{AgentID: "agent-1", AllowWebSearch: true}
 	body := `{"query":"hello","web_search_enabled":false}`
 
@@ -280,8 +280,8 @@ func TestPatchEmbedChatPayloadWebSearchRequiresClientOptIn(t *testing.T) {
 	if err := json.Unmarshal(patchedOn, &payloadOn); err != nil {
 		t.Fatal(err)
 	}
-	if payloadOn["web_search_enabled"] != true {
-		t.Fatalf("web_search_enabled = %v, want true when channel allows and visitor opted in", payloadOn["web_search_enabled"])
+	if payloadOn["web_search_enabled"] != false {
+		t.Fatalf("web_search_enabled = %v, want false with legacy channel settings", payloadOn["web_search_enabled"])
 	}
 }
 

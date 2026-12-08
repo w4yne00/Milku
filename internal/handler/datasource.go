@@ -147,6 +147,10 @@ func (h *DataSourceHandler) GetDataSource(c *gin.Context) {
 		c.JSON(status, gin.H{"error": msg})
 		return
 	}
+	if !datasource.DeploymentSourceVisible(ds) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "data source not found"})
+		return
+	}
 
 	c.JSON(http.StatusOK, dto.NewDataSourceResponse(ds))
 }

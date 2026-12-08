@@ -238,7 +238,7 @@
                           size="14px" />
                       </div>
                     </t-tooltip>
-                    <t-tooltip v-if="agent.config?.web_search_enabled" :content="$t('agent.features.webSearch')"
+                    <t-tooltip v-if="webSearchSupported && agent.config?.web_search_enabled" :content="$t('agent.features.webSearch')"
                       placement="top">
                       <div class="feature-badge web-search">
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -403,7 +403,7 @@
                           size="14px" />
                       </div>
                     </t-tooltip>
-                    <t-tooltip v-if="agent.config?.web_search_enabled" :content="$t('agent.features.webSearch')"
+                    <t-tooltip v-if="webSearchSupported && agent.config?.web_search_enabled" :content="$t('agent.features.webSearch')"
                       placement="top">
                       <div class="feature-badge web-search">
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -539,7 +539,7 @@
                           size="14px" />
                       </div>
                     </t-tooltip>
-                    <t-tooltip v-if="shared.agent?.config?.web_search_enabled" :content="$t('agent.features.webSearch')"
+                    <t-tooltip v-if="webSearchSupported && shared.agent?.config?.web_search_enabled" :content="$t('agent.features.webSearch')"
                       placement="top">
                       <div class="feature-badge web-search"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"
                           xmlns="http://www.w3.org/2000/svg">
@@ -700,7 +700,7 @@
                 <span class="shared-detail-value">{{ currentSharedAgent.agent.config.rerank_model_id ?
                   $t('agent.shareScope.modelConfigured') : $t('agent.shareScope.modelNotSet') }}</span>
               </div>
-              <div class="shared-detail-row">
+              <div v-if="webSearchSupported" class="shared-detail-row">
                 <span class="shared-detail-label">{{ $t('agent.shareScope.webSearch') }}</span>
                 <span class="shared-detail-value">{{ currentSharedAgent.agent.config.web_search_enabled ?
                   $t('agent.shareScope.enabled') : $t('agent.shareScope.disabled') }}</span>
@@ -736,6 +736,7 @@
 
 <script setup lang="ts">
 import { useAssistantDataChange } from '@/utils/assistantDataChange'
+import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import { agentUsesMcp } from '../../utils/agentMcp'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -782,6 +783,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const deploymentCapabilities = useDeploymentCapabilitiesStore()
+const webSearchSupported = computed(() => deploymentCapabilities.isSupported('settings.websearch'))
 const assistantStore = useAssistantStore()
 const assistantCreateVisible = ref(false)
 const uiStore = useUIStore()

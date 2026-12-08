@@ -469,6 +469,7 @@ const isImageUploadEnabledByAgent = computed(() => {
 
 // Input 工具栏：仅当智能体已启用且搜索引擎可用时才显示
 const showWebSearchButton = computed(() => {
+  if (!deploymentCapabilities.isSupported('settings.websearch')) return false;
   if (hasAgentConfig.value && settingsStore.selectedAgentSourceTenantId && !isWebSearchReadinessKnown.value) {
     return false;
   }
@@ -1041,6 +1042,8 @@ const toggleBrowserSource = () => {
 };
 
 const loadWebSearchConfig = async (force = false) => {
+  await deploymentCapabilities.ensureLoaded();
+  if (!deploymentCapabilities.isSupported('settings.websearch')) return;
   try {
     await chatResources.ensureWebSearchProviders(force);
 

@@ -18,6 +18,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/errors"
 	"github.com/Tencent/WeKnora/internal/handler/dto"
 	"github.com/Tencent/WeKnora/internal/logger"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	secutils "github.com/Tencent/WeKnora/internal/utils"
@@ -678,6 +679,9 @@ func (h *AuthHandler) GetCurrentUser(c *gin.Context) {
 	}
 	userInfo := user.ToUserInfo()
 	userInfo.CanAccessAllTenants = user.CanAccessAllTenants && h.configInfo.Tenant.EnableCrossTenantAccess
+	if !product.WebSearchAvailable {
+		userInfo.Preferences.BrowserSearchInstructions = nil
+	}
 	// 同步返回当前用户的 memberships，让前端在页面刷新（仅命中 /auth/me）
 	// 后也能恢复 currentTenantRole，避免角色信息只在 login 那一刻可用。
 	memberships := h.userService.BuildLoginMemberships(ctx, user, tenant)
@@ -688,11 +692,10 @@ func (h *AuthHandler) GetCurrentUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"data": gin.H{
-			"user":                userInfo,
-			"preference_defaults": gin.H{"browser_search_instructions": types.DefaultBrowserSearchInstructions},
-			"tenant":              dto.NewTenantResponse(ctx, tenant),
-			"memberships":         memberships,
-			"tenant_required":     tenant == nil,
+			"user":            userInfo,
+			"tenant":          dto.NewTenantResponse(ctx, tenant),
+			"memberships":     memberships,
+			"tenant_required": tenant == nil,
 			"capabilities": gin.H{
 				"can_create_tenant":      canCreateTenant,
 				"auto_accept_invitation": autoAcceptInvitation,
@@ -746,6 +749,10 @@ func (h *AuthHandler) UpdateMyPreferences(c *gin.Context) {
 		c.Error(appErr)
 		return
 	}
+	if !product.WebSearchAvailable && req.BrowserSearchInstructions != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
 
 	patch := types.UserPreferences{
 		LastActiveTenantID:        req.LastActiveTenantID,
@@ -759,6 +766,9 @@ func (h *AuthHandler) UpdateMyPreferences(c *gin.Context) {
 		return
 	}
 
+	if !product.WebSearchAvailable {
+		prefs.BrowserSearchInstructions = nil
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"data":    prefs,

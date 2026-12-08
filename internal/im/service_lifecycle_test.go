@@ -2,6 +2,7 @@ package im
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -182,6 +183,57 @@ func createLifecycleChannel(t *testing.T, db *gorm.DB, id, agentID string) *IMCh
 		t.Fatalf("create channel: %v", err)
 	}
 	return channel
+}
+
+func TestLegacyCloudChannelCanBeDisabledButCannotRestart(t *testing.T) {
+	db := newLifecycleTestDB(t)
+	svc := newLifecycleTestService(db, nil, "deployment")
+	channel := createLifecycleChannel(t, db, "legacy", "agent-1")
+	if err := db.Model(channel).Update("platform", "feishu").Error; err != nil {
+		t.Fatal(err)
+	}
+	counters := &lifecycleFactoryCounters{}
+	svc.RegisterAdapterFactory("feishu", counters.factory())
+
+	updated, err := svc.ToggleChannel(channel.ID, channel.TenantID)
+	if err != nil || updated.Enabled {
+		t.Fatalf("disable legacy channel: channel=%v, error=%v", updated, err)
+	}
+	if _, err := svc.ToggleChannel(channel.ID, channel.TenantID); err == nil {
+		t.Fatal("enabled a channel without an internal endpoint")
+	}
+	saved, err := svc.GetChannelByIDAndTenant(channel.ID, channel.TenantID)
+	if err != nil || saved.Enabled {
+		t.Fatalf("legacy channel was not left disabled: channel=%v, error=%v", saved, err)
+	}
+}
+
+func TestChannelUpdateRejectsStaleCredentialsAfterRotation(t *testing.T) {
+	db := newLifecycleTestDB(t)
+	svc := newLifecycleTestService(db, nil, "instance")
+	channel := createLifecycleChannel(t, db, "channel-rotation", "agent-1")
+	svc.RegisterAdapterFactory(channel.Platform, (&lifecycleFactoryCounters{}).factory())
+	t.Cleanup(svc.Stop)
+	stale, err := svc.GetChannelByIDAndTenant(channel.ID, channel.TenantID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	channel.Credentials = types.JSON(`{"token":"rotated"}`)
+	if err := svc.UpdateChannel(channel); err != nil {
+		t.Fatal(err)
+	}
+
+	stale.Name = "New name"
+	if err := svc.UpdateChannel(stale); !errors.Is(err, ErrChannelChanged) {
+		t.Errorf("stale channel save error = %v, want ErrChannelChanged", err)
+	}
+	saved, err := svc.GetChannelByIDAndTenant(channel.ID, channel.TenantID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(saved.Credentials) != `{"token":"rotated"}` {
+		t.Error("the stored token was overwritten")
+	}
 }
 
 func TestEnsureChannelAdapterRefreshesStaleConfig(t *testing.T) {

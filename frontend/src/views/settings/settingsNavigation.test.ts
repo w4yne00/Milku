@@ -45,6 +45,11 @@ test('settings sidebar preserves visibility filtering without hiding CLI', () =>
   assert.deepEqual(integrationMenu(['general']), [])
 })
 
+test('public-only extensions stay out of the integration menu', () => {
+  const removed = ['integration-chrome', 'integration-claw']
+  assert.deepEqual(integrationMenu([...integrationKeys, ...removed]), integrationKeys)
+})
+
 // Keep navigation tests tied to the real close handler, without mounting
 // settings panels that require backend services.
 const closeHandler = ast.statements.find((statement) =>

@@ -96,7 +96,7 @@ func newResyncHarness(
 	t.Helper()
 	cfg := &types.DataSourceConfig{
 		Type:        types.ConnectorTypeFeishu,
-		Credentials: map[string]interface{}{"app_id": "cli-x", "app_secret": "sec"},
+		Credentials: map[string]interface{}{"app_id": "cli-x", "app_secret": "sec", "base_url": "https://docs.example.test"},
 		ResourceIDs: []string{"space1"},
 		Settings:    settings,
 	}

@@ -112,6 +112,7 @@ func newSQLiteDataSourceDeleteFixture(t *testing.T) *sqliteDataSourceDeleteFixtu
 		KnowledgeBaseID: "kb-sqlite-delete",
 		Name:            "SQLite delete",
 		Type:            types.ConnectorTypeFeishu,
+		Config:          types.JSON(`{"credentials":{"base_url":"https://docs.example.test"}}`),
 		Status:          types.DataSourceStatusActive,
 		SyncSchedule:    "0 0 * * * *",
 	}

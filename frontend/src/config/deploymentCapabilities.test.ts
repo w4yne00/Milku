@@ -34,6 +34,15 @@ test('organizations stay hidden in lite even when capabilities fail open', () =>
   )
 })
 
+test('settings hide public search until the server confirms support', () => {
+  const capability = SETTINGS_SECTION_CAPABILITY.websearch
+  assert.equal(isDeploymentCapabilitySupported({}, capability), false)
+  assert.equal(
+    isDeploymentCapabilitySupported({ 'settings.websearch': { supported: false } }, capability),
+    false,
+  )
+})
+
 test('only route-backed settings sections require deployment capabilities', () => {
   assert.equal(SETTINGS_SECTION_CAPABILITY.mcp, 'settings.mcp')
   assert.equal(SETTINGS_SECTION_CAPABILITY.storage, 'settings.storage')

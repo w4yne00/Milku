@@ -167,6 +167,9 @@ func (s *Scheduler) addEntry(ds *types.DataSource) error {
 }
 
 func (s *Scheduler) addEntryLocked(ds *types.DataSource) error {
+	if err := ValidateDeploymentSource(ds); err != nil {
+		return err
+	}
 	dsID := ds.ID
 	tenantID := ds.TenantID
 

@@ -16,12 +16,15 @@ import (
 	"time"
 
 	"github.com/Tencent/WeKnora/internal/common"
+	"github.com/Tencent/WeKnora/internal/product"
 	secutils "github.com/Tencent/WeKnora/internal/utils"
 )
 
 // ErrSkillSourceInvalid marks every rejection of a registry / git / URL
 // source so the handler can map the class to 400 without matching on text.
 var ErrSkillSourceInvalid = errors.New("skill source is invalid")
+
+var errSkillDeploymentSource = fmt.Errorf("%w: use an internal registry or archive URL on the deployment allowlist", ErrSkillSourceInvalid)
 
 type skillSourceHTTPError struct {
 	statusCode int
@@ -103,8 +106,7 @@ type skillSourceArchiveHandoff struct {
 	DownloadURL string `json:"downloadUrl"`
 }
 
-// InstallSkillFromSource resolves a ClawHub / SkillHub / skills.sh / git /
-// direct-zip locator to a skill bundle and runs the same install as an upload.
+// InstallSkillFromSource uses the same installation path as an archive upload.
 //
 // Every fetch is anonymous. Private registries are deliberately out of scope:
 // carrying a credential here would mean deciding, per hop, which of a
@@ -127,6 +129,19 @@ func (s *TenantSkillService) InstallSkillFromSource(
 	return s.installParsedSkill(ctx, tenantID, configID, bundle, archive, skillArchiveUploaded)
 }
 
+func validateDeploymentSkillSource(source string) error {
+	endpoint, err := url.Parse(strings.TrimSpace(source))
+	if err != nil || (endpoint.Scheme != "http" && endpoint.Scheme != "https") {
+		return errSkillDeploymentSource
+	}
+	if !secutils.IsSSRFWhitelistedByName(endpoint.Hostname()) || !product.HasDeploymentEndpoint(source,
+		"clawhub.ai", "clawhub.com", "skills.sh", "skillhub.cn", "github.com", "githubusercontent.com", "gitlab.com",
+	) {
+		return errSkillDeploymentSource
+	}
+	return nil
+}
+
 func skillSourceHTTPClient(override *http.Client) *http.Client {
 	if override != nil {
 		return override
@@ -147,12 +162,28 @@ func fetchSkillArchive(ctx context.Context, source string, client *http.Client) 
 func fetchNormalizedSkillBundle(
 	ctx context.Context, source string, client *http.Client,
 ) (*SkillBundle, []byte, error) {
+	if err := validateDeploymentSkillSource(source); err != nil {
+		return nil, nil, err
+	}
 	parsed, err := parseSkillSource(source)
 	if err != nil {
 		return nil, nil, err
 	}
-	httpClient := skillSourceHTTPClient(client)
-	fetched, err := fetchSkillSourceBytes(ctx, httpClient, parsed, 0)
+	baseClient := skillSourceHTTPClient(client)
+	httpClient := *baseClient
+	httpClient.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if err := validateDeploymentSkillSource(req.URL.String()); err != nil {
+			return err
+		}
+		if baseClient.CheckRedirect != nil {
+			return baseClient.CheckRedirect(req, via)
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	}
+	fetched, err := fetchSkillSourceBytes(ctx, &httpClient, parsed, 0)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -820,6 +851,9 @@ func splitGitHubRepo(spec string) (owner, repo string, ok bool) {
 func getSkillURL(
 	ctx context.Context, client *http.Client, rawURL string,
 ) ([]byte, string, error) {
+	if err := validateDeploymentSkillSource(rawURL); err != nil {
+		return nil, "", err
+	}
 	if err := secutils.ValidateURLForSSRF(rawURL); err != nil {
 		return nil, "", fmt.Errorf("%w: %s", ErrSkillSourceInvalid,
 			secutils.FormatSSRFError("skill source", rawURL, err))
@@ -832,6 +866,9 @@ func getSkillURL(
 	req.Header.Set("Accept", "application/zip, application/octet-stream, application/json, text/plain;q=0.9, */*;q=0.8")
 	resp, err := client.Do(req)
 	if err != nil {
+		if errors.Is(err, errSkillDeploymentSource) {
+			return nil, "", errSkillDeploymentSource
+		}
 		if errors.Is(err, secutils.ErrSSRFRedirectBlocked) {
 			return nil, "", fmt.Errorf("%w: %s", ErrSkillSourceInvalid,
 				secutils.FormatSSRFError("skill source", rawURL, err))

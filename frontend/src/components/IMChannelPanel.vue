@@ -248,16 +248,10 @@
       <div v-else class="im-step-body">
         <section class="setting-drawer__section im-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('agentEditor.im.sectionCredentials') }}</h4>
+          <p v-if="editingChannel" class="form-desc">{{ $t('agentEditor.im.editCredentialsHint') }}</p>
           <div class="drawer-form">
             <!-- WeCom credentials -->
             <template v-if="formData.platform === 'wecom'">
-              <div class="platform-link-hint">
-                <a href="https://work.weixin.qq.com/" target="_blank" rel="noopener noreferrer" class="doc-link">
-                  {{ $t('agentEditor.im.wecomConsole') }}
-                  <t-icon name="link" class="link-icon" />
-                </a>
-                <span class="hint-text">{{ $t('agentEditor.im.consoleTip') }}</span>
-              </div>
               <template v-if="formData.mode === 'websocket'">
                 <div class="form-item">
                   <label class="form-label">Bot ID</label>
@@ -268,8 +262,8 @@
                   <t-input v-model="formData.credentials.bot_secret" type="password" placeholder="Bot Secret" />
                 </div>
                 <div class="form-item">
-                  <label class="form-label">WebSocket Endpoint</label>
-                  <t-input v-model="formData.credentials.ws_endpoint" placeholder="wss://openws.work.weixin.qq.com" />
+                  <label class="form-label" :class="{ required: !editingChannel }">WebSocket Endpoint</label>
+                  <t-input v-model="formData.credentials.ws_endpoint" placeholder="wss://im.example.com" />
                   <p class="form-desc">{{ $t('agentEditor.im.wecomWSEndpointHint') }}</p>
                 </div>
               </template>
@@ -296,8 +290,8 @@
                     style="width: 100%;" />
                 </div>
                 <div class="form-item">
-                  <label class="form-label">API Base URL</label>
-                  <t-input v-model="formData.credentials.api_base_url" placeholder="https://qyapi.weixin.qq.com" />
+                  <label class="form-label" :class="{ required: !editingChannel }">API Base URL</label>
+                  <t-input v-model="formData.credentials.api_base_url" placeholder="https://im.example.com" />
                   <p class="form-desc">{{ $t('agentEditor.im.wecomAPIBaseURLHint') }}</p>
                 </div>
               </template>
@@ -305,13 +299,6 @@
 
             <!-- Feishu / Lark credentials — same fields, different open platform -->
             <template v-if="formData.platform === 'feishu' || formData.platform === 'lark'">
-              <div class="platform-link-hint">
-                <a :href="openPlatformConsole.url" target="_blank" rel="noopener noreferrer" class="doc-link">
-                  {{ $t(openPlatformConsole.labelKey) }}
-                  <t-icon name="link" class="link-icon" />
-                </a>
-                <span class="hint-text">{{ $t('agentEditor.im.consoleTip') }}</span>
-              </div>
               <div class="form-item">
                 <label class="form-label">App ID</label>
                 <t-input v-model="formData.credentials.app_id" placeholder="App ID" />
@@ -321,8 +308,8 @@
                 <t-input v-model="formData.credentials.app_secret" type="password" placeholder="App Secret" />
               </div>
               <div class="form-item">
-                <label class="form-label">Base URL</label>
-                <t-input v-model="formData.credentials.api_base_url" placeholder="https://open.feishu.cn" />
+                <label class="form-label" :class="{ required: !editingChannel }">Base URL</label>
+                <t-input v-model="formData.credentials.api_base_url" placeholder="https://im.example.com" />
                 <p class="form-desc">{{ $t('agentEditor.im.feishuAPIBaseURLHint') }}</p>
               </div>
               <template v-if="formData.mode === 'webhook'">
@@ -479,7 +466,12 @@
                     <p class="desc">{{ $t('agentEditor.im.mattermostPostToMainHint') }}</p>
                   </div>
                   <div class="setting-control">
-                    <t-switch :value="!!formData.credentials.post_to_main" size="small"
+                    <t-select v-if="editingChannel" v-model="formData.credentials.post_to_main" size="small" clearable
+                      :placeholder="$t('agentEditor.im.editCredentialsHint')">
+                      <t-option :value="true" :label="$t('common.on')" />
+                      <t-option :value="false" :label="$t('common.off')" />
+                    </t-select>
+                    <t-switch v-else :value="!!formData.credentials.post_to_main" size="small"
                       @change="(v: boolean) => { formData.credentials.post_to_main = v }" />
                   </div>
                 </div>
@@ -596,10 +588,9 @@ import { getApiBaseUrl } from '@/utils/api-base';
 import {
   listIMChannels, createIMChannel, updateIMChannel, deleteIMChannel, toggleIMChannel,
   getWeChatQRCode, pollWeChatQRCodeStatus, listAllIMChannels,
-  type IMChannelOverview, type CustomAgent,
+  type IMChannel, type IMChannelOverview, type IMChannelSummary, type CustomAgent,
 } from '@/api/agent';
 import { useChatResourcesStore } from '@/stores/chatResources';
-import type { IMChannel } from '@/api/agent';
 import { useAuthStore } from '@/stores/auth';
 import SettingDrawer from '@/components/settings/SettingDrawer.vue';
 import IntegrationsAgentFilter from '@/components/IntegrationsAgentFilter.vue';
@@ -651,7 +642,7 @@ const channels = computed(() => {
 const loading = ref(false);
 const saving = ref(false);
 const showCreateDialog = ref(false);
-const editingChannel = ref<IMChannel | null>(null);
+const editingChannel = ref<IMChannelSummary | null>(null);
 const editingEnabled = ref(true);
 const wizardStep = ref(0);
 const channelNameTouched = ref(false);
@@ -670,16 +661,10 @@ const drawerConfirmText = computed(() =>
 );
 
 const platformOptions = computed(() => ([
+  { value: 'mattermost' as IMPlatform, label: t('agentEditor.im.mattermost'), logo: mattermostLogo },
   { value: 'wecom' as IMPlatform, label: t('agentEditor.im.wecom'), logo: wecomLogo },
   { value: 'feishu' as IMPlatform, label: t('agentEditor.im.feishu'), logo: feishuLogo },
   { value: 'lark' as IMPlatform, label: t('agentEditor.im.lark'), logo: larkLogo },
-  { value: 'slack' as IMPlatform, label: t('agentEditor.im.slack'), logo: slackLogo },
-  { value: 'telegram' as IMPlatform, label: t('agentEditor.im.telegram'), logo: telegramLogo },
-  { value: 'dingtalk' as IMPlatform, label: t('agentEditor.im.dingtalk'), logo: dingtalkLogo },
-  { value: 'mattermost' as IMPlatform, label: t('agentEditor.im.mattermost'), logo: mattermostLogo },
-  { value: 'wechat' as IMPlatform, label: t('agentEditor.im.wechat'), logo: wechatLogo },
-  { value: 'qqbot' as IMPlatform, label: t('agentEditor.im.qqbot'), logo: qqbotLogo },
-  { value: 'yunzhijia' as IMPlatform, label: t('agentEditor.im.yunzhijia'), logo: yunzhijiaLogo },
 ]));
 
 const localeOptions = computed(() => ([
@@ -691,14 +676,6 @@ const localeOptions = computed(() => ([
   { value: 'ko-KR' as IMLocale, label: '한국어' },
   { value: 'ru-RU' as IMLocale, label: 'Русский' },
 ]));
-
-// Feishu and Lark are the same product on separate clouds, so each has its own
-// open platform console. Bots must be created on the one matching the channel.
-const openPlatformConsole = computed(() =>
-  formData.value.platform === 'lark'
-    ? { url: 'https://open.larksuite.com/', labelKey: 'agentEditor.im.larkConsole' }
-    : { url: 'https://open.feishu.cn/', labelKey: 'agentEditor.im.feishuConsole' },
-);
 
 const drawerTitle = computed(() => {
   if (editingChannel.value) {
@@ -744,9 +721,9 @@ const defaultCredentials = (): Record<string, any> => ({});
 
 const formData = ref({
   target_agent_id: '',
-  platform: 'wecom' as IMPlatform,
+  platform: 'mattermost' as IMPlatform,
   name: '',
-  mode: 'websocket' as 'webhook' | 'websocket' | 'longpoll',
+  mode: 'webhook' as 'webhook' | 'websocket' | 'longpoll',
   output_mode: 'stream' as 'stream' | 'full',
   locale: '' as IMLocale,
   session_mode: 'user' as 'user' | 'thread',
@@ -807,6 +784,7 @@ function platformSupportsThread(platform: string): boolean {
 watch(
   () => formData.value.platform,
   (p) => {
+    if (editingChannel.value) return;
     if (p === 'dingtalk' || p === 'qqbot') formData.value.mode = 'websocket';
     if (p === 'mattermost') {
       formData.value.mode = 'webhook';
@@ -957,12 +935,12 @@ async function loadChannels() {
   }
 }
 
-function getCallbackUrl(channel: IMChannel): string {
+function getCallbackUrl(channel: Pick<IMChannel, 'id'>): string {
   // Webhook URLs must carry the SPA base prefix on subpath deployments.
   return `${window.location.origin}${getApiBaseUrl()}/api/v1/im/callback/${channel.id}`;
 }
 
-async function copyUrl(channel: IMChannel) {
+async function copyUrl(channel: Pick<IMChannel, 'id'>) {
   await copyWithToast(getCallbackUrl(channel), 'common.copySuccess');
 }
 
@@ -980,34 +958,30 @@ function openDrawer(channel: IMChannel | IMChannelOverview) {
 
 async function editChannel(channel: IMChannel | IMChannelOverview) {
   wizardStep.value = 0;
-  let fullChannel: IMChannel | null = null;
-  if (!('credentials' in channel)) {
-    try {
-      const res = await listIMChannels(channel.agent_id);
-      fullChannel = (res.data || []).find((item) => item.id === channel.id) || null;
-    } catch {
-      fullChannel = null;
-    }
-  } else {
-    fullChannel = channel as IMChannel;
+  let savedChannel: IMChannelSummary | undefined;
+  try {
+    const res = await listIMChannels(channel.agent_id);
+    savedChannel = res.data?.find((item) => item.id === channel.id);
+  } catch {
+    savedChannel = undefined;
   }
-  if (!fullChannel) {
+  if (!savedChannel) {
     MessagePlugin.error(t('common.operationFailed'));
     return;
   }
-  editingChannel.value = fullChannel;
-  editingEnabled.value = fullChannel.enabled;
+  editingChannel.value = savedChannel;
+  editingEnabled.value = savedChannel.enabled;
   channelNameTouched.value = true;
   formData.value = {
-    target_agent_id: fullChannel.agent_id,
-    platform: fullChannel.platform,
-    name: fullChannel.name,
-    mode: fullChannel.mode,
-    output_mode: fullChannel.output_mode,
-    locale: fullChannel.locale || '',
-    session_mode: fullChannel.session_mode || 'user',
-    knowledge_base_id: fullChannel.knowledge_base_id || '',
-    credentials: { ...fullChannel.credentials },
+    target_agent_id: savedChannel.agent_id,
+    platform: savedChannel.platform,
+    name: savedChannel.name,
+    mode: savedChannel.mode,
+    output_mode: savedChannel.output_mode,
+    locale: savedChannel.locale || '',
+    session_mode: savedChannel.session_mode || 'user',
+    knowledge_base_id: savedChannel.knowledge_base_id || '',
+    credentials: defaultCredentials(),
   };
   normalizeYunzhijiaCredentials();
   showCreateDialog.value = true;
@@ -1025,9 +999,9 @@ function resetForm() {
   wechatQRStatus.value = '';
   formData.value = {
     target_agent_id: filterAgentId.value || '',
-    platform: 'wecom',
-    name: defaultChannelName('wecom'),
-    mode: 'websocket',
+    platform: 'mattermost',
+    name: defaultChannelName('mattermost'),
+    mode: 'webhook',
     output_mode: 'stream',
     locale: '',
     session_mode: 'user',
@@ -1037,6 +1011,18 @@ function resetForm() {
 }
 
 async function handleSave() {
+  const { platform, mode, credentials } = formData.value;
+  if (!editingChannel.value) {
+    if (platform === 'wecom' && mode === 'websocket') {
+      if (!String(credentials.ws_endpoint || '').trim()) {
+        MessagePlugin.warning(t('agentEditor.im.wecomWSEndpointHint'));
+        return;
+      }
+    } else if (['wecom', 'feishu', 'lark'].includes(platform) && !String(credentials.api_base_url || '').trim()) {
+      MessagePlugin.warning(t(platform === 'wecom' ? 'agentEditor.im.wecomAPIBaseURLHint' : 'agentEditor.im.feishuAPIBaseURLHint'));
+      return;
+    }
+  }
   saving.value = true;
   try {
     // For WeChat, validate that credentials are bound
@@ -1055,6 +1041,9 @@ async function handleSave() {
     }
 
     if (editingChannel.value) {
+      const credentialUpdates = Object.fromEntries(Object.entries(credentials).filter(([, value]) =>
+        value != null && (typeof value !== 'string' || value.trim() !== ''),
+      ));
       await updateIMChannel(editingChannel.value.id, {
         name: resolvedChannelName(),
         mode: formData.value.mode,
@@ -1062,7 +1051,7 @@ async function handleSave() {
         locale: formData.value.locale,
         session_mode: formData.value.session_mode,
         knowledge_base_id: normalizeOptionalString(formData.value.knowledge_base_id),
-        credentials: formData.value.credentials,
+        ...(Object.keys(credentialUpdates).length > 0 ? { credential_updates: credentialUpdates } : {}),
         enabled: editingEnabled.value,
         ...(formData.value.target_agent_id ? { agent_id: formData.value.target_agent_id } : {}),
       });

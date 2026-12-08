@@ -47,6 +47,7 @@ async function setup(t: TestContext) {
     '@/config/brand': brand,
     '@/stores/organization': { useOrganizationStore: () => organizationStore },
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true, canAccessAllTenants: false }) },
+    '@/stores/deploymentCapabilities': { useDeploymentCapabilitiesStore: () => ({ isSupported: () => false }) },
     '@/composables/useModalShell': { useModalShell: () => ({ markClean() {}, requestClose() {} }) },
     '@/utils/clipboard': { copyWithToast: async () => undefined },
     '@/assets/img/agent.svg': { default: '' },

@@ -525,7 +525,7 @@ test('Confluence PAT permits connection testing and saving without Basic credent
   } finally { f.close() }
 })
 
-test('Confluence requires Basic credentials without a PAT and hides PAT in Cloud', async () => {
+test('Confluence Server requires Basic credentials when no personal access token is entered', async () => {
   const f = await fixture({ type: 'confluence', configured: false, settings: {} })
   try {
     f.vm.form.config.credentials = { edition: 'server', base_url: 'https://confluence.test/wiki', token: '  ' }
@@ -534,11 +534,7 @@ test('Confluence requires Basic credentials without a PAT and hides PAT in Cloud
     assert.equal(f.vm.displayedCredentialFields.find((field: any) => field.key === 'password').optional, false)
     await f.vm.testConnection()
     assert.equal(f.calls.some(c => c.method === 'validateCredentials'), false)
-    f.vm.form.config.credentials.edition = 'cloud'
-    f.vm.form.config.credentials.token = 'stale-server-token'
-    await nextTick()
-    assert.deepEqual(Array.from(f.vm.displayedCredentialFields, (field: any) => field.key), ['base_url', 'username', 'api_token'])
-    assert.equal(f.vm.displayedCredentialFields.find((field: any) => field.key === 'username').optional, false)
+    assert.deepEqual(Array.from(f.vm.displayedCredentialFields, (field: any) => field.key), ['base_url', 'username', 'token', 'password'])
   } finally { f.close() }
 })
 

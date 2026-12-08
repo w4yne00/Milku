@@ -2,9 +2,11 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/Tencent/WeKnora/internal/im"
@@ -13,24 +15,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
-
-// validIMPlatforms is the set of supported IM platforms.
-var validIMPlatforms = map[string]bool{
-	"wecom": true, "feishu": true, "lark": true, "slack": true, "telegram": true, "dingtalk": true,
-	"mattermost": true, "wechat": true, "qqbot": true, "yunzhijia": true,
-}
-
-// invalidIMPlatformError is the 400 message listing the accepted platforms. It
-// is derived from validIMPlatforms so the two cannot drift apart as platforms
-// are added.
-var invalidIMPlatformError = func() string {
-	names := make([]string, 0, len(validIMPlatforms))
-	for p := range validIMPlatforms {
-		names = append(names, "'"+p+"'")
-	}
-	sort.Strings(names)
-	return "platform must be one of: " + strings.Join(names, ", ")
-}()
 
 // IMHandler handles IM platform callback requests and channel CRUD.
 type IMHandler struct {
@@ -76,8 +60,8 @@ func (h *IMHandler) CreateIMChannel(c *gin.Context) {
 		return
 	}
 
-	if !validIMPlatforms[req.Platform] {
-		c.JSON(http.StatusBadRequest, gin.H{"error": invalidIMPlatformError})
+	if !im.DeploymentPlatformSupported(req.Platform) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Choose an available messaging platform."})
 		return
 	}
 	locale, err := normalizeIMLocale(req.Locale)
@@ -130,6 +114,10 @@ func (h *IMHandler) CreateIMChannel(c *gin.Context) {
 	if channel.Credentials == nil {
 		channel.Credentials = types.JSON("{}")
 	}
+	if err := im.ValidateDeploymentChannel(channel); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 
 	if err := h.imService.CreateChannel(channel); err != nil {
 		logger.Errorf(c.Request.Context(), "[IM] Create channel failed: %v", err)
@@ -164,6 +152,9 @@ func (h *IMHandler) ListIMChannels(c *gin.Context) {
 		return
 	}
 
+	channels = slices.DeleteFunc(channels, func(channel im.IMChannel) bool {
+		return !im.DeploymentChannelVisible(&channel)
+	})
 	c.JSON(http.StatusOK, gin.H{"data": im.SummarizeIMChannels(channels)})
 }
 
@@ -222,15 +213,16 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 	}
 
 	var req struct {
-		Name            *string    `json:"name"`
-		Mode            *string    `json:"mode"`
-		OutputMode      *string    `json:"output_mode"`
-		Locale          *string    `json:"locale"`
-		SessionMode     *string    `json:"session_mode"`
-		KnowledgeBaseID *string    `json:"knowledge_base_id"`
-		Credentials     types.JSON `json:"credentials"`
-		Enabled         *bool      `json:"enabled"`
-		AgentID         *string    `json:"agent_id"`
+		Name              *string                    `json:"name"`
+		Mode              *string                    `json:"mode"`
+		OutputMode        *string                    `json:"output_mode"`
+		Locale            *string                    `json:"locale"`
+		SessionMode       *string                    `json:"session_mode"`
+		KnowledgeBaseID   *string                    `json:"knowledge_base_id"`
+		Credentials       types.JSON                 `json:"credentials"`
+		CredentialUpdates map[string]json.RawMessage `json:"credential_updates"`
+		Enabled           *bool                      `json:"enabled"`
+		AgentID           *string                    `json:"agent_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -264,8 +256,27 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 			return
 		}
 	}
-	if req.Credentials != nil {
+	switch {
+	case req.Credentials != nil && req.CredentialUpdates != nil:
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Send either credentials or credential_updates."})
+		return
+	case req.Credentials != nil:
 		channel.Credentials = req.Credentials
+	case len(req.CredentialUpdates) > 0:
+		var credentials map[string]json.RawMessage
+		if len(channel.Credentials) > 0 && json.Unmarshal(channel.Credentials, &credentials) != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Replace the saved messaging credentials."})
+			return
+		}
+		if credentials == nil {
+			credentials = make(map[string]json.RawMessage, len(req.CredentialUpdates))
+		}
+		maps.Copy(credentials, req.CredentialUpdates)
+		channel.Credentials, err = json.Marshal(credentials)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Enter valid messaging credentials."})
+			return
+		}
 	}
 	if req.Enabled != nil {
 		channel.Enabled = *req.Enabled
@@ -281,7 +292,21 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 		}
 	}
 
+	if channel.Enabled {
+		if err := im.ValidateDeploymentChannel(channel); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+	}
 	if err := h.imService.UpdateChannel(channel); err != nil {
+		if errors.Is(err, im.ErrChannelChanged) {
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "channel not found"})
+			return
+		}
 		logger.Errorf(c.Request.Context(), "[IM] Update channel failed: %v", err)
 		if strings.HasPrefix(err.Error(), "duplicate_bot:") {
 			c.JSON(http.StatusConflict, gin.H{"error": strings.TrimPrefix(err.Error(), "duplicate_bot: ")})
@@ -369,6 +394,19 @@ func (h *IMHandler) ToggleIMChannel(c *gin.Context) {
 
 	channel, err := h.imService.ToggleChannel(channelID, tenantID)
 	if err != nil {
+		if errors.Is(err, im.ErrChannelChanged) {
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+			return
+		}
+		var deploymentError im.DeploymentChannelError
+		if errors.As(err, &deploymentError) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": deploymentError.Error()})
+			return
+		}
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "channel not found"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to toggle channel"})
 		return
 	}

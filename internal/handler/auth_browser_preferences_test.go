@@ -37,7 +37,7 @@ func (s *browserPreferencesUserService) UpdateUserPreferences(
 	return patch, nil
 }
 
-func TestBrowserPreferenceAPIExposesDefaultAndUpdatesCurrentUser(t *testing.T) {
+func TestPreferenceAPIDisablesBrowserSearchAndPreservesWorkspacePreference(t *testing.T) {
 	users := &browserPreferencesUserService{}
 	h := &AuthHandler{userService: users, configInfo: &config.Config{Tenant: &config.TenantConfig{}}}
 	w := httptest.NewRecorder()
@@ -51,7 +51,7 @@ func TestBrowserPreferenceAPIExposesDefaultAndUpdatesCurrentUser(t *testing.T) {
 		} `json:"data"`
 	}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &payload))
-	require.Equal(t, types.DefaultBrowserSearchInstructions, payload.Data.Defaults["browser_search_instructions"])
+	require.NotContains(t, payload.Data.Defaults, "browser_search_instructions")
 	w = httptest.NewRecorder()
 	c, _ = gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("PUT", "/auth/me/preferences", strings.NewReader(
@@ -59,11 +59,8 @@ func TestBrowserPreferenceAPIExposesDefaultAndUpdatesCurrentUser(t *testing.T) {
 	))
 	c.Request.Header.Set("Content-Type", "application/json")
 	h.UpdateMyPreferences(c)
-	require.Equal(t, 200, w.Code)
-	require.Equal(t, "current-user", users.updatedUser)
-	require.NotNil(t, users.patch.BrowserSearchInstructions)
-	require.Equal(t, "Use my engine", *users.patch.BrowserSearchInstructions)
-	users.updatedUser = ""
+	require.Equal(t, 404, c.Writer.Status())
+	require.Empty(t, users.updatedUser)
 	c, _ = gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequest("PUT", "/auth/me/preferences", strings.NewReader(
 		`{"browser_search_instructions":"`+strings.Repeat("a", 4001)+`"}`,
@@ -72,4 +69,15 @@ func TestBrowserPreferenceAPIExposesDefaultAndUpdatesCurrentUser(t *testing.T) {
 	h.UpdateMyPreferences(c)
 	require.NotEmpty(t, c.Errors)
 	require.Empty(t, users.updatedUser, "invalid input must not reach the preference service")
+
+	w = httptest.NewRecorder()
+	c, _ = gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest("PUT", "/auth/me/preferences", strings.NewReader(
+		`{"user_id":"another-user","last_active_tenant_id":7}`,
+	))
+	c.Request.Header.Set("Content-Type", "application/json")
+	h.UpdateMyPreferences(c)
+	require.Equal(t, 200, w.Code)
+	require.Equal(t, "current-user", users.updatedUser)
+	require.Equal(t, uint64(7), *users.patch.LastActiveTenantID)
 }

@@ -49,7 +49,8 @@ export function isDeploymentCapabilitySupported(
   // User allocation is a deployment gate (env opt-in plus Redis). A missed
   // probe must not show the switch.
   if (
-    key === 'settings.sandbox.docker'
+    key === 'settings.websearch'
+    || key === 'settings.sandbox.docker'
     || key === 'settings.sandbox.host'
     || key === 'settings.sandbox.remote'
     || key === 'settings.sandbox.user_allocation'

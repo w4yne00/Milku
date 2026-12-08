@@ -26,6 +26,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/mcp"
 	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/productdocs"
 	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/types"
@@ -347,6 +348,11 @@ func (s *agentService) CreateAgentEngine(
 	if err := s.ValidateConfig(config); err != nil {
 		return nil, fmt.Errorf("invalid agent config: %w", err)
 	}
+	if !product.WebSearchAvailable && config.WebSearchEnabled {
+		runtimeConfig := *config
+		runtimeConfig.WebSearchEnabled = false
+		config = &runtimeConfig
+	}
 	if chatModel == nil {
 		return nil, fmt.Errorf("chat model is nil after initialization")
 	}
@@ -463,11 +469,15 @@ func (s *agentService) CreateAgentEngine(
 	// Browser operations are native BrowserSkill RPCs, independent of shell and sandbox setup.
 	if config.LocalBrowserEnabled && s.browserSkill.Enabled() && !config.SkillInstallMode() {
 		scope := tools.BrowserSkillScope(ctx)
-		instructions, err := s.browserSearchInstructions(ctx)
-		if err != nil {
-			return nil, err
+		var instructions []string
+		if product.WebSearchAvailable {
+			preference, err := s.browserSearchInstructions(ctx)
+			if err != nil {
+				return nil, err
+			}
+			instructions = []string{preference}
 		}
-		toolRegistry.RegisterTool(tools.NewBrowserSkillTool(s.browserSkill, scope, sessionID, instructions))
+		toolRegistry.RegisterTool(tools.NewBrowserSkillTool(s.browserSkill, scope, sessionID, instructions...))
 	}
 
 	if s.collaboration != nil {
@@ -1463,7 +1473,7 @@ func (s *agentService) registerTools(
 		}
 
 		// If no knowledge and no web search, also disable todo_write (not useful for simple chat)
-		if !config.WebSearchEnabled {
+		if !product.WebSearchAvailable || !config.WebSearchEnabled {
 			kbTools[tools.ToolTodoWrite] = true
 		}
 
@@ -1481,7 +1491,7 @@ func (s *agentService) registerTools(
 	allowedTools = withoutString(allowedTools, tools.ToolWebFetch)
 	// If web search is enabled, add web_search to allowedTools
 	var webClient interfaces.WebClient
-	if config.WebSearchEnabled {
+	if product.WebSearchAvailable && config.WebSearchEnabled {
 		allowedTools = append(allowedTools, tools.ToolWebSearch)
 		allowedTools = append(allowedTools, tools.ToolWebFetch)
 		// The provider type selects the web_search schema and the web_fetch reader for this run.

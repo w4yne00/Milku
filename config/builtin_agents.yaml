@@ -28,7 +28,7 @@ builtin_agents:
       context_template_id: "default_context"
       temperature: 0.7
       max_completion_tokens: 0
-      web_search_enabled: true
+      web_search_enabled: false
       web_search_max_results: 5
       multi_turn_enabled: true
       history_turns: 5
@@ -80,7 +80,7 @@ builtin_agents:
         - "list_documents"
         - "query_knowledge_graph"
         - "ask_user"
-      web_search_enabled: true
+      web_search_enabled: false
       web_search_max_results: 5
       reflection_enabled: false
       multi_turn_enabled: true
@@ -323,10 +323,7 @@ builtin_agents:
         - "wiki_flag_issue"
         - "wiki_read_issue"
         - "wiki_update_issue"
-      # web_search / web_fetch let it find a skill's or MCP service's source
-      # from a description. They follow this switch rather than allowed_tools,
-      # and web_search still needs a provider configured in the workspace.
-      web_search_enabled: true
+      web_search_enabled: false
       web_search_max_results: 0
       reflection_enabled: false
       multi_turn_enabled: true

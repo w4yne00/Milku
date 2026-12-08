@@ -125,7 +125,6 @@
       </article>
 
       <div class="browser-side">
-        <BrowserSearchPreferences />
       </div>
 
       <section class="usage">
@@ -172,7 +171,6 @@ import { pairingPageOrigin, preferredDesktopAPIBase } from '@/utils/browserPairi
 import { useBrowserConnectionStore } from '@/stores/browserConnection'
 import { useUIStore } from '@/stores/ui'
 import browserLogo from '@/assets/browserskill/logo.png'
-import BrowserSearchPreferences from './BrowserSearchPreferences.vue'
 interface Device { id: string; label: string; last_seen_at: string }
 interface Connection { enabled: boolean; connected: boolean; device?: Device; extension_available: boolean; extension_version?: string }
 const { t, locale } = useI18n()

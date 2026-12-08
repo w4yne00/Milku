@@ -102,6 +102,7 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 		"DB_PATH="+filepath.Join(workDir, "data", "weknora.db"),
 		"RETRIEVE_DRIVER=sqlite",
 		"STORAGE_TYPE=local",
+		"DUCKDB_SKIP_EXTENSION_LOAD=1",
 		"LOCAL_STORAGE_BASE_DIR="+filepath.Join(workDir, "data", "files"),
 		"STREAM_MANAGER_TYPE=memory",
 		"JWT_SECRET=lite-smoke-jwt-secret-at-least-32-bytes!!",
@@ -175,6 +176,55 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	require.NotNil(t, loginResp.ActiveTenant)
 	require.NotZero(t, loginResp.ActiveTenant.ID)
 	token := loginResp.Token
+
+	t.Run("offline integrations with an authenticated workspace owner", func(t *testing.T) {
+		for _, path := range []string{"/web-search/providers", "/web-search-providers"} {
+			doJSON(t, client, http.MethodGet, baseURL+"/api/v1"+path, token, nil, http.StatusNotFound, nil)
+		}
+		doJSON(t, client, http.MethodPost, baseURL+"/api/v1/wechat/qrcode", token, nil, http.StatusNotFound, nil)
+		for _, method := range []string{http.MethodGet, http.MethodPut} {
+			doJSON(t, client, method, baseURL+"/api/v1/tenants/kv/web-search-config", token, nil, http.StatusNotFound, nil)
+		}
+		doJSON(t, client, http.MethodPut, baseURL+"/api/v1/auth/me/preferences", token, map[string]any{
+			"browser_search_instructions": "Use the saved public search service.",
+		}, http.StatusNotFound, nil)
+
+		var connectors []struct {
+			Type string `json:"type"`
+		}
+		doJSON(t, client, http.MethodGet, baseURL+"/api/v1/datasource/types", token, nil, http.StatusOK, &connectors)
+		var kinds []string
+		for _, connector := range connectors {
+			kinds = append(kinds, connector.Type)
+		}
+		require.Contains(t, kinds, "rss")
+		require.NotContains(t, kinds, "notion")
+		require.NotContains(t, kinds, "dingtalk")
+
+		validateURL := baseURL + "/api/v1/datasource/validate-credentials"
+		for _, input := range []map[string]any{
+			{"type": "notion", "credentials": map[string]any{"api_key": "sample"}},
+			{"type": "dingtalk", "credentials": map[string]any{"client_id": "sample"}},
+			{"type": "feishu", "credentials": map[string]any{"app_id": "sample", "app_secret": "sample"}},
+			{"type": "confluence", "credentials": map[string]any{"edition": "cloud", "base_url": "https://team.atlassian.net/wiki"}},
+		} {
+			doJSON(t, client, http.MethodPost, validateURL, token, input, http.StatusBadRequest, nil)
+		}
+
+		feed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/rss+xml")
+			_, _ = io.WriteString(w, `<rss version="2.0"><channel><title>Team updates</title><description>Sample feed</description><link>http://localhost/</link><item><title>Maintenance window</title><description>Friday at 17:00</description></item></channel></rss>`)
+		}))
+		t.Cleanup(feed.Close)
+		var connection struct {
+			Status string `json:"status"`
+		}
+		doJSON(t, client, http.MethodPost, validateURL, token, map[string]any{
+			"type":        "rss",
+			"credentials": map[string]any{"feed_urls": feed.URL},
+		}, http.StatusOK, &connection)
+		require.Equal(t, "connected", connection.Status)
+	})
 
 	var sysInfo struct {
 		Success bool `json:"success"`
@@ -285,6 +335,7 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 		"knowledge_base_ids": []string{kbID},
 		"summary_model_id":   chatModelID,
 		"disable_title":      true,
+		"web_search_enabled": true,
 	})
 	require.Contains(t, answer, "Helios-7492")
 

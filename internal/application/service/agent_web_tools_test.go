@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestAgentWebToolsFollowRuntimeSwitch(t *testing.T) {
+func TestAgentWebToolsIgnoreLegacyRuntimeSwitch(t *testing.T) {
 	for _, enabled := range []bool{false, true} {
 		registry := tools.NewToolRegistry()
 		svc := &agentService{}
@@ -19,7 +19,7 @@ func TestAgentWebToolsFollowRuntimeSwitch(t *testing.T) {
 		require.NoError(t, svc.registerTools(t.Context(), registry, config, nil, nil, "web-session", nil))
 		for _, name := range []string{tools.ToolWebSearch, tools.ToolWebFetch} {
 			_, err := registry.GetTool(name)
-			assert.Equal(t, enabled, err == nil, name)
+			assert.Error(t, err, name)
 		}
 		assert.NotContains(t, registry.ListTools(), tools.ToolSearchKnowledge)
 		assert.NotContains(t, registry.ListTools(), tools.ToolReadDocument)

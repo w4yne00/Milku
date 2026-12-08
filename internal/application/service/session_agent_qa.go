@@ -17,6 +17,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
 	modelruntime "github.com/Tencent/WeKnora/internal/models/runtime"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/types"
 	secutils "github.com/Tencent/WeKnora/internal/utils"
 )
@@ -497,7 +498,7 @@ func resumableAgentRequest(ctx context.Context, req *types.QARequest) types.Resu
 		TagScopes:           req.TagScopes,
 		MCPServiceIDs:       req.MCPServiceIDs,
 		SkillNames:          req.SkillNames,
-		WebSearchEnabled:    req.WebSearchEnabled,
+		WebSearchEnabled:    product.WebSearchAvailable && req.WebSearchEnabled,
 		QuestionOrigin:      req.QuestionOrigin,
 		PageContext:         req.PageContext,
 		AssistantAccess:     req.AssistantAccess,
@@ -527,7 +528,7 @@ func (s *sessionService) buildAgentConfig(
 	agentConfig := &types.AgentConfig{
 		MaxIterations:                 customAgent.Config.MaxIterations,
 		Temperature:                   customAgent.Config.Temperature,
-		WebSearchEnabled:              customAgent.Config.WebSearchEnabled && req.WebSearchEnabled,
+		WebSearchEnabled:              product.WebSearchAvailable && customAgent.Config.WebSearchEnabled && req.WebSearchEnabled,
 		LocalBrowserEnabled:           req.LocalBrowserEnabled,
 		WebSearchMaxResults:           customAgent.Config.WebSearchMaxResults,
 		WebSearchProviderID:           customAgent.Config.WebSearchProviderID,
@@ -624,7 +625,7 @@ func (s *sessionService) buildAgentConfig(
 		agentConfig.MaxIterations, agentConfig.Temperature, agentConfig.AllowedTools, agentConfig.WebSearchEnabled)
 
 	// Set web search max results from tenant config if not set (default: 5)
-	if agentConfig.WebSearchMaxResults == 0 {
+	if agentConfig.WebSearchEnabled && agentConfig.WebSearchMaxResults == 0 {
 		agentConfig.WebSearchMaxResults = 5
 		if tenantInfo.WebSearchConfig != nil && tenantInfo.WebSearchConfig.MaxResults > 0 {
 			agentConfig.WebSearchMaxResults = tenantInfo.WebSearchConfig.MaxResults
@@ -632,7 +633,7 @@ func (s *sessionService) buildAgentConfig(
 	}
 
 	// Resolve web search provider ID: agent-level > tenant default (is_default=true)
-	if agentConfig.WebSearchProviderID == "" {
+	if agentConfig.WebSearchEnabled && agentConfig.WebSearchProviderID == "" {
 		if defaultProvider, err := s.webSearchProviderRepo.GetDefault(ctx, tenantInfo.ID); err == nil && defaultProvider != nil {
 			agentConfig.WebSearchProviderID = defaultProvider.ID
 		}

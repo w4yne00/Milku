@@ -103,11 +103,11 @@ func TestPublicConfigIncludesCapabilityFlags(t *testing.T) {
 		AllowWebSearch: true,
 		WidgetPosition: "top-left",
 	})
-	if !cfg.AllowWebSearch {
-		t.Fatalf("allow_web_search = false, want true")
+	if cfg.AllowWebSearch {
+		t.Fatal("legacy channel settings enabled web search")
 	}
-	if !cfg.AgentWebSearchEnabled {
-		t.Fatalf("agent_web_search_enabled = false, want true")
+	if cfg.AgentWebSearchEnabled {
+		t.Fatal("legacy agent settings enabled web search")
 	}
 	if cfg.WidgetPosition != "top-left" {
 		t.Fatalf("widget_position = %q, want top-left", cfg.WidgetPosition)

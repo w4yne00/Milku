@@ -1619,7 +1619,7 @@
       </div>
 
       <!-- 网络搜索配置 -->
-      <div v-show="currentSection === 'websearch'" class="section">
+      <div v-if="webSearchSupported && currentSection === 'websearch'" class="section">
         <div class="section-header">
           <h2>{{ $t('agent.editor.webSearchConfig') }}</h2>
           <p class="section-description">{{ $t('agent.editor.webSearchConfigDesc') }}</p>
@@ -1985,6 +1985,7 @@ const CHAT_PARSER_EXTENSIONS = [
 const uiStore = useUIStore();
 const authStore = useAuthStore();
 const deploymentCapabilities = useDeploymentCapabilitiesStore();
+const webSearchSupported = computed(() => deploymentCapabilities.isSupported('settings.websearch'));
 const router = useRouter();
 const orgStore = useOrganizationStore();
 const chatResources = useChatResourcesStore();
@@ -2044,6 +2045,7 @@ const AGENT_EDITOR_SECTION_ALIASES: Record<string, string> = {
 
 function resolveEditorSection(section?: string | null): string {
   const key = section || 'basic';
+  if (key === 'websearch' && !webSearchSupported.value) return 'basic';
   return AGENT_EDITOR_SECTION_ALIASES[key] || key;
 }
 
@@ -2739,7 +2741,7 @@ const effectiveTools = computed(() => {
       items.push({ value: tool.value, label: tool.label, active: false, reason: tool.disabledReason });
     }
   }
-  if (formData.value.config.web_search_enabled) {
+  if (webSearchSupported.value && formData.value.config.web_search_enabled) {
     items.push({ value: 'web_search', label: t('agentEditor.tools.webSearch'), active: true });
     items.push({ value: 'web_fetch', label: t('agentEditor.tools.webFetch'), active: true });
   }
@@ -2860,7 +2862,9 @@ const navItems = computed(() => {
   if (hasKnowledgeBase.value && !isAgentMode.value) {
     items.push({ key: 'retrieval', icon: 'search', label: t('agent.editor.retrievalStrategy') });
   }
-  items.push({ key: 'websearch', icon: 'internet', label: t('agent.editor.webSearchConfig') });
+  if (webSearchSupported.value) {
+    items.push({ key: 'websearch', icon: 'internet', label: t('agent.editor.webSearchConfig') });
+  }
   items.push({ key: 'multimodal', icon: 'attach', label: t('agentEditor.imageUpload.navLabel') });
   // Agent 模式能力
   if (isAgentMode.value) {
@@ -4186,7 +4190,7 @@ const loadDependencies = async () => {
     await Promise.all([
       chatResources.ensureModels(),
       chatResources.ensureKnowledgeBases(),
-      chatResources.ensureWebSearchProviders(),
+      webSearchSupported.value ? chatResources.ensureWebSearchProviders() : undefined,
       chatResources.ensureSandboxConfigs(),
       editorResources.prefetchAgentEditorDeps(),
     ]);

@@ -339,12 +339,9 @@ test('Nextcloud configuration, picker and sync errors are localized and survive 
   }
 })
 
-test('DingTalk configuration and sync failures remain localized after pruning', () => {
+test('historical DingTalk sync failures remain localized after pruning', () => {
   const keys = [
     'connector.dingtalk', 'connectorDesc.dingtalk',
-    'field.clientId', 'field.clientSecret', 'field.operatorId', 'field.operatorIdHint',
-    'prereqBarText_dingtalk', 'prereqOpenConsole_dingtalk',
-    ...[1, 2, 3].flatMap(step => [`prereqStep${step}Brief_dingtalk`, `prereqStep${step}Desc_dingtalk`]),
     'syncError.dingtalk_document_failed', 'syncError.dingtalk_document_too_large',
     'syncError.dingtalk_resource_failed',
   ].map(key => `datasource.${key}`)

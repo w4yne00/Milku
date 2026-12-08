@@ -139,14 +139,19 @@ func (s *DataSourceService) ListDataSources(ctx context.Context, kbID string) ([
 	}
 
 	// Attach latest sync log to each data source
+	supported := make([]*types.DataSource, 0, len(dataSources))
 	for _, ds := range dataSources {
+		if !datasource.DeploymentSourceVisible(ds) {
+			continue
+		}
 		log, _ := s.syncLogRepo.FindLatest(ctx, ds.ID)
 		if log != nil {
 			ds.LatestSyncLog = log
 		}
+		supported = append(supported, ds)
 	}
 
-	return dataSources, nil
+	return supported, nil
 }
 
 // UpdateDataSource updates an existing data source
@@ -233,19 +238,17 @@ func (s *DataSourceService) updateDataSource(
 		configActuallyChanged = !reflect.DeepEqual(*mergedCfg, *existingParsedCfg)
 	}
 	hasCreds := mergedCfg != nil && mergedCfg.HasConfiguredCredentials(ds.Type)
-	// A paused DingTalk draft may have passed discovery-only validation.
-	connectorType := ds.Type
-	if connectorType == "" {
-		connectorType = existing.Type
+	candidate := *ds
+	if candidate.Type == "" {
+		candidate.Type = existing.Type
 	}
-	activatingDingTalk := connectorType == types.ConnectorTypeDingTalk &&
-		existing.Status == types.DataSourceStatusPaused && ds.Status == types.DataSourceStatusActive
-	if activatingDingTalk || hasCreds && (ds.Type != existing.Type || configActuallyChanged) {
-		candidate := *ds
-		candidate.Type = connectorType
-		if len(candidate.Config) == 0 {
-			candidate.Config = existing.Config
-		}
+	if len(candidate.Config) == 0 {
+		candidate.Config = existing.Config
+	}
+	if err := datasource.ValidateDeploymentSource(&candidate); err != nil {
+		return nil, err
+	}
+	if hasCreds && (ds.Type != existing.Type || configActuallyChanged) {
 		if err := s.validateDataSourceConfig(ctx, &candidate, false); err != nil {
 			return nil, err
 		}
@@ -319,6 +322,11 @@ func (s *DataSourceService) UpdateDataSourceCredentials(
 	}
 	if err := s.dsRepo.Update(ctx, existing); err != nil {
 		return nil, err
+	}
+	if existing.Status == types.DataSourceStatusActive && existing.SyncSchedule != "" {
+		if err := s.scheduler.AddOrUpdate(existing); err != nil {
+			logger.Warnf(ctx, "failed to register cron for ds=%s: %v", existing.ID, err)
+		}
 	}
 	logger.Infof(ctx, "DataSource credentials updated: id=%s", secutils.SanitizeForLog(id))
 	recordKBActivity(ctx, s.audit, existing.TenantID, existing.KnowledgeBaseID, types.AuditActionDataSourceUpdated,
@@ -404,16 +412,9 @@ func (s *DataSourceService) ValidateConnection(ctx context.Context, dsID string)
 		return err
 	}
 
-	// Get connector
-	connector, err := s.connectorRegistry.Get(ds.Type)
+	connector, config, err := s.resolveDataSourceConnector(ds)
 	if err != nil {
 		return err
-	}
-
-	// Parse configuration
-	config, err := ds.ParseConfig()
-	if err != nil {
-		return datasource.ErrInvalidConfig
 	}
 
 	// Validate connection
@@ -446,16 +447,9 @@ func (s *DataSourceService) ListAvailableResources(
 		return nil, err
 	}
 
-	// Get connector
-	connector, err := s.connectorRegistry.Get(ds.Type)
+	connector, config, err := s.resolveDataSourceConnector(ds)
 	if err != nil {
 		return nil, err
-	}
-
-	// Parse configuration
-	config, err := ds.ParseConfig()
-	if err != nil {
-		return nil, datasource.ErrInvalidConfig
 	}
 
 	// List resources
@@ -482,14 +476,9 @@ func (s *DataSourceService) ResolveResourceAncestors(
 		return nil, err
 	}
 
-	connector, err := s.connectorRegistry.Get(ds.Type)
+	connector, config, err := s.resolveDataSourceConnector(ds)
 	if err != nil {
 		return nil, err
-	}
-
-	config, err := ds.ParseConfig()
-	if err != nil {
-		return nil, datasource.ErrInvalidConfig
 	}
 
 	ancestors, err := connector.ResolveResourceAncestors(ctx, config, resourceIDs)
@@ -505,6 +494,9 @@ func (s *DataSourceService) ResolveResourceAncestors(
 func (s *DataSourceService) ManualSync(ctx context.Context, dsID string) (*types.SyncLog, error) {
 	ds, err := s.GetDataSource(ctx, dsID)
 	if err != nil {
+		return nil, err
+	}
+	if _, _, err := s.resolveDataSourceConnector(ds); err != nil {
 		return nil, err
 	}
 
@@ -600,6 +592,9 @@ func (s *DataSourceService) ResumeDataSource(ctx context.Context, id string) err
 		return err
 	}
 	if err := datasource.ValidateSyncSchedule(ds.SyncSchedule); err != nil {
+		return err
+	}
+	if err := datasource.ValidateDeploymentSource(ds); err != nil {
 		return err
 	}
 
@@ -734,29 +729,12 @@ func (s *DataSourceService) ProcessSync(ctx context.Context, task *asynq.Task) e
 	}
 	wasPaused := ds.Status == types.DataSourceStatusPaused
 
-	// Get connector
-	connector, err := s.connectorRegistry.Get(ds.Type)
+	connector, config, err := s.resolveDataSourceConnector(ds)
 	if err != nil {
-		logger.Errorf(ctx, "connector not found: type=%s", ds.Type)
+		logger.Errorf(ctx, "data source unavailable: %v", err)
 		syncLog.Status = types.SyncLogStatusFailed
 		syncLog.FinishedAt = timePtr(time.Now().UTC())
-		syncLog.ErrorMessage = fmt.Sprintf("Connector not found: %s", ds.Type)
-		_ = s.syncLogRepo.Update(ctx, syncLog)
-		if !wasPaused {
-			ds.Status = types.DataSourceStatusError
-		}
-		ds.ErrorMessage = syncLog.ErrorMessage
-		_ = s.dsRepo.UpdateSyncState(ctx, ds)
-		return err
-	}
-
-	// Parse configuration
-	config, err := ds.ParseConfig()
-	if err != nil {
-		logger.Errorf(ctx, "failed to parse config: %v", err)
-		syncLog.Status = types.SyncLogStatusFailed
-		syncLog.FinishedAt = timePtr(time.Now().UTC())
-		syncLog.ErrorMessage = fmt.Sprintf("Invalid configuration: %v", err)
+		syncLog.ErrorMessage = err.Error()
 		_ = s.syncLogRepo.Update(ctx, syncLog)
 		if !wasPaused {
 			ds.Status = types.DataSourceStatusError
@@ -1785,20 +1763,34 @@ func (s *DataSourceService) ValidateCredentials(ctx context.Context, connectorTy
 		Type:        connectorType,
 		Credentials: credentials,
 	}
+	if err := datasource.ValidateDeploymentConfig(connectorType, config); err != nil {
+		return err
+	}
 	return datasource.ValidateCredentials(ctx, connector, config)
 }
 
 // Helper functions
 
-func (s *DataSourceService) validateDataSourceConfig(ctx context.Context, ds *types.DataSource, draft bool) error {
+func (s *DataSourceService) resolveDataSourceConnector(ds *types.DataSource) (datasource.Connector, *types.DataSourceConfig, error) {
 	connector, err := s.connectorRegistry.Get(ds.Type)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 
 	config, err := ds.ParseConfig()
 	if err != nil {
-		return datasource.ErrInvalidConfig
+		return nil, nil, datasource.ErrInvalidConfig
+	}
+	if err := datasource.ValidateDeploymentConfig(ds.Type, config); err != nil {
+		return nil, nil, err
+	}
+	return connector, config, nil
+}
+
+func (s *DataSourceService) validateDataSourceConfig(ctx context.Context, ds *types.DataSource, draft bool) error {
+	connector, config, err := s.resolveDataSourceConnector(ds)
+	if err != nil {
+		return err
 	}
 
 	if draft && config != nil && len(config.ResourceIDs) == 0 {

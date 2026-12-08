@@ -2,6 +2,7 @@ package router
 
 import (
 	"github.com/Tencent/WeKnora/internal/handler"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/sandbox/allocation"
 )
@@ -19,7 +20,7 @@ func deploymentCapabilitiesFromRouter(params RouterParams) handler.DeploymentCap
 		MCP: params.MCPServiceHandler != nil &&
 			params.MCPCredentialsHandler != nil &&
 			params.MCPOAuthHandler != nil,
-		WebSearch: params.WebSearchHandler != nil &&
+		WebSearch: product.WebSearchAvailable && params.WebSearchHandler != nil &&
 			params.WebSearchProviderHandler != nil &&
 			params.WebSearchCredentialsHandler != nil,
 		VectorStore:           params.VectorStoreHandler != nil,

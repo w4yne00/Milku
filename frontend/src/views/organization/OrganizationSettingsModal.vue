@@ -754,6 +754,7 @@
 
 <script setup lang="ts">
 import { PRODUCT_NAME } from '@/config/brand'
+import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import ProductBrand from '@/components/ProductBrand.vue'
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
@@ -782,6 +783,7 @@ import agentIconActiveSrc from '@/assets/img/agent-green.svg'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const deploymentCapabilities = useDeploymentCapabilitiesStore()
 const { t } = useI18n()
 
 const orgStore = useOrganizationStore()
@@ -1118,7 +1120,9 @@ const sharedAgentColumns = computed(() => {
     { colKey: 'shared_by', title: t('organization.sharedResources.columns.sharedBy'), width: 108, ellipsis: true },
     { colKey: 'created_at', title: t('organization.sharedResources.columns.sharedAt'), width: 118 },
     { colKey: 'scope_kb', title: t('agent.shareScope.knowledgeBase'), width: 120, ellipsis: true },
-    { colKey: 'scope_web_search', title: t('agent.shareScope.webSearch'), width: 88, ellipsis: true },
+    ...(deploymentCapabilities.isSupported('settings.websearch') ? [
+      { colKey: 'scope_web_search', title: t('agent.shareScope.webSearch'), width: 88, ellipsis: true },
+    ] : []),
     { colKey: 'scope_mcp', title: t('agent.shareScope.mcp'), width: 108, ellipsis: true },
     { colKey: 'permission', title: t('organization.sharedResources.columns.permission'), width: 80 },
   ]

@@ -50,7 +50,6 @@ type webSearchCredentialsPutRequest struct {
 // @Failure      404      {object}  errors.AppError         "服务商不存在"
 // @Security     Bearer
 // @Security     ApiKeyAuth
-// @Router       /web-search-providers/{id}/credentials [put]
 func (h *WebSearchProviderCredentialsHandler) Put(c *gin.Context) {
 	ctx := c.Request.Context()
 	tenantID := h.tenantID(c)
@@ -105,7 +104,6 @@ func (h *WebSearchProviderCredentialsHandler) Put(c *gin.Context) {
 // @Failure      404  {object}  errors.AppError  "服务商不存在"
 // @Security     Bearer
 // @Security     ApiKeyAuth
-// @Router       /web-search-providers/{id}/credentials/{field} [delete]
 func (h *WebSearchProviderCredentialsHandler) DeleteField(c *gin.Context) {
 	ctx := c.Request.Context()
 	tenantID := h.tenantID(c)

@@ -16,6 +16,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/errors"
 	"github.com/Tencent/WeKnora/internal/handler/dto"
 	"github.com/Tencent/WeKnora/internal/logger"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	secutils "github.com/Tencent/WeKnora/internal/utils"
@@ -1266,7 +1267,7 @@ func (h *TenantHandler) SearchTenants(c *gin.Context) {
 
 // GetTenantKV godoc
 // @Summary      获取空间KV配置
-// @Description  获取空间级别的KV配置。支持 web-search-config、prompt-templates、parser-engine-config、
+// @Description  获取空间级别的KV配置。支持 prompt-templates、parser-engine-config、
 // @Description  storage-engine-config、chat-history-config、retrieval-config、memory-config、
 // @Description  assistant-config、default-settings。
 // @Tags         空间管理
@@ -1292,6 +1293,10 @@ func (h *TenantHandler) GetTenantKV(c *gin.Context) {
 
 	switch key {
 	case "web-search-config":
+		if !product.WebSearchAvailable {
+			c.Status(http.StatusNotFound)
+			return
+		}
 		h.GetTenantWebSearchConfig(c)
 		return
 	case "prompt-templates":
@@ -1327,7 +1332,7 @@ func (h *TenantHandler) GetTenantKV(c *gin.Context) {
 
 // UpdateTenantKV godoc
 // @Summary      更新空间KV配置
-// @Description  更新空间级别的KV配置。支持 web-search-config、parser-engine-config、storage-engine-config、
+// @Description  更新空间级别的KV配置。支持 parser-engine-config、storage-engine-config、
 // @Description  chat-history-config、retrieval-config、memory-config、assistant-config、default-settings。
 // @Tags         空间管理
 // @Accept       json
@@ -1353,6 +1358,10 @@ func (h *TenantHandler) UpdateTenantKV(c *gin.Context) {
 
 	switch key {
 	case "web-search-config":
+		if !product.WebSearchAvailable {
+			c.Status(http.StatusNotFound)
+			return
+		}
 		h.updateTenantWebSearchConfigInternal(c)
 		return
 	case "parser-engine-config":
@@ -1439,7 +1448,6 @@ func (h *TenantHandler) updateTenantWebSearchConfigInternal(c *gin.Context) {
 // @Failure      400  {object}  errors.AppError         "请求参数错误"
 // @Security     Bearer
 // @Security     ApiKeyAuth
-// @Router       /tenants/kv/web-search-config [get]
 func (h *TenantHandler) GetTenantWebSearchConfig(c *gin.Context) {
 	ctx := c.Request.Context()
 	logger.Info(ctx, "Start getting tenant web search config")

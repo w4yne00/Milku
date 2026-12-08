@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/Tencent/WeKnora/internal/im"
@@ -13,24 +13,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
-
-// validIMPlatforms is the set of supported IM platforms.
-var validIMPlatforms = map[string]bool{
-	"wecom": true, "feishu": true, "lark": true, "slack": true, "telegram": true, "dingtalk": true,
-	"mattermost": true, "wechat": true, "qqbot": true, "yunzhijia": true,
-}
-
-// invalidIMPlatformError is the 400 message listing the accepted platforms. It
-// is derived from validIMPlatforms so the two cannot drift apart as platforms
-// are added.
-var invalidIMPlatformError = func() string {
-	names := make([]string, 0, len(validIMPlatforms))
-	for p := range validIMPlatforms {
-		names = append(names, "'"+p+"'")
-	}
-	sort.Strings(names)
-	return "platform must be one of: " + strings.Join(names, ", ")
-}()
 
 // IMHandler handles IM platform callback requests and channel CRUD.
 type IMHandler struct {
@@ -76,8 +58,8 @@ func (h *IMHandler) CreateIMChannel(c *gin.Context) {
 		return
 	}
 
-	if !validIMPlatforms[req.Platform] {
-		c.JSON(http.StatusBadRequest, gin.H{"error": invalidIMPlatformError})
+	if !im.DeploymentPlatformSupported(req.Platform) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Choose an available messaging platform."})
 		return
 	}
 	locale, err := normalizeIMLocale(req.Locale)
@@ -130,6 +112,10 @@ func (h *IMHandler) CreateIMChannel(c *gin.Context) {
 	if channel.Credentials == nil {
 		channel.Credentials = types.JSON("{}")
 	}
+	if err := im.ValidateDeploymentChannel(channel); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 
 	if err := h.imService.CreateChannel(channel); err != nil {
 		logger.Errorf(c.Request.Context(), "[IM] Create channel failed: %v", err)
@@ -164,6 +150,9 @@ func (h *IMHandler) ListIMChannels(c *gin.Context) {
 		return
 	}
 
+	channels = slices.DeleteFunc(channels, func(channel im.IMChannel) bool {
+		return !im.DeploymentPlatformSupported(channel.Platform)
+	})
 	c.JSON(http.StatusOK, gin.H{"data": im.SummarizeIMChannels(channels)})
 }
 
@@ -183,6 +172,9 @@ func (h *IMHandler) ListAllIMChannels(c *gin.Context) {
 		return
 	}
 
+	channels = slices.DeleteFunc(channels, func(channel im.ChannelWithAgent) bool {
+		return !im.DeploymentPlatformSupported(channel.Platform)
+	})
 	c.JSON(http.StatusOK, gin.H{"data": channels})
 }
 
@@ -281,6 +273,10 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 		}
 	}
 
+	if err := im.ValidateDeploymentChannel(channel); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 	if err := h.imService.UpdateChannel(channel); err != nil {
 		logger.Errorf(c.Request.Context(), "[IM] Update channel failed: %v", err)
 		if strings.HasPrefix(err.Error(), "duplicate_bot:") {
@@ -367,7 +363,16 @@ func (h *IMHandler) ToggleIMChannel(c *gin.Context) {
 		return
 	}
 
-	channel, err := h.imService.ToggleChannel(channelID, tenantID)
+	channel, err := h.imService.GetChannelByIDAndTenant(channelID, tenantID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "channel not found"})
+		return
+	}
+	if err := im.ValidateDeploymentChannel(channel); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	channel, err = h.imService.ToggleChannel(channelID, tenantID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to toggle channel"})
 		return

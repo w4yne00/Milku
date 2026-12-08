@@ -1,0 +1,71 @@
+package datasource
+
+import (
+	"errors"
+	"strings"
+
+	"github.com/Tencent/WeKnora/internal/product"
+	"github.com/Tencent/WeKnora/internal/types"
+)
+
+// DeploymentConnectorAvailable mirrors the connectors registered by the application.
+func DeploymentConnectorAvailable(kind string) bool {
+	switch kind {
+	case types.ConnectorTypeFeishu, types.ConnectorTypeFeishuDrive, types.ConnectorTypeLark, types.ConnectorTypeLarkDrive,
+		types.ConnectorTypeConfluence, types.ConnectorTypeYuque, types.ConnectorTypeIMA, types.ConnectorTypeRSS,
+		types.ConnectorTypeGitLab, types.ConnectorTypeSeafile, types.ConnectorTypeNextcloud:
+		return true
+	default:
+		return false
+	}
+}
+
+// ValidateDeploymentConfig keeps connectors with an internal endpoint from falling back to a hosted service.
+func ValidateDeploymentConfig(kind string, cfg *types.DataSourceConfig) error {
+	if _, known := ConnectorMetadataRegistry[kind]; known && !DeploymentConnectorAvailable(kind) {
+		return ErrConnectorNotFound
+	}
+	var hostedDomains []string
+	switch kind {
+	case types.ConnectorTypeFeishu, types.ConnectorTypeFeishuDrive, types.ConnectorTypeLark, types.ConnectorTypeLarkDrive:
+		hostedDomains = []string{"feishu.cn", "larksuite.com"}
+	case types.ConnectorTypeYuque:
+		hostedDomains = []string{"yuque.com"}
+	case types.ConnectorTypeIMA:
+		hostedDomains = []string{"ima.qq.com"}
+	case types.ConnectorTypeConfluence:
+		hostedDomains = []string{"atlassian.net"}
+	default:
+		return nil
+	}
+
+	if cfg == nil {
+		return ErrInvalidConfig
+	}
+	endpoint, _ := cfg.Credentials["base_url"].(string)
+	if kind == types.ConnectorTypeConfluence {
+		edition, _ := cfg.Credentials["edition"].(string)
+		if strings.TrimSpace(edition) == "" {
+			edition, _ = cfg.Settings["edition"].(string)
+		}
+		if strings.EqualFold(strings.TrimSpace(edition), "cloud") {
+			return errors.New("Select Confluence Server or Data Center.")
+		}
+		if strings.TrimSpace(endpoint) == "" {
+			endpoint, _ = cfg.Settings["base_url"].(string)
+		}
+	}
+	if !product.HasDeploymentEndpoint(endpoint, hostedDomains...) {
+		return errors.New("Enter the endpoint for your internal data source.")
+	}
+	return nil
+}
+
+// ValidateDeploymentSource checks a saved source before scheduling work without contacting it.
+func ValidateDeploymentSource(ds *types.DataSource) error {
+	cfg, err := ds.ParseConfig()
+	if err != nil {
+		return ErrInvalidConfig
+	}
+	return ValidateDeploymentConfig(ds.Type, cfg)
+}

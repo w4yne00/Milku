@@ -52,7 +52,7 @@ const findOperationsDescription = "" +
 	"for reminders and recurring or later work), " +
 	"configuring document parsing, chunking, OCR and generated questions, " +
 	"batch updating FAQ enabled/recommended states and tags, reading and refreshing saved MCP tool directories, " +
-	"managing saved web search providers and data source sync settings, checking connections and retrieval, " +
+	"managing data source sync settings, checking connections and retrieval, " +
 	"reading current workspace/member/version information, and querying platform users, settings and runtime tasks " +
 	"as a system administrator. " +
 	"Returns each operation's id, risk and parameters. " +

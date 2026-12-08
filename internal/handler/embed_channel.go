@@ -17,6 +17,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/handler/session"
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/middleware"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/storageurl"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
@@ -779,7 +780,7 @@ func patchEmbedChatPayload(body io.Reader, ch *types.EmbedChannel, agentMode boo
 		clientWebSearch = v
 	}
 	// Channel allow_web_search only exposes the visitor toggle; the client must opt in.
-	payload["web_search_enabled"] = ch.AllowWebSearch && clientWebSearch
+	payload["web_search_enabled"] = product.WebSearchAvailable && ch.AllowWebSearch && clientWebSearch
 	if !ch.AllowFileUpload {
 		delete(payload, "images")
 		delete(payload, "attachment_uploads")
@@ -860,7 +861,7 @@ func embedChannelResponse(ch *types.EmbedChannel, publishToken string) gin.H {
 		"header_title_mode":        types.NormalizeEmbedHeaderTitleMode(ch.HeaderTitleMode),
 		"show_suggested_questions": ch.ShowSuggestedQuestions,
 		"widget_position":          ch.WidgetPosition,
-		"allow_web_search":         ch.AllowWebSearch,
+		"allow_web_search":         product.WebSearchAvailable && ch.AllowWebSearch,
 		"allow_file_upload":        ch.AllowFileUpload,
 		"default_locale":           ch.DefaultLocale,
 		"webhook_url":              ch.WebhookURL,

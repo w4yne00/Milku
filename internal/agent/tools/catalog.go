@@ -1,5 +1,11 @@
 package tools
 
+import (
+	"slices"
+
+	"github.com/Tencent/WeKnora/internal/product"
+)
+
 // AgentToolRequirement is the JSON form of a tool's ToolRequirement: the
 // knowledge base capabilities the agent's scope must expose for the tool to
 // be registered.
@@ -43,9 +49,15 @@ func BuildAgentToolCatalog() AgentToolCatalog {
 			},
 		})
 	}
+	switchManaged := SwitchManagedTools()
+	if !product.WebSearchAvailable {
+		switchManaged = slices.DeleteFunc(switchManaged, func(name string) bool {
+			return name == ToolWebSearch || name == ToolWebFetch
+		})
+	}
 	return AgentToolCatalog{
 		Tools:              infos,
 		DefaultTools:       DefaultAllowedTools(),
-		SwitchManagedTools: SwitchManagedTools(),
+		SwitchManagedTools: switchManaged,
 	}
 }

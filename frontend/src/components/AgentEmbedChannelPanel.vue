@@ -174,7 +174,7 @@
               </div>
             </div>
 
-            <div class="setting-row">
+            <div v-if="webSearchSupported" class="setting-row">
               <div class="setting-info">
                 <label>{{ $t('embedPublish.allowWebSearch') }}</label>
                 <p class="desc">{{ $t('embedPublish.allowWebSearchDesc') }}</p>
@@ -429,6 +429,7 @@ import {
 } from '@/utils/embedAllowedOrigins'
 import type { CustomAgent } from '@/api/agent'
 import { useChatResourcesStore } from '@/stores/chatResources'
+import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import IntegrationsAgentFilter from '@/components/IntegrationsAgentFilter.vue'
 
 const filterAgentId = defineModel<string>('filterAgentId', { default: '' })
@@ -436,6 +437,8 @@ const filterAgentId = defineModel<string>('filterAgentId', { default: '' })
 const { t } = useI18n()
 const authStore = useAuthStore()
 const chatResources = useChatResourcesStore()
+const deploymentCapabilities = useDeploymentCapabilitiesStore()
+const webSearchSupported = computed(() => deploymentCapabilities.isSupported('settings.websearch'))
 const isAdmin = computed(() => authStore.hasRole('admin'))
 
 const loading = ref(false)

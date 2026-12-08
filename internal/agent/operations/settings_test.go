@@ -2,7 +2,6 @@ package operations
 
 import (
 	"encoding/json"
-	"net/http"
 	"testing"
 
 	"github.com/Tencent/WeKnora/internal/types"
@@ -10,67 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSearchProviderOperationsAreScopedAndExcludeSecrets(t *testing.T) {
+func TestPublicSearchProviderOperationsAreUnavailable(t *testing.T) {
 	for _, name := range []string{"list", "get", "list_types", "test", "update", "delete"} {
-		op, ok := Builtin().Get("web_search_provider." + name)
-		require.True(t, ok, name)
-		role := types.TenantRoleViewer
-		if name == "update" || name == "delete" || name == "test" {
-			role = types.TenantRoleAdmin
-		}
-		assert.Equal(t, role, op.Role)
+		_, ok := Builtin().Get("web_search_provider." + name)
+		assert.False(t, ok, name)
 	}
-	get, _ := Builtin().Get("web_search_provider.get")
-	out := projectJSON(t, get, `{
-  "data": {
-    "id": "p1",
-    "name": "Search",
-    "provider": "google",
-    "is_default": true,
-    "parameters": {
-      "api_key": "secret",
-      "proxy_url": "secret"
-    },
-    "credentials": {
-      "api_key": {
-        "configured": true
-      }
-    },
-    "tenant_id": 9
-  }
-}`)
-	assert.JSONEq(t, `{
-  "data": {
-    "web_search_provider_id": "p1",
-    "name": "Search",
-    "provider": "google",
-    "is_default": true
-  }
-}`, out)
-	update, _ := Builtin().Get("web_search_provider.update")
-	call, err := update.Build(
-		map[string]json.RawMessage{
-			"web_search_provider_id": raw("p1"),
-			"is_default":             raw(false),
-			"description":            raw(""),
-		},
-	)
-	require.NoError(t, err)
-	assert.Equal(t, http.MethodPatch, call.Method)
-	assert.JSONEq(t, `{"is_default":false,"description":""}`, string(call.Body))
-	for _, key := range []string{"parameters", "api_key", "base_url", "enabled", "tenant_id"} {
-		_, err = update.Build(map[string]json.RawMessage{"web_search_provider_id": raw("p1"), key: raw("bad")})
-		require.Error(t, err, key)
-	}
-	probe, _ := Builtin().Get("web_search_provider.test")
-	assert.Equal(t, RiskProbe, probe.Risk)
-	assert.JSONEq(
-		t,
-		`{"data":{"success":false,"error":"Connection failed"}}`,
-		projectJSON(t, probe, `{"success":false,"error":"Connection failed"}`),
-	)
-	remove, _ := Builtin().Get("web_search_provider.delete")
-	assert.Equal(t, RiskDestructive, remove.Risk)
+	assert.Empty(t, Builtin().Find("", "web_search_provider"))
 }
 
 func TestSyncSettingsCatalogPreservesExplicitValuesAndLimitsSelection(t *testing.T) {
@@ -153,15 +97,14 @@ func TestSyncSettingsCatalogPreservesExplicitValuesAndLimitsSelection(t *testing
 	assert.NotContains(t, out, "secret")
 }
 
-func TestAgentSearchProviderCanReturnToDefault(t *testing.T) {
-	op, _ := Builtin().Get("agent.update")
-	call, err := op.Build(
-		map[string]json.RawMessage{
-			"agent_id":               raw("a"),
-			"web_search_provider_id": raw(""),
-			"web_search_enabled":     raw(false),
-		},
-	)
-	require.NoError(t, err)
-	assert.JSONEq(t, `{"web_search_provider_id":"","web_search_enabled":false}`, string(call.Body))
+func TestAgentUpdateCannotConfigurePublicSearch(t *testing.T) {
+	op, ok := Builtin().Get("agent.update")
+	require.True(t, ok)
+	for name, value := range map[string]json.RawMessage{
+		"web_search_provider_id": raw("saved-provider"),
+		"web_search_enabled":     raw(true),
+	} {
+		_, err := op.Build(map[string]json.RawMessage{"agent_id": raw("a"), name: value})
+		require.Error(t, err, name)
+	}
 }

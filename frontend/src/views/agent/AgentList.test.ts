@@ -17,6 +17,7 @@ function setup(t: TestContext, initialScope = 'all') {
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
     'tdesign-vue-next': { MessagePlugin: {} },
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true }) },
+    '@/stores/deploymentCapabilities': { useDeploymentCapabilitiesStore: () => ({ isSupported: () => false }) },
     '@/stores/ui': { useUIStore: () => ({}) },
     '@/stores/organization': { useOrganizationStore: () => ({
       sharedAgents: [], async fetchOrganizations() {}, async fetchSharedAgents() {},

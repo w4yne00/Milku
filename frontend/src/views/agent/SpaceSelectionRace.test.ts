@@ -84,6 +84,7 @@ async function agentSetup(t: TestContext, initialScope = 'mine') {
   })
   const page = f.component(new URL('./AgentList.vue', import.meta.url), {
     ...commonDeps(scope),
+    '@/stores/deploymentCapabilities': { useDeploymentCapabilitiesStore: () => ({ isSupported: () => false }) },
     '@/api/agent': { deleteAgent: async () => {}, copyAgent: async () => {} },
     '@/api/chat/index': { createSessions: async () => ({}) },
     '@/api/organization': {

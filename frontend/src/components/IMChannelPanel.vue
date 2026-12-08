@@ -269,7 +269,7 @@
                 </div>
                 <div class="form-item">
                   <label class="form-label">WebSocket Endpoint</label>
-                  <t-input v-model="formData.credentials.ws_endpoint" placeholder="wss://openws.work.weixin.qq.com" />
+                  <t-input v-model="formData.credentials.ws_endpoint" placeholder="wss://im.example.com" />
                   <p class="form-desc">{{ $t('agentEditor.im.wecomWSEndpointHint') }}</p>
                 </div>
               </template>
@@ -297,7 +297,7 @@
                 </div>
                 <div class="form-item">
                   <label class="form-label">API Base URL</label>
-                  <t-input v-model="formData.credentials.api_base_url" placeholder="https://qyapi.weixin.qq.com" />
+                  <t-input v-model="formData.credentials.api_base_url" placeholder="https://im.example.com" />
                   <p class="form-desc">{{ $t('agentEditor.im.wecomAPIBaseURLHint') }}</p>
                 </div>
               </template>
@@ -322,7 +322,7 @@
               </div>
               <div class="form-item">
                 <label class="form-label">Base URL</label>
-                <t-input v-model="formData.credentials.api_base_url" placeholder="https://open.feishu.cn" />
+                <t-input v-model="formData.credentials.api_base_url" placeholder="https://im.example.com" />
                 <p class="form-desc">{{ $t('agentEditor.im.feishuAPIBaseURLHint') }}</p>
               </div>
               <template v-if="formData.mode === 'webhook'">
@@ -670,16 +670,10 @@ const drawerConfirmText = computed(() =>
 );
 
 const platformOptions = computed(() => ([
+  { value: 'mattermost' as IMPlatform, label: t('agentEditor.im.mattermost'), logo: mattermostLogo },
   { value: 'wecom' as IMPlatform, label: t('agentEditor.im.wecom'), logo: wecomLogo },
   { value: 'feishu' as IMPlatform, label: t('agentEditor.im.feishu'), logo: feishuLogo },
   { value: 'lark' as IMPlatform, label: t('agentEditor.im.lark'), logo: larkLogo },
-  { value: 'slack' as IMPlatform, label: t('agentEditor.im.slack'), logo: slackLogo },
-  { value: 'telegram' as IMPlatform, label: t('agentEditor.im.telegram'), logo: telegramLogo },
-  { value: 'dingtalk' as IMPlatform, label: t('agentEditor.im.dingtalk'), logo: dingtalkLogo },
-  { value: 'mattermost' as IMPlatform, label: t('agentEditor.im.mattermost'), logo: mattermostLogo },
-  { value: 'wechat' as IMPlatform, label: t('agentEditor.im.wechat'), logo: wechatLogo },
-  { value: 'qqbot' as IMPlatform, label: t('agentEditor.im.qqbot'), logo: qqbotLogo },
-  { value: 'yunzhijia' as IMPlatform, label: t('agentEditor.im.yunzhijia'), logo: yunzhijiaLogo },
 ]));
 
 const localeOptions = computed(() => ([
@@ -744,9 +738,9 @@ const defaultCredentials = (): Record<string, any> => ({});
 
 const formData = ref({
   target_agent_id: '',
-  platform: 'wecom' as IMPlatform,
+  platform: 'mattermost' as IMPlatform,
   name: '',
-  mode: 'websocket' as 'webhook' | 'websocket' | 'longpoll',
+  mode: 'webhook' as 'webhook' | 'websocket' | 'longpoll',
   output_mode: 'stream' as 'stream' | 'full',
   locale: '' as IMLocale,
   session_mode: 'user' as 'user' | 'thread',
@@ -1025,9 +1019,9 @@ function resetForm() {
   wechatQRStatus.value = '';
   formData.value = {
     target_agent_id: filterAgentId.value || '',
-    platform: 'wecom',
+    platform: 'mattermost',
     name: defaultChannelName('wecom'),
-    mode: 'websocket',
+    mode: 'webhook',
     output_mode: 'stream',
     locale: '',
     session_mode: 'user',

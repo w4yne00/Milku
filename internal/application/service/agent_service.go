@@ -26,6 +26,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/mcp"
 	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/productdocs"
 	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/types"
@@ -346,6 +347,11 @@ func (s *agentService) CreateAgentEngine(
 	// 1. Validate config
 	if err := s.ValidateConfig(config); err != nil {
 		return nil, fmt.Errorf("invalid agent config: %w", err)
+	}
+	if !product.WebSearchAvailable && config.WebSearchEnabled {
+		runtimeConfig := *config
+		runtimeConfig.WebSearchEnabled = false
+		config = &runtimeConfig
 	}
 	if chatModel == nil {
 		return nil, fmt.Errorf("chat model is nil after initialization")
@@ -1463,7 +1469,7 @@ func (s *agentService) registerTools(
 		}
 
 		// If no knowledge and no web search, also disable todo_write (not useful for simple chat)
-		if !config.WebSearchEnabled {
+		if !product.WebSearchAvailable || !config.WebSearchEnabled {
 			kbTools[tools.ToolTodoWrite] = true
 		}
 
@@ -1481,7 +1487,7 @@ func (s *agentService) registerTools(
 	allowedTools = withoutString(allowedTools, tools.ToolWebFetch)
 	// If web search is enabled, add web_search to allowedTools
 	var webClient interfaces.WebClient
-	if config.WebSearchEnabled {
+	if product.WebSearchAvailable && config.WebSearchEnabled {
 		allowedTools = append(allowedTools, tools.ToolWebSearch)
 		allowedTools = append(allowedTools, tools.ToolWebFetch)
 		// The provider type selects the web_search schema and the web_fetch reader for this run.

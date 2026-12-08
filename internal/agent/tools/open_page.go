@@ -30,7 +30,7 @@ const (
 // AgentEditorSections are the agent editor tabs a link may open.
 var AgentEditorSections = []string{
 	"basic", "prompts", "model", "multimodal", "conversation", "suggestions",
-	"tools", "mcp", "skills", "knowledge", "websearch", "retrieval", "share",
+	"tools", "mcp", "skills", "knowledge", "retrieval", "share",
 }
 
 // Pages without a resource of their own: the settings dialog at a section,
@@ -67,7 +67,6 @@ var SettingsSections = map[string]openPageSection{
 	"models":                {"模型管理", "Model Management"},
 	"ollama":                {"Ollama", "Ollama"},
 	"weknoracloud":          {"WeKnora Cloud", "WeKnora Cloud"},
-	"websearch":             {"网络搜索", "Web Search"},
 	"vectorstore":           {"向量数据库引擎", "Vector DB Engine"},
 	"parser":                {"解析引擎", "Parser Engine"},
 	"storage":               {"存储引擎", "Storage Engine"},
@@ -83,8 +82,6 @@ var SettingsSections = map[string]openPageSection{
 	"integration-api":       {"API 集成", "API Integration"},
 	"integration-mcpserver": {"MCP Server", "MCP Server"},
 	"integration-cli":       {"CLI", "CLI"},
-	"integration-chrome":    {"Chrome 插件", "Chrome Extension"},
-	"integration-claw":      {"Claw Skill", "Claw Skill"},
 }
 
 // SystemSettingsPanels are the tabs inside settings section system-global.
@@ -204,12 +201,12 @@ const openPageSchema = `{
       "type": "string",
       "description": "The part of the page to open. ` +
 	`agent_editor: basic, prompts, model, multimodal, conversation, suggestions, tools, mcp, skills, ` +
-	`knowledge, websearch, retrieval, share. ` +
+	`knowledge, retrieval, share. ` +
 	`settings: general (personal preferences: language, theme, font), userprofile, assistant, mymemory, ` +
-	`envvars, tenant, members, chathistory, memory, models, ollama, weknoracloud, websearch, vectorstore, ` +
+	`envvars, tenant, members, chathistory, memory, models, ollama, weknoracloud, vectorstore, ` +
 	`parser, storage, sandbox, system (version), system-global, model-catalog, runtime-queues, ` +
 	`platform-api-keys, system-audit-log, integration-im, integration-embed, integration-api, ` +
-	`integration-mcpserver, integration-cli, integration-chrome, integration-claw; ` +
+	`integration-mcpserver, integration-cli; ` +
 	`a section the user may not see opens their first one. toolbox: skills, mcp, browserconnection."
     },
     "panel": {

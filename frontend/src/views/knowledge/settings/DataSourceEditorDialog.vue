@@ -658,7 +658,7 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
     fields: [
       { key: 'app_id', labelKey: 'datasource.field.appId', placeholder: 'cli_xxxx' },
       { key: 'app_secret', labelKey: 'datasource.field.appSecret', placeholder: '', secret: true },
-      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://open.feishu.cn', optional: true, hintKey: 'datasource.field.baseUrlHint' },
+      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://docs.example.com' },
     ],
   },
   {
@@ -679,7 +679,7 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
     fields: [
       { key: 'app_id', labelKey: 'datasource.field.appId', placeholder: 'cli_xxxx' },
       { key: 'app_secret', labelKey: 'datasource.field.appSecret', placeholder: '', secret: true },
-      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://open.feishu.cn', optional: true, hintKey: 'datasource.field.baseUrlHint' },
+      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://docs.example.com' },
     ],
   },
   {
@@ -699,7 +699,7 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
     fields: [
       { key: 'app_id', labelKey: 'datasource.field.appId', placeholder: 'cli_xxxx' },
       { key: 'app_secret', labelKey: 'datasource.field.appSecret', placeholder: '', secret: true },
-      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://open.feishu.cn', optional: true, hintKey: 'datasource.field.baseUrlHint' },
+      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://docs.example.com' },
     ],
   },
   {
@@ -717,33 +717,21 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
     fields: [
       { key: 'app_id', labelKey: 'datasource.field.appId', placeholder: 'cli_xxxx' },
       { key: 'app_secret', labelKey: 'datasource.field.appSecret', placeholder: '', secret: true },
-      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://open.larksuite.com', optional: true, hintKey: 'datasource.field.baseUrlHint' },
-    ],
-  },
-  {
-    type: 'notion',
-    available: true,
-    docUrl: 'https://www.notion.so/my-integrations',
-    permissionDocUrl: '',
-    permissionPageUrl: '',
-    requiredPermissions: [],
-    fields: [
-      { key: 'api_key', labelKey: 'datasource.field.integrationToken', placeholder: 'ntn_xxxx', secret: true },
+      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://docs.example.com' },
     ],
   },
   {
     type: 'confluence',
     available: true,
-    docUrl: 'https://developer.atlassian.com/cloud/confluence/rest/',
-    permissionDocUrl: 'https://developer.atlassian.com/cloud/confluence/rest/',
-    permissionPageUrl: 'https://id.atlassian.com/manage-profile/security/api-tokens',
+    docUrl: '',
+    permissionDocUrl: '',
+    permissionPageUrl: '',
     requiredPermissions: [],
     fields: [
-      { key: 'base_url', labelKey: 'datasource.field.confluenceBaseUrl', placeholder: 'https://confluence.example.com or https://team.atlassian.net/wiki' },
-      { key: 'username', labelKey: 'datasource.field.confluenceUsername', placeholder: 'name or email' },
+      { key: 'base_url', labelKey: 'datasource.field.confluenceBaseUrl', placeholder: 'https://confluence.example.com' },
+      { key: 'username', labelKey: 'datasource.field.confluenceUsername', placeholder: '' },
       { key: 'token', labelKey: 'datasource.field.confluencePat', placeholder: 'Server/DC PAT', secret: true, optional: true, hintKey: 'datasource.field.confluencePatHint' },
       { key: 'password', labelKey: 'datasource.field.confluencePassword', placeholder: 'Server/DC password', secret: true },
-      { key: 'api_token', labelKey: 'datasource.field.confluenceApiToken', placeholder: 'Cloud API token', secret: true },
     ],
   },
   {
@@ -758,24 +746,7 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
     ],
     fields: [
       { key: 'api_token', labelKey: 'datasource.field.apiToken', placeholder: '', secret: true },
-      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://www.yuque.com', optional: true, hintKey: 'datasource.field.baseUrlHint' },
-    ],
-  },
-  {
-    type: 'dingtalk',
-    available: true,
-    docUrl: 'https://open.dingtalk.com/document/development/knowledge-base-overview',
-    permissionDocUrl: 'https://open.dingtalk.com/document/development/get-knowledge-base-list',
-    permissionPageUrl: 'https://open-dev.dingtalk.com/',
-    requiredPermissions: [
-      'Wiki.Workspace.Read',
-      'Wiki.Node.Read',
-      'Storage.File.Read',
-    ],
-    fields: [
-      { key: 'client_id', labelKey: 'datasource.field.clientId', placeholder: 'dingxxxxxxxx' },
-      { key: 'client_secret', labelKey: 'datasource.field.clientSecret', placeholder: '', secret: true },
-      { key: 'operator_id', labelKey: 'datasource.field.operatorId', placeholder: '', hintKey: 'datasource.field.operatorIdHint' },
+      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://yuque.example.com' },
     ],
   },
   {
@@ -790,7 +761,7 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
     fields: [
       { key: 'client_id', labelKey: 'datasource.field.imaClientId', placeholder: '', secret: true },
       { key: 'api_key', labelKey: 'datasource.field.imaApiKey', placeholder: '', secret: true },
-      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://ima.qq.com', optional: true, hintKey: 'datasource.field.baseUrlHint' },
+      { key: 'base_url', labelKey: 'datasource.field.baseUrl', placeholder: 'https://ima.example.com' },
     ],
   },
   {
@@ -838,13 +809,8 @@ const displayedCredentialFields = computed(() => {
   const fields = currentDef.value?.fields || []
   if (form.value.type !== "confluence") return fields
 
-  return fields.filter((field) => {
-    if (field.key === "password" || field.key === "token") return form.value.config.credentials.edition !== "cloud"
-    if (field.key === "api_token") return form.value.config.credentials.edition === "cloud"
-    return true
-  }).map((field) => {
-    const hasPAT = form.value.config.credentials.edition !== "cloud" &&
-      !!String(form.value.config.credentials.token || "").trim()
+  const hasPAT = !!String(form.value.config.credentials.token || "").trim()
+  return fields.map((field) => {
     if (field.key === "username" || field.key === "password") {
       return { ...field, optional: hasPAT }
     }
@@ -1980,7 +1946,6 @@ const drawerConfirmText = computed(() => {
             <label class="form-label">{{ t('datasource.field.confluenceEdition') }}</label>
             <t-select v-model="form.config.credentials.edition">
               <t-option value="server" :label="t('datasource.field.confluenceEditionServer')" />
-              <t-option value="cloud" :label="t('datasource.field.confluenceEditionCloud')" />
             </t-select>
           </div>
           <div

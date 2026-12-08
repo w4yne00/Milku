@@ -11,6 +11,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/application/service"
 	"github.com/Tencent/WeKnora/internal/event"
 	"github.com/Tencent/WeKnora/internal/logger"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"github.com/gin-gonic/gin"
@@ -236,7 +237,7 @@ func (h *Handler) buildResumeRequest(
 		skillNames:          req.SkillNames,
 		summaryModelID:      req.SummaryModelID,
 		reasoningEffort:     req.ReasoningEffort,
-		webSearchEnabled:    req.WebSearchEnabled,
+		webSearchEnabled:    product.WebSearchAvailable && req.WebSearchEnabled,
 		effectiveTenantID:   effectiveTenantID,
 		sharedAgentReadOnly: shared && req.SharedAgentReadOnly,
 		userMessageID:       req.UserMessageID,

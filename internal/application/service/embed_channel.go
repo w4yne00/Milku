@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	apperrors "github.com/Tencent/WeKnora/internal/errors"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"github.com/redis/go-redis/v9"
@@ -257,7 +258,7 @@ func (s *embedChannelService) PublicConfig(ctx context.Context, ch *types.EmbedC
 		ShowSuggestedQuestions:  ch.ShowSuggestedQuestions,
 		AllowedOrigins:          ch.AllowedOriginsList(),
 		WidgetPosition:          types.NormalizeEmbedWidgetPosition(ch.WidgetPosition),
-		AllowWebSearch:          ch.AllowWebSearch,
+		AllowWebSearch:          product.WebSearchAvailable && ch.AllowWebSearch,
 		AllowFileUpload:         ch.AllowFileUpload,
 		AgentWebSearchEnabled:   agentWebSearchEnabled,
 		AgentImageUploadEnabled: agentImageUploadEnabled,

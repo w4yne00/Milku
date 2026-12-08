@@ -258,7 +258,6 @@ export const useChatResourcesStore = defineStore('chatResources', () => {
       ensureKnowledgeBases(force),
       ensureAgents(force),
       ensureModels(force),
-      ensureWebSearchProviders(force),
       orgStore.fetchOrganizations({ force }),
     ])
   }

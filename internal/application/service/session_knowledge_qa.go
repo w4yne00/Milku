@@ -15,6 +15,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/modelcontext"
 	"github.com/Tencent/WeKnora/internal/models/chat"
+	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/tracing/langfuse"
 	"github.com/Tencent/WeKnora/internal/types"
 )
@@ -151,10 +152,6 @@ func (s *sessionService) KnowledgeQA(
 			RewritePromptSystem:     s.cfg.Conversation.RewritePromptSystem,
 			RewritePromptUser:       s.cfg.Conversation.RewritePromptUser,
 			WebSearchEnabled:        webSearchEnabled,
-			WebSearchProviderID:     s.resolveWebSearchProviderID(ctx, req, retrievalTenantID),
-			WebSearchMaxResults:     s.resolveWebSearchMaxResults(ctx, req),
-			WebFetchEnabled:         s.resolveWebFetchEnabled(req),
-			WebFetchTopN:            s.resolveWebFetchTopN(req),
 			TenantID:                retrievalTenantID,
 			Images:                  req.ImageURLs,
 			VLMModelID:              vlmModelID,
@@ -172,6 +169,12 @@ func (s *sessionService) KnowledgeQA(
 			MessageID:     req.AssistantMessageID,
 			UserMessageID: req.UserMessageID,
 		},
+	}
+	if webSearchEnabled {
+		chatManage.WebSearchProviderID = s.resolveWebSearchProviderID(ctx, req, retrievalTenantID)
+		chatManage.WebSearchMaxResults = s.resolveWebSearchMaxResults(ctx, req)
+		chatManage.WebFetchEnabled = s.resolveWebFetchEnabled(req)
+		chatManage.WebFetchTopN = s.resolveWebFetchTopN(req)
 	}
 
 	// Apply custom agent overrides (system prompt, temperature, retrieval params,
@@ -678,6 +681,10 @@ func intersectStrings(left []string, right []string) []string {
 func (s *sessionService) KnowledgeQAByEvent(ctx context.Context,
 	chatManage *types.ChatManage, eventList []types.EventType,
 ) error {
+	if !product.WebSearchAvailable {
+		chatManage.WebSearchEnabled = false
+		chatManage.WebFetchEnabled = false
+	}
 	ctx = types.WithSessionID(ctx, chatManage.SessionID)
 	logger.Info(ctx, "Start processing knowledge base question answering through events")
 	logger.Infof(ctx, "Knowledge base question answering parameters, session ID: %s, query: %s",
@@ -1435,6 +1442,9 @@ func (s *sessionService) resolveWebSearchProviderID(ctx context.Context, req *ty
 // cannot turn on a search (and spend the agent workspace's provider quota)
 // that the agent disables. Requests without an agent keep the switch.
 func resolveWebSearchEnabled(req *types.QARequest) bool {
+	if !product.WebSearchAvailable {
+		return false
+	}
 	if req.CustomAgent != nil {
 		return req.CustomAgent.Config.WebSearchEnabled && req.WebSearchEnabled
 	}

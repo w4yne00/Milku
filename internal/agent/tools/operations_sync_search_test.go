@@ -79,19 +79,10 @@ func TestSyncSettingsApprovalAndAccessPolicy(t *testing.T) {
 	}
 }
 
-func TestSearchDefaultApprovalNamesImpact(t *testing.T) {
-	d := &fakeDispatcher{responses: map[string]*operations.Response{
-		"GET /api/v1/web-search-providers/p1": {
-			Status: 200,
-			Body:   []byte(`{"data":{"id":"p1","name":"Team search"}}`),
-		},
-		"PATCH /api/v1/web-search-providers/p1": {Status: 200, Body: []byte(`{"data":{"id":"p1","is_default":true}}`)},
-	}}
-	gate := &fakeApprover{decision: approval.Decision{Approved: true, PendingID: "p1"}}
-	result, err := newRunTool(
-		d,
-		gate,
-	).Execute(
+func TestPublicSearchOperationCannotDispatch(t *testing.T) {
+	dispatcher := &fakeDispatcher{}
+	gate := &fakeApprover{}
+	result, err := newRunTool(dispatcher, gate).Execute(
 		interactiveCtx(),
 		runArgs(
 			"web_search_provider.update",
@@ -102,9 +93,7 @@ func TestSearchDefaultApprovalNamesImpact(t *testing.T) {
 		),
 	)
 	require.NoError(t, err)
-	require.True(t, result.Success, result.Error)
-	require.Len(t, gate.requests, 1)
-	assert.Contains(t, gate.requests[0].Description, "Team search")
-	assert.Contains(t, gate.requests[0].Description, "affects agents that follow the default")
-	require.NotEmpty(t, result.Data)
+	assert.False(t, result.Success)
+	assert.Empty(t, dispatcher.calls)
+	assert.Empty(t, gate.requests)
 }

@@ -1,23 +1,33 @@
 package container
 
 import (
+	"errors"
+	"slices"
 	"testing"
 
 	"github.com/Tencent/WeKnora/internal/datasource"
 	"github.com/Tencent/WeKnora/internal/types"
 )
 
-func TestConnectorRegistryIncludesDingTalk(t *testing.T) {
+func TestConnectorRegistryExcludesPublicOnlySources(t *testing.T) {
 	registry, err := initConnectorRegistry()
 	if err != nil {
 		t.Fatalf("initConnectorRegistry() error = %v", err)
 	}
-	connector, err := registry.Get(types.ConnectorTypeDingTalk)
-	if err != nil {
-		t.Fatalf("DingTalk connector is not registered: %v", err)
+	for _, kind := range []string{types.ConnectorTypeDingTalk, types.ConnectorTypeNotion} {
+		if _, err := registry.Get(kind); !errors.Is(err, datasource.ErrConnectorNotFound) {
+			t.Errorf("connector %q is available: %v", kind, err)
+		}
 	}
-	if connector.Type() != types.ConnectorTypeDingTalk {
-		t.Fatalf("connector.Type() = %q", connector.Type())
+	var advertised []string
+	for _, connector := range datasource.ListAvailableConnectors() {
+		advertised = append(advertised, connector.Type)
+	}
+	registered := registry.List()
+	slices.Sort(advertised)
+	slices.Sort(registered)
+	if !slices.Equal(advertised, registered) {
+		t.Errorf("advertised connector types %v differ from registered types %v", advertised, registered)
 	}
 }
 

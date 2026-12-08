@@ -377,7 +377,9 @@ var ConnectorMetadataRegistry = map[string]ConnectorMetadata{
 func ListAvailableConnectors() []ConnectorMetadata {
 	metadata := make([]ConnectorMetadata, 0, len(ConnectorMetadataRegistry))
 	for _, meta := range ConnectorMetadataRegistry {
-		metadata = append(metadata, meta)
+		if DeploymentConnectorAvailable(meta.Type) {
+			metadata = append(metadata, meta)
+		}
 	}
 
 	// Sort by priority (insertion sort for simplicity)

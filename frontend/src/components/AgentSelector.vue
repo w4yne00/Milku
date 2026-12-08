@@ -141,7 +141,7 @@
           <div class="detail-tag-group">
             <div class="detail-tag-group-title">{{ $t('agent.selector.capabilitiesSection') }}</div>
             <div class="detail-tags detail-tags--capabilities">
-              <span class="detail-tag detail-capability-tag"
+              <span v-if="webSearchSupported" class="detail-tag detail-capability-tag"
                 :class="getWebSearchCapabilityClass(activeDetail.agent)">
                 <span class="detail-capability-icon-wrap">
                   <TIcon :name="getWebSearchCapabilityIcon(activeDetail.agent)" size="10px"
@@ -201,6 +201,7 @@ import {
 } from '@/utils/agent-readiness';
 import { formatLocalizedList } from '@/utils/format-list';
 import { useChatResourcesStore } from '@/stores/chatResources';
+import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
 import {
   isAgentWebSearchEnabled,
   isAgentWebSearchReady,
@@ -211,6 +212,7 @@ const router = useRouter();
 const orgStore = useOrganizationStore();
 const settingsStore = useSettingsStore();
 const chatResources = useChatResourcesStore();
+const deploymentCapabilities = useDeploymentCapabilitiesStore();
 
 const props = defineProps<{
   visible: boolean;
@@ -249,6 +251,7 @@ const DETAIL_HIDE_DELAY_MS = 400;
 
 const agentsList = computed(() => props.agents ?? []);
 const webSearchProviders = computed(() => chatResources.webSearchProviders);
+const webSearchSupported = computed(() => deploymentCapabilities.isSupported('settings.websearch'));
 
 const builtinAgents = computed(() => {
   const apiBuiltins = agentsList.value.filter(a => a.is_builtin);
@@ -592,7 +595,7 @@ const updateDropdownPosition = () => {
 watch(() => props.visible, (newVal) => {
   if (newVal) {
     nextTick(() => updateDropdownPosition());
-    chatResources.ensureWebSearchProviders();
+    if (webSearchSupported.value) void chatResources.ensureWebSearchProviders();
   } else {
     hideDetailPanel();
   }

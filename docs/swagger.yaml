@@ -3327,8 +3327,6 @@ definitions:
           ===== Web Search Settings =====
           Whether web search is enabled
         type: boolean
-        x-agent: true
-        x-agent-detail: true
       web_search_max_results:
         description: Maximum web search results
         type: integer
@@ -3337,9 +3335,6 @@ definitions:
           WebSearchProviderID references a specific WebSearchProviderEntity.
           If empty, the workspace's default provider (is_default=true) is used.
         type: string
-        x-agent: true
-        x-agent-detail: true
-        x-agent-response: true
     type: object
   github_com_Tencent_WeKnora_internal_types.DataSource:
     properties:
@@ -12859,12 +12854,10 @@ definitions:
       web_search_enabled:
         description: Whether the agent may search the web
         type: boolean
-        x-agent: true
       web_search_provider_id:
         description: Empty follows the workspace default; changing the provider does
           not enable search.
         type: string
-        x-agent: true
     type: object
   internal_handler.PatchDataSourceSyncRequest:
     properties:
@@ -15710,8 +15703,6 @@ paths:
         it preserves the saved value. For knowledge-search agents, report a missing
         chat or rerank model explicitly instead of claiming setup is complete. Take
         knowledge base ids from knowledge_base.list and MCP service ids from mcp_service.list.
-        Take web_search_provider_id from web_search_provider.list; an empty value
-        follows the workspace default, and selecting a provider does not change web_search_enabled.
         Take skill names exactly from skill.list with the agent's sandbox_config_id.
         knowledge_base_ids, mcp_service_ids or selected_skills alone also switch that
         scope to selected.
@@ -30406,7 +30397,7 @@ paths:
       consumes:
       - application/json
       description: |-
-        获取空间级别的KV配置。支持 web-search-config、prompt-templates、parser-engine-config、
+        获取空间级别的KV配置。支持 prompt-templates、parser-engine-config、
         storage-engine-config、chat-history-config、retrieval-config、memory-config、
         assistant-config、default-settings。
       parameters:
@@ -30437,7 +30428,7 @@ paths:
       consumes:
       - application/json
       description: |-
-        更新空间级别的KV配置。支持 web-search-config、parser-engine-config、storage-engine-config、
+        更新空间级别的KV配置。支持 parser-engine-config、storage-engine-config、
         chat-history-config、retrieval-config、memory-config、assistant-config、default-settings。
       parameters:
       - description: 配置键名
@@ -30494,33 +30485,6 @@ paths:
       - Bearer: []
       - ApiKeyAuth: []
       summary: 获取提示词模板
-      tags:
-      - 空间管理
-  /tenants/kv/web-search-config:
-    get:
-      consumes:
-      - application/json
-      description: 获取空间的网络搜索配置
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 网络搜索配置
-          schema:
-            allOf:
-            - $ref: '#/definitions/internal_handler.DataResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.WebSearchConfig'
-              type: object
-        "400":
-          description: 请求参数错误
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 获取空间网络搜索配置
       tags:
       - 空间管理
   /tenants/search:
@@ -30913,441 +30877,6 @@ paths:
       summary: List vector store types
       tags:
       - VectorStore
-  /web-search-providers:
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/internal_handler.DataResponse'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/github_com_Tencent_WeKnora_internal_handler_dto.WebSearchProviderResponse'
-                  type: array
-              type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 获取网络搜索服务列表
-      tags:
-      - 网络搜索
-      x-agent:
-        id: web_search_provider.list
-        max_items: 200
-        risk: read
-      x-agent-hint: Lists configured search services and the workspace default. Use
-        these IDs for agent.update web_search_provider_id. No provider-wide enable
-        switch exists; web_search_enabled is an agent setting.
-  /web-search-providers/{id}:
-    delete:
-      description: 删除指定 provider 配置
-      parameters:
-      - description: Provider ID
-        in: path
-        name: id
-        required: true
-        type: string
-        x-agent: web_search_provider_id
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 'success: true'
-          schema:
-            $ref: '#/definitions/internal_handler.SuccessResponse'
-        "404":
-          description: Provider 不存在
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 删除网络搜索 Provider
-      tags:
-      - 网络搜索
-      x-agent:
-        id: web_search_provider.delete
-        label: name
-        risk: destructive
-        role: admin
-        target: web_search_provider.get
-      x-agent-hint: Deletes a saved search service and its credential. Agents referring
-        to it may lose search access. Cannot be undone.
-    get:
-      description: 根据 ID 获取指定 provider 配置
-      parameters:
-      - description: Provider ID
-        in: path
-        name: id
-        required: true
-        type: string
-        x-agent: web_search_provider_id
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Provider 详情
-          schema:
-            allOf:
-            - $ref: '#/definitions/internal_handler.DataResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_Tencent_WeKnora_internal_handler_dto.WebSearchProviderResponse'
-              type: object
-        "404":
-          description: Provider 不存在
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 获取网络搜索 Provider 详情
-      tags:
-      - 网络搜索
-      x-agent:
-        id: web_search_provider.get
-        risk: read
-    patch:
-      consumes:
-      - application/json
-      parameters:
-      - description: 搜索服务 ID
-        in: path
-        name: id
-        required: true
-        type: string
-        x-agent: web_search_provider_id
-      - description: 需要修改的字段
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_handler.PatchWebSearchProviderRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/internal_handler.DataResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_Tencent_WeKnora_internal_handler_dto.WebSearchProviderResponse'
-              type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 修改网络搜索服务设置
-      tags:
-      - 网络搜索
-      x-agent:
-        id: web_search_provider.update
-        label: name
-        risk: write
-        role: admin
-        target: web_search_provider.get
-      x-agent-hint: 'Changes name, description or workspace default only; omitted
-        fields and all saved connection parameters and credentials are preserved.
-        Making this the default affects agents that follow the workspace default,
-        not agents with an explicit provider. Providers have no enabled flag: toggle
-        web_search_enabled on the agent instead.'
-    put:
-      consumes:
-      - application/json
-      description: 更新指定 provider 的名称/描述/参数/是否默认
-      parameters:
-      - description: Provider ID
-        in: path
-        name: id
-        required: true
-        type: string
-        x-agent: web_search_provider_id
-      - description: 更新字段
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_handler.UpdateProviderRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 更新后的 Provider
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.WebSearchProviderEntity'
-        "400":
-          description: 请求参数错误
-          schema:
-            additionalProperties: true
-            type: object
-        "404":
-          description: Provider 不存在
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 更新网络搜索 Provider
-      tags:
-      - 网络搜索
-  /web-search-providers/{id}/credentials:
-    put:
-      consumes:
-      - application/json
-      description: 写入 api_key；省略时返回当前配置状态
-      parameters:
-      - description: 服务商 ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: '{api_key?: string}'
-        in: body
-        name: request
-        required: true
-        schema:
-          additionalProperties: true
-          type: object
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 写入后的凭据状态
-          schema:
-            allOf:
-            - $ref: '#/definitions/internal_handler.DataResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_Tencent_WeKnora_internal_handler_dto.CredentialsResponse'
-              type: object
-        "400":
-          description: 请求参数错误
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
-        "404":
-          description: 服务商不存在
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 设置联网搜索服务商凭据
-      tags:
-      - 联网搜索
-  /web-search-providers/{id}/credentials/{field}:
-    delete:
-      description: 删除指定字段的存储凭据；当前仅支持 api_key；删除已为空的字段是幂等的
-      parameters:
-      - description: 服务商 ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: 字段名（api_key）
-        in: path
-        name: field
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: 字段名非法
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
-        "404":
-          description: 服务商不存在
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 移除联网搜索服务商的凭据字段
-      tags:
-      - 联网搜索
-  /web-search-providers/{id}/test:
-    post:
-      description: 使用数据库中已保存的凭证测试连通性
-      parameters:
-      - description: Provider ID
-        in: path
-        name: id
-        required: true
-        type: string
-        x-agent: web_search_provider_id
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 测试结果
-          schema:
-            $ref: '#/definitions/internal_handler.WebSearchProviderTestResponse'
-        "404":
-          description: Provider 不存在
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 测试已保存的 Provider
-      tags:
-      - 网络搜索
-      x-agent:
-        id: web_search_provider.test
-        risk: probe
-        role: admin
-      x-agent-hint: Performs a sample search using saved credentials; success false
-        means connection/configuration failed. No configuration is changed. Credentials
-        are entered on the settings page.
-  /web-search-providers/test:
-    post:
-      consumes:
-      - application/json
-      description: 使用前端表单中尚未保存的凭证测试连通性，用于"测试连接"按钮
-      parameters:
-      - description: '{provider, parameters}'
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/internal_handler.TestProviderRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 测试结果
-          schema:
-            $ref: '#/definitions/internal_handler.SuccessErrorResponse'
-        "400":
-          description: 请求参数错误
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 使用原始凭证测试 Provider（不落库）
-      tags:
-      - 网络搜索
-  /web-search-providers/types:
-    get:
-      description: 返回 UI 表单需要的 provider 类型及参数定义
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: provider 类型列表
-          schema:
-            allOf:
-            - $ref: '#/definitions/internal_handler.DataResponse'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.WebSearchProviderTypeInfo'
-                  type: array
-              type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 获取网络搜索 Provider 类型元数据
-      tags:
-      - 网络搜索
-      x-agent:
-        id: web_search_provider.list_types
-        risk: read
-  /web-search/providers:
-    get:
-      description: 返回所有已注册的网络搜索 provider（含元数据）
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: provider 列表
-          schema:
-            allOf:
-            - $ref: '#/definitions/internal_handler.DataResponse'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.WebSearchProviderTypeInfo'
-                  type: array
-              type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 获取可用网络搜索 Provider 列表
-      tags:
-      - 网络搜索
-  /wechat/qrcode:
-    post:
-      description: 申请一个用于扫码登录绑定的微信二维码（无请求体）
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 二维码信息（qrcode_url + qrcode 标识）
-          schema:
-            additionalProperties: true
-            type: object
-        "500":
-          description: 二维码生成失败
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 获取微信扫码登录二维码
-      tags:
-      - IM 渠道
-  /wechat/qrcode/status:
-    post:
-      consumes:
-      - application/json
-      description: 查询指定二维码是否已被扫描/确认/过期；confirmed 时返回凭证
-      parameters:
-      - description: '{qrcode: string}'
-        in: body
-        name: request
-        required: true
-        schema:
-          additionalProperties: true
-          type: object
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 扫码状态
-          schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: 请求参数错误
-          schema:
-            additionalProperties: true
-            type: object
-        "500":
-          description: 服务器错误
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 轮询微信二维码状态
-      tags:
-      - IM 渠道
   /weknoracloud/credentials:
     post:
       consumes:

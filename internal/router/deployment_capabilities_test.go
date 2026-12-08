@@ -5,13 +5,38 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Tencent/WeKnora/internal/application/service"
+	"github.com/Tencent/WeKnora/internal/config"
 	"github.com/Tencent/WeKnora/internal/handler"
+	"github.com/Tencent/WeKnora/internal/mcpserver"
 	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/gin-gonic/gin"
 )
+
+func TestDeploymentDoesNotExposePublicSearch(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	t.Setenv("LOCAL_STORAGE_BASE_DIR", t.TempDir())
+	params := RouterParams{
+		Config:                      &config.Config{},
+		SystemHandler:               &handler.SystemHandler{},
+		MCPServer:                   &mcpserver.Server{},
+		MCPEndpointService:          &stubMCPEndpointServiceForRoutes{},
+		WebSearchHandler:            &handler.WebSearchHandler{},
+		WebSearchProviderHandler:    &handler.WebSearchProviderHandler{},
+		WebSearchCredentialsHandler: &handler.WebSearchProviderCredentialsHandler{},
+	}
+	for _, route := range NewRouter(params).Routes() {
+		if strings.HasPrefix(route.Path, "/api/v1/web-search") {
+			t.Errorf("public search route registered: %s %s", route.Method, route.Path)
+		}
+	}
+	if deploymentCapabilitiesFromRouter(params).Capabilities["settings.websearch"].Supported {
+		t.Error("the deployment advertises public search")
+	}
+}
 
 func allDeploymentFeaturesAvailable() handler.DeploymentFeatureAvailability {
 	return handler.DeploymentFeatureAvailability{

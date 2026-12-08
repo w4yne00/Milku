@@ -100,7 +100,7 @@
         </div>
 
         <!-- 网络搜索配置 -->
-        <div v-if="currentSection === 'websearch'" class="section">
+        <div v-if="currentSection === 'websearch' && isSectionSupported('websearch')" class="section">
           <WebSearchSettings />
         </div>
 
@@ -339,9 +339,9 @@ const syncSettingsRoute = (sectionKey: string) => {
 
 const isSectionSupported = (key: string): boolean => {
   if (isIntegrationSection(key)) {
-    return deploymentCapabilities.isSupported(
-      INTEGRATION_TAB_CAPABILITY[integrationTabFromSection(key)],
-    )
+    const tab = integrationTabFromSection(key)
+    return INTEGRATION_PREVIEW_ITEMS.some((item) => item.key === tab)
+      && deploymentCapabilities.isSupported(INTEGRATION_TAB_CAPABILITY[tab])
   }
   if (key === 'skills' || key === 'envvars') {
     return skillSettingsSupported(deploymentCapabilities.capabilities)

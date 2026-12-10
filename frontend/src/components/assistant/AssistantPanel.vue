@@ -352,14 +352,6 @@ const welcomeContent = computed(() => {
     description: t('assistant.welcomeDescriptions.organizations'),
     starters: [t('assistant.starters.organizationShared'), t('assistant.starters.organizationJoin'), t('assistant.starters.organizationCreate')],
   }
-  if (route.name === 'automationList') return {
-    description: t('assistant.welcomeDescriptions.automation'),
-    starters: route.params.automationId ? [
-      t('assistant.starters.automationSummary'), t('assistant.starters.automationSchedule'), t('assistant.starters.automationImprove'),
-    ] : [
-      t('assistant.starters.automationIdeas'), t('assistant.starters.automationCreate'), t('assistant.starters.automationOverview'),
-    ],
-  }
   if (route.name === 'toolbox' && route.params.section === 'mcp') return {
     description: t('assistant.welcomeDescriptions.mcp'),
     starters: [t('assistant.starters.mcpFind'), t('assistant.starters.mcpSetup'), t('assistant.starters.mcpExamples')],

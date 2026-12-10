@@ -2,7 +2,7 @@
   <div ref="rootElement" class="agent-stream-display" :class="{ 'is-embedded': embeddedMode, 'is-rag-mode': ragMode, 'is-steer-prefix': session?.steerForked }">
 
     <t-drawer v-if="selectedChild && !childAgentTabs" attach="body" :close-btn="true" :z-index="2000" :visible="true" :header="selectedChild.displayName" size="min(680px, 95vw)" :footer="false" @close="selectedChildId = ''">
-      <ChildAgentStream :key="selectedChild.id + ':' + selectedChild.runId" :task="selectedChild" />
+      <ChildAgentStream :key="selectedChild.id + ':' + selectedChild.runId" :task="selectedChild" :read-only="promptDock?.readOnlyPrompts?.value" />
     </t-drawer>
 
     <!-- Collapsed intermediate steps (tree root) -->
@@ -797,6 +797,7 @@ import ToolResultRenderer from './ToolResultRenderer.vue';
 import CollaborationTasks from './CollaborationTasks.vue';
 import { childAgentTabsKey, childAgentTaskLookupKey } from '@/composables/useChildAgentTabs';
 import { useChildAgentViewer } from '@/composables/useChildAgentViewer';
+import { usePromptDock } from '@/composables/usePromptDock';
 import { defineAsyncComponent } from 'vue';
 const ChildAgentStream = defineAsyncComponent(() => import('./ChildAgentStream.vue'));
 import ProgressUpdates from './ProgressUpdates.vue';
@@ -1287,8 +1288,11 @@ const showInlineToolApproval = (event: { type?: string; kind?: string; host?: un
   return !props.deferToolApprovals;
 };
 
-const hideApprovalFromTimeline = (event: { type?: string; kind?: string; host?: unknown; resolved?: boolean }) => {
+const promptDock = usePromptDock();
+const hidePromptFromTimeline = (event: { type?: string; kind?: string; host?: unknown; resolved?: boolean }) => {
   if (event?.type === 'tool_approval_resolved') return true;
+  if (promptDock?.readOnlyPrompts?.value && !event?.resolved &&
+    (approvalEvent(event) || event?.type === 'agent_prompt_required' || event?.type === 'mcp_oauth_required')) return true;
   if (!approvalEvent(event)) return false;
   return !showInlineHostApproval(event) && !showInlineToolApproval(event);
 };
@@ -2330,7 +2334,7 @@ const intermediateEvents = computed(() => {
   const hidden = hiddenThinkingEventIds.value;
   return result.filter((e: any) => {
     if (e.type === 'answer' || e.type === 'agent_complete') return false;
-    if (hideApprovalFromTimeline(e)) return false;
+    if (hidePromptFromTimeline(e)) return false;
     // Mid-run injected user messages render as normal user bubbles in the
     // message list, not inside the steps tree — the tree template has no
     // branch for this type and would otherwise emit an empty node.
@@ -2360,7 +2364,7 @@ const displayEvents = computed(() => {
     // Injected user messages render as normal user bubbles in the message
     // list — never inside the agent timeline (the template has no branch for
     // the type and would render an empty card).
-    (e: any) => e.type !== 'user_message_injected' && !hideApprovalFromTimeline(e),
+    (e: any) => e.type !== 'user_message_injected' && !hidePromptFromTimeline(e),
   );
 
   // Quick-answer RAG: pipeline steps (including attachment prep) live in

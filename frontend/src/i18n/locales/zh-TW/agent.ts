@@ -14,12 +14,12 @@ export default {
     },
     welcomeTitle: '有什麼可以幫你？',
     agentWelcomeDesc: '可以檢查這個智慧代理的設定、調整模型或查看它能檢索的知識庫。',
-    welcomeDesc: '我可以解答 Milku 的使用問題，整理知識與文件，幫你設定智慧代理、工具和自動化。',
+    welcomeDesc: '我可以解答 Milku 的使用問題，整理知識與文件，幫你設定智慧代理和工具。',
     help: {
       label: '助手說明',
       title: 'Milku 助手能做什麼',
       identity: '助手以你的身份工作。它能看到和修改的範圍，與你在這個空間裡的角色一致，不會超出你的權限。',
-      page: '打開後會附帶目前頁面，可以據此梳理內容、設定智慧代理和自動化，或代為填寫表單。它不會替你點擊按鈕或儲存。',
+      page: '打開後會附帶目前頁面，可以據此梳理內容、設定智慧代理或代為填寫表單。它不會替你點擊按鈕或儲存。',
       access: '輸入框下方可以切換權限：唯讀、修改前確認、自動執行。刪除始終需要你確認。管理員限制的最高等級無法突破。'
     },
     welcomeDescriptions: {
@@ -29,7 +29,6 @@ export default {
       faq: '我可以檢查問答涵蓋範圍、找出重複問題，幫你把答案寫得更清楚。',
       wiki: '我可以梳理頁面內容、追溯引用來源，幫你找出需要補充或更新的地方。',
       agents: '告訴我想完成什麼，我可以幫你建立智慧代理，搭配模型、知識庫和工具。',
-      automation: '我可以把重複工作安排成排程任務，也能檢視執行結果、調整執行計畫。',
       skills: '告訴我任務目標，我可以幫你尋找、新增技能，並設定到合適的智慧代理。',
       mcp: '我可以幫你尋找和接入 MCP 服務，了解可用工具，並設定給智慧代理使用。',
       browser: '我可以引導你連接瀏覽器，了解適合自動操作的任務和所需授權。',
@@ -259,9 +258,6 @@ export default {
       agentAction: '用助手建立',
       agentHint: '說說它為誰服務、需要完成什麼，助手會協助選擇資源並建立。',
       agentPlaceholder: '例如：建立產品客服智慧體，根據產品知識庫回答使用問題，附上來源，找不到答案時說明原因。',
-      automationTitle: '用助手建立任務',
-      automationHint: '描述要做什麼、何時執行，助手會幫你整理成自動化任務。',
-      automationPlaceholder: '例如：每週五下午 5 點彙整產品知識庫本週更新，列出新增文件與重點變化。',
       requestLabel: '任務描述',
       manual: '手動設定',
       start: '交給助手'
@@ -282,10 +278,7 @@ export default {
       extractFaq: '擷取 FAQ',
       answerToDocument: '整理為文件',
       answerToFaq: '儲存為 FAQ',
-      answerToAutomation: '設為排程任務',
       analyzeRun: '分析結果',
-      summarizeRun: '總結這次',
-      compareRuns: '比較最近幾次',
       writePrompt: '幫我寫',
       refinePrompt: '改善提示詞',
       diagnose: '分析原因',
@@ -296,7 +289,6 @@ export default {
     prompts: {
       startAgentCreation: '我想用自然語言建立智慧體。請先問我它為誰服務、要完成什麼任務。需求明確後，檢查可用模型、知識庫、MCP 和技能，選擇合適的資源，遵循目前權限規則建立並開啟設定頁面。',
       createAgent: '請依需求建立智慧體：{request}。先檢查目前可用的模型、知識庫、MCP 與技能，選擇適合的資源；只詢問必要的缺漏資訊，遵循目前權限規則，建立後開啟編輯頁。',
-      createAutomation: '請建立排程任務：{request}。未另行指定時使用時區 {timezone}。將說明寫成可獨立執行的完整任務，先驗證時間並顯示後續執行時刻，遵循目前權限規則，不提高執行權限；建立後開啟任務。',
       writeFaqAnswer: '請根據標準問、已有答案與可查證資料起草 FAQ 答案，資訊不足先詢問，不要編造。將草稿填入目前答案欄位，不新增項目、不儲存或修改已有答案。',
       refineFaqAnswer: '請讀取目前 FAQ 標準問與完整答案草稿，保留事實及原意，改善清晰度與語氣。只回填目前答案欄位，不新增項目、不儲存或修改已有答案。',
       summarizeDocuments: '請只讀取知識庫 {kb} 中這些文件：{ids}。彙整重點、共同主題與待辦，標明各結論的文件來源；不要修改資料。',
@@ -310,9 +302,6 @@ export default {
       extractFaq: '請讀取這份資料：{source}，擷取有原文依據的常見問題與答案，逐條註明來源，先顯示 FAQ 草稿供選擇，不儲存或修改資料。',
       answerToDocument: '請讀取這則回答與原問題：{source}，整理成清晰文件並保留來源及不確定性。先顯示草稿並讓我選擇目標知識庫，再依目前權限建立文件，不覆寫既有資料。',
       answerToFaq: '請讀取這則回答與原問題：{source}，整理標準問與正確答案。先顯示草稿並讓我選擇目標 FAQ 知識庫，檢查相近項目後依目前權限儲存，不覆寫既有項目。',
-      answerToAutomation: '請讀取這則回答與原問題：{source}，將重複工作整理成可獨立執行的排程任務。確認缺漏的頻率、時間與時區，驗證並顯示後續執行時刻，再依目前權限建立，不提高執行權限。',
-      summarizeRun: '請讀取這次自動化執行的完整紀錄與回答：{source}。總結產出、重要發現與待辦，附帶文字只是摘錄；不要修改或重跑任務。',
-      compareRuns: '請讀取這次自動化執行 {source}，與同一任務的這些已完成執行比較：{ids}。讀取完整回答，區分輸入或執行時間不同造成的差異；不要修改或重跑任務。',
       writePrompt: '請根據目前智慧代理的用途和設定，幫我草擬系統提示詞。如果目標還不明確，先詢問我。將建議填入目前編輯器，保留範本預留位置，不要儲存或修改已儲存的智慧代理。',
       refinePrompt: '請改善我附帶的系統提示詞，讓職責、回答要求和工具使用規則更清楚，保留原意及範本預留位置。將修改填入目前編輯器，不要儲存或修改已儲存的智慧代理。',
       modelFailure: '請根據目前模型設定和附帶的連線錯誤，分析失敗原因並提供排查步驟。不要讀取或顯示金鑰，也不要修改或儲存設定。',
@@ -413,7 +402,7 @@ export default {
       mcpSetup: '怎樣接入一個 MCP 服務？',
       releaseHighlights: '目前版本主要更新了哪些內容？',
       gettingStarted: '第一次使用 Milku，應該先設定什麼？',
-      workflow: '知識庫、智慧代理和自動化該怎麼搭配使用？',
+      workflow: '知識庫和智慧代理該怎麼搭配使用？',
       knowledgeOverview: '這些知識庫分別適合查哪些內容？',
       knowledgeType: '文件、FAQ 和 Wiki，我該怎麼選？',
       knowledgeOrganize: '我有一批資料，怎樣整理成好用的知識庫？',
@@ -427,12 +416,6 @@ export default {
       wikiSources: '這篇 Wiki 的結論有哪些來源支援？',
       agentCreate: '怎樣建立一個能查知識庫的智慧代理？',
       agentChoose: '查知識庫時，該用這裡的哪個智慧代理？',
-      automationIdeas: '哪些重複工作適合交給自動化？',
-      automationCreate: '幫我設一個任務，每週彙整知識庫的更新',
-      automationOverview: '我的自動化任務最近執行得怎麼樣？',
-      automationSummary: '這個任務最近一次執行產出了什麼？',
-      automationSchedule: '這個任務下次什麼時候執行？',
-      automationImprove: '這個任務的提示詞和執行安排還能怎麼改進？',
       skillFind: '這裡有哪些技能適合加到智慧代理上？',
       skillAdd: '怎樣將新技能新增並啟用到智慧代理？',
       skillUse: '已新增的技能分別能做什麼？',
@@ -480,193 +463,7 @@ export default {
     }
   },
   automation: {
-    conversationNotice: '此對話由自動化任務執行，無法手動傳送訊息。請在上方處理待審批事項。',
-    title: '自動化',
-    description: '讓 Milku 助手按排程以你的身分執行任務，結果與待審批事項會通知你。',
-    add: '新增自動化',
-    addHint: '也可以直接請 Milku 助手幫你建立',
-    paused: '已暫停',
-    scheduleEnded: '已結束',
-    scheduleEndedHint: '一次性排程已結束。可立即執行，或修改執行時間後恢復。',
-    nextRunAt: '下次 {time}',
-    runConfirm: '立即執行「{name}」？這會啟動一次額外執行，不影響原有排程。',
-    deleteBody: '將停止進行中的執行，並刪除「{name}」的執行紀錄、對話與長期授權。此操作無法復原。',
-    fields: {
-      name: '名稱',
-      instruction: '任務',
-      schedule: '執行時間',
-      timezone: '時區',
-      accessLevel: '執行權限',
-      sessionMode: '對話形式',
-      carryLastResult: '把上次成功的結果帶入本次對話',
-      overlapPolicy: '上次仍在執行時',
-      misfirePolicy: '錯過的執行',
-      approvalTimeout: '審批等待期限',
-      maxDuration: '單次執行時長上限',
-      notifyOnSuccess: '成功時也通知',
-      nextRun: '下次執行',
-      enabled: '啟用'
-    },
-    editor: {
-      model: '執行模型',
-      modelHelp: '預設沿用助手的模型設定，也可以單獨指定。受委派的智慧代理使用各自的模型。修改後用於後續執行。',
-      modelDefault: '跟隨助手預設模型',
-      createTitle: '新增自動化',
-      editTitle: '編輯自動化',
-      namePlaceholder: '例如：每日知識庫週報',
-      instructionPlaceholder: '寫清楚要做什麼、用哪些資料、結果如何輸出',
-      variablesHint: '可用變數：',
-      unattendedHint: '執行時無人在場，助手不能向你提問；需要審批的操作會暫停並通知你。',
-      nameDesc: '在列表和通知中顯示，方便你認出這項任務',
-      frequency: '重複頻率',
-      weekdays: '星期',
-      dayOfMonthDesc: '當月沒有這一天時，在最後一天執行',
-      runAt: '執行時間',
-      cron: 'Cron 表達式',
-      timeOfDay: '時間',
-      timezoneDesc: '依此時區的鐘點執行，夏令時間會自動換算',
-      previewEmpty: '設定好時間後，這裡會顯示接下來幾次的執行時間',
-      carryDesc: '新對話開頭附上上次成功執行的結果，適合做增量彙總',
-      misfireDesc: '服務停機期間錯過的執行，恢復後如何處理',
-      maxDurationDesc: '超過這個時長仍未完成，本次執行會被終止',
-      navGroups: {
-        task: '任務',
-        run: '執行'
-      },
-      sections: {
-        basic: {
-          title: '基本資訊',
-          desc: '任務由 Milku 助手執行。需要其他智慧代理時，請在任務中寫明委派對象與工作。'
-        },
-        schedule: {
-          title: '執行時間',
-          desc: '設定任務何時執行，兩次執行至少間隔 5 分鐘。'
-        },
-        execution: {
-          title: '執行方式',
-          desc: '執行時可以做哪些修改、在哪個對話中進行，以及重疊和錯過時的處理。'
-        },
-        notify: {
-          title: '審批與通知',
-          desc: '執行結果和待審批的操作會出現在右上角的通知中。'
-        }
-      },
-      sessionModeDesc: {
-        per_run: '每次執行開一個新對話，互不影響',
-        persistent: '所有執行都在同一個對話裡，助手能看到之前的內容'
-      },
-      errors: {
-        name: '請填寫名稱',
-        instruction: '請填寫要執行的任務',
-        schedule: '請設定有效的執行時間'
-      },
-      approvalTimeoutHelp: '超過期限仍未審批，本次執行記為失敗',
-      notifyHint: '失敗、等待審批與自動暫停總會通知你',
-      access: {
-        read_only: '只檢視，不做任何修改。',
-        confirm: '每次修改前暫停並通知你審批；可在詳情裡把常用操作設為長期授權。',
-        auto_write: '可復原的修改直接執行；刪除等操作仍暫停等待審批。'
-      }
-    },
-    schedule: {
-      kinds: {
-        daily: '每天',
-        weekdays: '工作日',
-        weekly: '每週',
-        monthly: '每月',
-        hourly: '每小時',
-        once: '僅一次',
-        custom: '自訂 cron'
-      },
-      atMinute: '每小時的第幾分鐘',
-      dayOfMonth: '每月幾號',
-      pickTime: '選擇時間',
-      customHint: '五段式：分 時 日 月 週，例如 0 9 * * 1-5 表示工作日 9:00。最短間隔 5 分鐘。',
-      nextRuns: '接下來：',
-      invalid: '觸發時間不合法',
-      describe: {
-        hourly: '每小時第 {minute} 分',
-        daily: '每天 {time}',
-        weekdays: '工作日 {time}',
-        weekly: '每週 {days} {time}',
-        monthly: '每月 {day} 日 {time}',
-        once: '僅在 {at}',
-        custom: 'cron：{expr}',
-        everyMinutes: '每 {n} 分鐘',
-        everyHours: '每 {n} 小時'
-      }
-    },
-    sessionMode: {
-      per_run: '每次新對話',
-      persistent: '始終同一對話'
-    },
-    overlap: {
-      skip: '跳過本次',
-      queue: '排隊，等上次結束後執行'
-    },
-    misfire: {
-      skip: '跳過',
-      run_once: '恢復後補跑一次'
-    },
-    units: {
-      hours: '小時',
-      minutes: '分鐘'
-    },
-    status: {
-      queued: '排隊中',
-      running: '執行中',
-      awaiting_approval: '等待審批',
-      succeeded: '成功',
-      failed: '失敗',
-      cancelled: '已停止',
-      skipped: '已跳過',
-      needs_attention: '需要檢查',
-      paused: '已暫停'
-    },
-    runTrigger: {
-      schedule: '按排程',
-      manual: '手動',
-      misfire: '補跑'
-    },
-    actions: {
-      runNow: '立即執行',
-      pause: '暫停',
-      resume: '恢復',
-      review: '去審批',
-      openConversation: '檢視對話',
-      stop: '停止'
-    },
-    detail: {
-      pausedBecause: '已暫停：{reason}',
-      runs: '執行紀錄',
-      noRuns: '還沒有執行過',
-      stopping: '正在停止',
-      grants: '長期授權',
-      task: '任務內容',
-      durationSeconds: '{n} 秒',
-      durationMinutes: '{n} 分鐘'
-    },
-    grants: {
-      intro: '這裡的操作在以後的執行中無需再次審批。只針對具體資源；更換智慧代理或你的空間角色變化後自動失效。需要每次審批的工具不會出現在這裡。',
-      active: '已授權',
-      none: '暫無長期授權',
-      lapsed: '設定已變化，此授權暫不生效',
-      revoke: '撤銷',
-      candidates: '執行中請求過審批的操作',
-      noCandidates: '還沒有可設為長期授權的操作',
-      allow: '以後都允許',
-      allowTitle: '設為長期授權',
-      allowBody: '以後的執行進行「{label}」時將不再暫停等待審批。',
-      allowDestructiveBody: '「{label}」會刪除或覆寫資料，且無法復原。確認後，以後的執行將直接進行，不再詢問。'
-    },
-    risk: {
-      write: '修改',
-      destructive: '刪除/覆寫'
-    },
-    messages: {
-      queued: '已開始執行',
-      notFound: '自動化不存在或已刪除'
-    }
+    conversationNotice: '這是排程任務的歷史對話，僅供檢視。'
   },
   agentEditor: {
     builtinHint: '這是內建智慧代理，名稱和描述不可修改，但可以調整設定參數',

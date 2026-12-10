@@ -362,8 +362,18 @@ func BuildContainer(container *dig.Container) *dig.Container {
 		prompts interfaces.AgentPromptRepository,
 		suspensions interfaces.AgentRunSuspensionRepository,
 		rdb *redis.Client,
+		db *gorm.DB,
 	) *hitl.Broker {
-		opts := []hitl.Option{hitl.WithSuspensionStore(suspensions)}
+		opts := []hitl.Option{
+			hitl.WithSuspensionStore(suspensions),
+			hitl.WithResolveGuard(func(ctx context.Context, prompt *types.AgentPrompt) error {
+				retired, err := service.IsRetiredAutomationSession(ctx, db, prompt.TenantID, prompt.SessionID)
+				if retired {
+					return hitl.ErrPromptNotFound
+				}
+				return err
+			}),
+		}
 		if cfg != nil && cfg.Agent != nil {
 			opts = append(opts, hitl.WithSuspendExpiry(cfg.Agent.PromptExpiry()))
 		}
@@ -399,7 +409,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	// Collaboration workers bind SessionService after the dependency graph is built.
 	must(container.Provide(service.NewAgentCollaboration))
 	must(container.Provide(service.NewNotificationService))
-	must(container.Provide(service.NewAutomationService))
+	must(container.Invoke(startNotificationRetention))
 	must(container.Provide(service.NewAgentService))
 
 	// Session service (depends on agent service)
@@ -728,41 +738,30 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Invoke(func(
 		sessions *session.Handler, mcp *handler.MCPServiceHandler,
 		broker *hitl.Broker, runs *service.SuspendedRunService, rewind *service.SessionRewindService,
-		collaboration *service.AgentCollaboration, automations *service.AutomationService,
-		sessionService interfaces.SessionService,
+		collaboration *service.AgentCollaboration,
 		messages *handler.MessageHandler, gate *approval.Gate, streams interfaces.StreamManager,
+		db *gorm.DB,
 	) {
 		rewind.SetSuspendedRuns(runs)
 		sessions.SetSuspendedRuns(broker, runs)
 		sessions.SetCollaborationStopper(collaboration.Stop)
-		// Automation runs resume under their automation, delegated ones
-		// through the collaboration scheduler; neither as an ordinary chat.
-		sessions.SetDelegatedPromptRouter(func(ctx context.Context, p *types.AgentPrompt) bool {
-			return automations.HandlesPrompt(ctx, p) || collaboration.HandlesPrompt(ctx, p)
-		})
+		sessions.SetDelegatedPromptRouter(collaboration.HandlesPrompt)
 		messages.DelegatedPrompts = collaboration.PendingPrompts
 		messages.CollaborationStatuses = collaboration.HistoryStatuses
+		messages.IsRetiredAutomationSession = func(ctx context.Context, tenantID uint64, sessionID string) (bool, error) {
+			return service.IsRetiredAutomationSession(ctx, db, tenantID, sessionID)
+		}
 		collaboration.BindRecovery(broker, gate, streams)
 		collaboration.ParentEvents = sessions.CollaborationEvents
 		collaboration.ChildEvents = sessions.CollaborationEvents
 		collaboration.ParentSteer = sessions.CollaborationSteer
-		runs.RecoverAnswered = func(ctx context.Context, p *types.AgentPrompt) (bool, error) {
-			if ok, err := automations.RecoverAnswered(ctx, p); ok || err != nil {
-				return ok, err
-			}
-			return collaboration.RecoverAnswered(ctx, p)
-		}
-		automations.Bind(sessionService, broker, runs, streams)
-		automations.Events = sessions.CollaborationEvents
-		automations.StopDelegation = collaboration.StopOwned
+		runs.RecoverAnswered = collaboration.RecoverAnswered
 		broker.SetRunHooks(runs.Hooks())
 		runs.StopDelegation = func(ctx context.Context, p *types.AgentPrompt) error {
 			return collaboration.StopPrompt(ctx, p)
 		}
 		mcp.SetRunResumer(sessions)
-		mcp.SetScheduledPromptRouter(automations.HandlesPrompt)
 		collaboration.Runtime.Start(context.Background())
-		automations.Start(context.Background())
 	}))
 	// Start only after the delegation close hook is installed.
 	must(container.Invoke(startAgentPromptReaper))
@@ -784,7 +783,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	}))
 	must(container.Provide(handler.NewOrganizationHandler))
 	must(container.Provide(handler.NewMemoryHandler))
-	must(container.Provide(handler.NewAutomationHandler))
+	must(container.Provide(handler.NewNotificationHandler))
 
 	// Data source handler
 	must(container.Provide(handler.NewDataSourceHandler))
@@ -2320,6 +2319,34 @@ func startAuditLogRetention(
 	runner.Start(context.Background())
 	cleaner.RegisterWithName("AuditLogRetentionRunner", func() error {
 		runner.StopWithin(cleanupStepTimeout)
+		return nil
+	})
+}
+
+func startNotificationRetention(notifications *service.NotificationService, cleaner interfaces.ResourceCleaner) {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			if err := notifications.Prune(ctx); err != nil && ctx.Err() == nil {
+				logger.Warnf(ctx, "Prune notifications: %v", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
+	cleaner.RegisterWithName("NotificationRetention", func() error {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(cleanupStepTimeout):
+		}
 		return nil
 	})
 }

@@ -49,7 +49,6 @@ export default {
     sessionUnread: 'New reply',
     knowledgeBase: 'Knowledge Base',
     agents: 'Agents',
-    automations: 'Automations',
     artifacts: 'Artifacts',
     organizations: 'Shared Spaces',
     newChat: 'New Chat',
@@ -72,6 +71,9 @@ export default {
     expandSidebar: 'Expand Sidebar',
     logoutSuccess: 'Logged out successfully',
     myChats: 'My chats',
+    scheduledChatHistory: 'Scheduled task history',
+    noScheduledChatHistory: 'No past scheduled task conversations.',
+    scheduledChatHistoryLoadFailed: 'Could not load scheduled task history.',
     apiChats: 'API sessions',
     noSessions: 'No conversations yet'
   },
@@ -90,7 +92,7 @@ export default {
     steps: {
       assistant: {
         title: 'Meet the Milku Assistant',
-        desc: 'Ask about Milku versions, features and setup. Using the current page as context, the assistant can create agents, schedule tasks and organize knowledge on your behalf, within your permissions.'
+        desc: 'Ask about Milku versions, features and setup. Using the current page as context, the assistant can create agents and organize knowledge on your behalf, within your permissions.'
       },
       welcome: {
         title: 'Welcome to Milku',

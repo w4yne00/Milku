@@ -421,12 +421,19 @@ func (s *AgentCollaboration) run(ctx context.Context, w collaboration.Work) (col
 	if s.sessions == nil {
 		return result, errors.New("session executor unavailable")
 	}
-	if _, err = s.sessions.GetSession(ctx, w.Scope.SessionID); err != nil {
+	parent, err := s.sessions.GetSession(ctx, w.Scope.SessionID)
+	if err != nil {
 		return result, fmt.Errorf("parent conversation unavailable: %w", err)
+	}
+	if parent.Kind == types.SessionKindAutomation {
+		return result, errors.New("scheduled Agent runs are unavailable")
 	}
 	var saved delegatedConfig
 	if err = json.Unmarshal([]byte(w.Member.ConfigJSON), &saved); err != nil {
 		return result, err
+	}
+	if strings.HasPrefix(saved.ActingVia, types.AutomationActingVia("")) {
+		return result, errors.New("scheduled Agent runs are unavailable")
 	}
 	ctx = types.WithPrincipal(ctx, types.Principal{
 		Type: types.PrincipalWebUser, ID: w.Scope.UserID, ActingVia: saved.ActingVia,

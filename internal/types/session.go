@@ -85,6 +85,10 @@ func IsValidSessionKind(kind string) bool {
 	return kind == "" || kind == SessionKindAssistant
 }
 
+func IsListableSessionKind(kind string) bool {
+	return IsValidSessionKind(kind) || kind == SessionKindAutomation
+}
+
 // Session represents the session
 type Session struct {
 	// ID

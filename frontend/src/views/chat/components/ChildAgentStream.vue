@@ -12,9 +12,9 @@
               <ChatTimelineIcon class="child-assignment-icon" name="task" />
               {{ t('agentStream.collaboration.assignment') }}
             </span>
-            <span v-if="message === latestAssignment" class="child-assignment-status" :class="task.status" role="status">
+            <span v-if="message === latestAssignment" class="child-assignment-status" :class="taskStatus" role="status">
               <span class="child-assignment-dot" aria-hidden="true" />
-              {{ t(`agentStream.collaboration.status.${task.status}`) }}
+              {{ t(`agentStream.collaboration.status.${taskStatus}`) }}
             </span>
             <ChatTimelineIcon class="child-assignment-chevron" name="chevron-right" width="14" height="14" />
           </summary>
@@ -35,10 +35,12 @@ import { useStream } from '@/api/chat/streame'
 import { isAwaitingInput, useChatStreamHandler, type ChatMessage } from '@/composables/useChatStreamHandler'
 import { isCollaborationTaskActive, type CollaborationTaskView } from '@/utils/collaborationDisplay'
 const AgentStreamDisplay = defineAsyncComponent(() => import('./AgentStreamDisplay.vue'))
-const props = defineProps<{ task: CollaborationTaskView; active?: boolean }>()
+const props = defineProps<{ task: CollaborationTaskView; active?: boolean; readOnly?: boolean }>()
 const { t } = useI18n()
 const messages = reactive<ChatMessage[]>([])
 const latestAssignment = computed(() => [...messages].reverse().find(message => message.role === 'user'))
+const taskStatus = computed(() => props.readOnly && isCollaborationTaskActive(props.task.status)
+  ? 'interrupted' : props.task.status)
 const viewport = ref<HTMLElement | null>(null)
 const loading = ref(false)
 const isReplying = ref(false)
@@ -84,6 +86,7 @@ async function refresh() {
       historySignature = signature
     }
     failure.value = ''
+    if (props.readOnly) return
     // Suspended messages are settled for rendering, but may resume on the same
     // message ID. Never mistake that presentation flag for a terminal task.
     const latest = [...messages].reverse().find(m => m.role === 'assistant')
@@ -102,13 +105,14 @@ async function refresh() {
     refreshing = false
     loading.value = false
     // Poll only while disconnected; token updates use the child SSE stream.
-    if (!closed && (refreshRequested || isCollaborationTaskActive(props.task.status))) {
+    if (!closed && !props.readOnly && (refreshRequested || isCollaborationTaskActive(props.task.status))) {
       timer = setTimeout(refresh, refreshRequested ? 0 : 2000)
     }
     refreshRequested = false
   }
 }
 watch(() => props.task.status, () => {
+  if (props.readOnly) return
   if (refreshing) refreshRequested = true
   else if (!stream.isStreaming.value) void refresh()
 })

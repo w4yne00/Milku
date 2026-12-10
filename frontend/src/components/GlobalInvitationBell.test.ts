@@ -24,7 +24,7 @@ function setup(t: TestContext, api: Record<string, unknown>) {
     'vue-router': { useRouter: () => ({ push: (path: string) => { routes.push(path) } }) },
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key, te: () => true, locale: vue.ref('en-US') }) },
     'tdesign-vue-next': { MessagePlugin: { error: (message: string) => { errors.push(message) } } },
-    '@/stores/auth': { useAuthStore: () => auth }, '@/api/automation': api,
+    '@/stores/auth': { useAuthStore: () => auth }, '@/api/notifications': api,
     '@/utils/notificationPreview': { notificationPreview },
   })
   return { ...component, auth, routes, errors }
@@ -169,7 +169,7 @@ test('banners expire after ten seconds and pause while being read', async t => {
   assert.equal(vm.unread, 1)
 })
 
-test('clicking a result banner opens and marks it read; an approval only opens its conversation', async t => {
+test('a retired result is marked read without opening the legacy page, and a live approval opens its conversation', async t => {
   let response = page()
   const marked: string[][] = []
   const { vm, routes } = setup(t, {
@@ -184,7 +184,7 @@ test('clicking a result banner opens and marks it read; an approval only opens i
   assert.equal(marked.length, 0)
   vm.openBanner(vm.banners[0])
   await flush()
-  assert.equal(routes.at(-1), '/platform/automations/new')
+  assert.deepEqual(routes, [approval.link])
   assert.deepEqual(marked.map(ids => Array.from(ids)), [['new']])
 })
 

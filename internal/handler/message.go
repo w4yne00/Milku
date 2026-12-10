@@ -58,9 +58,10 @@ type MessageHandler struct {
 	StorageResolver interfaces.StorageBackendResolver
 	// Prompts supplies the pending prompt of messages awaiting input. May be
 	// nil, in which case such messages carry none.
-	Prompts               interfaces.AgentPromptRepository
-	DelegatedPrompts      func(context.Context, string) (map[string][]*types.PendingPromptView, error)
-	CollaborationStatuses func(context.Context, string, []string) (map[string]json.RawMessage, error)
+	Prompts                    interfaces.AgentPromptRepository
+	DelegatedPrompts           func(context.Context, string) (map[string][]*types.PendingPromptView, error)
+	CollaborationStatuses      func(context.Context, string, []string) (map[string]json.RawMessage, error)
+	IsRetiredAutomationSession func(context.Context, uint64, string) (bool, error)
 }
 
 // NewMessageHandler creates a new message handler instance with the required service
@@ -88,9 +89,22 @@ func NewMessageHandler(
 // prompts raised for the caller are shown; the messages themselves were
 // already scoped to the caller's session.
 func (h *MessageHandler) attachPendingPrompts(ctx context.Context, sessionID string, messages []*types.Message) {
+	tenantID := types.CallerFromContext(ctx).TenantID
+	retired := false
+	if h.IsRetiredAutomationSession != nil {
+		var err error
+		retired, err = h.IsRetiredAutomationSession(ctx, tenantID, sessionID)
+		if err != nil {
+			logger.Warnf(ctx, "classify session %s for prompt history: %v", sessionID, err)
+			return
+		}
+	}
 	ids := make([]string, 0, len(messages))
 	for _, m := range messages {
 		ids = append(ids, m.ID)
+		if retired && m.Role == "assistant" && !m.IsCompleted {
+			m.RunState, m.IsCompleted = types.MessageRunStateInterrupted, true
+		}
 	}
 	if h.CollaborationStatuses != nil {
 		if rows, err := h.CollaborationStatuses(ctx, sessionID, ids); err == nil {
@@ -99,7 +113,7 @@ func (h *MessageHandler) attachPendingPrompts(ctx context.Context, sessionID str
 			}
 		}
 	}
-	if h.DelegatedPrompts != nil {
+	if !retired && h.DelegatedPrompts != nil {
 		if rows, err := h.DelegatedPrompts(ctx, sessionID); err == nil {
 			for _, m := range messages {
 				m.DelegatedPrompts = rows[m.ID]
@@ -125,7 +139,6 @@ func (h *MessageHandler) attachPendingPrompts(ctx context.Context, sessionID str
 	}
 	principal, _ := types.PrincipalFromContext(ctx)
 	caller := principal.StorageID()
-	tenantID := types.CallerFromContext(ctx).TenantID
 	byMessage := make(map[string]*types.Message, len(messages))
 	for _, m := range messages {
 		m.PromptHistory, m.PendingPrompt = nil, nil
@@ -139,9 +152,13 @@ func (h *MessageHandler) attachPendingPrompts(ctx context.Context, sessionID str
 		if p.Kind != types.AgentPromptKindToolApproval && p.Kind != types.AgentPromptKindAskUser {
 			continue
 		}
-		m.PromptHistory = append(m.PromptHistory, p.TimelineView())
-		if p.IsOpen() && m.RunState == types.MessageRunStateAwaitingInput {
-			m.PendingPrompt = p.TimelineView()
+		view := p.TimelineView()
+		if retired && p.IsOpen() {
+			view.Status = types.AgentPromptCanceled
+		}
+		m.PromptHistory = append(m.PromptHistory, view)
+		if !retired && p.IsOpen() && m.RunState == types.MessageRunStateAwaitingInput {
+			m.PendingPrompt = view
 		}
 	}
 }

@@ -3,7 +3,7 @@
     <span class="open-page-card__main">
       <span class="open-page-card__icon" aria-hidden="true"><t-icon :name="icon" size="18px" /></span>
       <span class="open-page-card__body">
-        <span class="open-page-card__title">{{ link.detail || link.label }}</span>
+        <span class="open-page-card__title">{{ title }}</span>
         <span v-if="meta" class="open-page-card__meta">{{ meta }}</span>
       </span>
       <span class="open-page-card__go">
@@ -12,8 +12,8 @@
         <t-icon v-if="!canReturn" name="chevron-right" size="14px" aria-hidden="true" />
       </span>
     </span>
-    <span v-if="link.note || endpoint || draft" class="open-page-card__extra">
-      <span v-if="link.note" class="open-page-card__note">{{ link.note }}</span>
+    <span v-if="note || endpoint || draft" class="open-page-card__extra">
+      <span v-if="note" class="open-page-card__note">{{ note }}</span>
       <span v-if="endpoint" class="open-page-card__endpoint">
         <span class="open-page-card__endpoint-label">{{ t('agentStream.openPage.endpoint') }}</span>
         <code>{{ endpoint }}</code>
@@ -45,10 +45,13 @@ const router = useRouter()
 const assistant = useAssistantStore()
 
 const location = computed(() => pageLinkLocation(props.link))
+const legacyAutomation = computed(() => props.link.page === 'automations')
+const title = computed(() => legacyAutomation.value ? t('menu.knowledgeBase') : props.link.detail || props.link.label)
+const note = computed(() => legacyAutomation.value ? '' : props.link.note)
 const draft = computed(() => pageLinkDraft(props.link))
 const endpoint = computed(() => pageLinkEndpoint(props.link))
 const openedFrom = ref('')
-const returnPath = computed(() => openedFrom.value || pageLinkReturnPath(props.link))
+const returnPath = computed(() => openedFrom.value || (legacyAutomation.value ? '' : pageLinkReturnPath(props.link)))
 const atTarget = computed(() => {
   if (!location.value) return false
   const target = router.resolve(location.value)
@@ -63,6 +66,7 @@ const actionLabel = computed(() => canReturn.value
   : draft.value ? t('agentStream.openPage.openForm') : t('agentStream.openPage.open'))
 
 const meta = computed(() => {
+  if (legacyAutomation.value) return ''
   const parent = props.link.detail ? props.link.label : ''
   if (!props.link.navigated) return parent
   return [t('agentStream.openPage.opened'), parent].filter(Boolean).join(' · ')
@@ -78,7 +82,6 @@ const icon = computed(() => {
     case 'toolbox': return 'tools'
     case 'agents': return 'robot'
     case 'organizations': return 'usergroup'
-    case 'automations': return 'time'
     default: return props.link.knowledge_id ? 'file' : 'folder'
   }
 })

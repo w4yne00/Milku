@@ -105,7 +105,7 @@
                     -->
                         <div v-for="(session, index) in messagesList"
                             :key="session.id || `${session.role}-${session.created_at}-${index}`" class="msg-item-wrapper"
-                            :class="{ 'is-steer-prefix': session.steerForked, 'is-empty-segment': session.role === 'assistant' && !shouldRenderAssistantMessage(session) }">
+                            :class="{ 'is-steer-prefix': session.steerForked, 'is-empty-segment': session.role === 'assistant' && session.run_state !== 'interrupted' && !shouldRenderAssistantMessage(session) }">
                             <MessageTimestamp v-if="shouldShowConversationTimestamp(messagesList, index)"
                                 :value="session.created_at" />
 
@@ -149,6 +149,9 @@
                                     @impression="(set) => recordSuggestionEvent(session, set, 'impression')"
                                     @dismiss="(set) => dismissSuggestions(session, set)" />
                             </div>
+                            <div v-if="isAutomationSession && session.run_state === 'interrupted'" class="message-row">
+                                <t-tag theme="warning" variant="light">{{ t('agentStream.collaboration.status.interrupted') }}</t-tag>
+                            </div>
                         </div>
                         <div v-if="showGlobalTypingIndicator" class="chat-global-wait" role="status"
                             :aria-label="t('chat.thinkingAlt')">
@@ -158,7 +161,7 @@
                 </div>
             </div>
             <div ref="composerElement" class="chat_composer">
-                <div v-if="composerApprovals.length" class="host-approval-pop">
+                <div v-if="!isAutomationSession && composerApprovals.length" class="host-approval-pop">
                     <HostApprovalCard v-for="approval in composerApprovals" :key="approval.pending_id"
                         :pending-id="approval.pending_id"
                         :host="approval.host || { reason: approval.kind === 'host_command' ? 'delete' : '' }"
@@ -175,7 +178,7 @@
                             <t-icon name="chevron-down" size="18px" />
                         </div>
                     </transition>
-                    <PendingPromptDock :embedded-mode="embeddedMode" />
+                    <PendingPromptDock v-if="!isAutomationSession" :embedded-mode="embeddedMode" />
                     <div v-if="isAutomationSession" class="automation-session-notice" role="note">
                         <t-icon name="time" size="14px" />
                         <span>{{ t('automation.conversationNotice') }}</span>
@@ -210,7 +213,8 @@
             </div>
         </div>
         <div v-for="tab in childTabs.tabs.value" :key="tab.id" v-show="childTabs.activeId.value === tab.id" class="chat-child-detail" role="tabpanel" :aria-label="tab.task.displayName">
-            <ChildAgentStream :key="tab.task.sessionId + ':' + tab.task.runId" :task="tab.task" :active="childTabs.activeId.value === tab.id" />
+            <ChildAgentStream :key="tab.task.sessionId + ':' + tab.task.runId" :task="tab.task" :active="childTabs.activeId.value === tab.id"
+                :read-only="isAutomationSession" />
         </div>
     </div>
     <KnowledgeBaseEditorModal v-if="!embeddedMode" :visible="uiStore.showKBEditorModal" :mode="uiStore.kbEditorMode"
@@ -473,7 +477,7 @@ const created_at = ref('');
 const limit = ref(20);
 const messagesList = reactive([]);
 provide(childAgentTaskLookupKey, task => findChildAgentTask(messagesList, task));
-const promptDock = providePromptDock(messagesList);
+const promptDock = providePromptDock(messagesList, isAutomationSession);
 watch(promptDock.focusRequest, () => childTabs.select(''), { flush: 'sync' });
 watch(promptDock.prompts, prompts => { childTabs.attention.value = prompts.length > 0; }, { immediate: true });
 
@@ -1124,6 +1128,10 @@ const {
     onAfterMsgList: async () => {
         const version = chatLoadVersion;
         activitySessionId.value = String(session_id.value);
+        if (isAutomationSession.value) {
+            sessionActivity.update(activitySessionId.value, false);
+            return;
+        }
         for (const message of messagesList) {
             if (message.role === 'assistant' && message.is_completed && message.suggestionSet === undefined) {
                 void loadFollowUpSuggestions(message, false);

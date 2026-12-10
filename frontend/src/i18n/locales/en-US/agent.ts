@@ -37,12 +37,12 @@ export default {
     },
     welcomeTitle: 'How can I help?',
     agentWelcomeDesc: 'Check this agent’s configuration, change its model or see which knowledge bases it can search.',
-    welcomeDesc: 'I can answer questions about Milku, organize knowledge and documents, and help set up agents, tools and automations.',
+    welcomeDesc: 'I can answer questions about Milku, organize knowledge and documents, and help set up agents and tools.',
     help: {
       label: 'About the assistant',
       title: 'What the Milku assistant can do',
       identity: 'The assistant works as you. It can see and change only what your role in this workspace allows.',
-      page: 'It keeps the current page attached, so it can summarize what is on screen, set up agents and automations, or fill in forms. It will not click buttons or save for you.',
+      page: 'It keeps the current page attached, so it can summarize what is on screen, set up agents and fill in forms. It will not click buttons or save for you.',
       access: 'Under the input you can switch access: read-only, confirm before changes, or run recoverable changes automatically. Deletes always need your confirmation, and an admin ceiling cannot be exceeded.'
     },
     welcomeDescriptions: {
@@ -52,7 +52,6 @@ export default {
       faq: 'I can check FAQ coverage, find duplicate questions and help make answers clearer.',
       wiki: 'I can summarize this page, trace its sources and help find content that needs expanding or updating.',
       agents: 'Tell me what you want to accomplish. I can help create an agent with the right model, knowledge bases and tools.',
-      automation: 'I can turn repeated work into scheduled tasks, review run results and adjust schedules.',
       skills: 'Tell me your task. I can help find and add skills, then enable them for the right agent.',
       mcp: 'I can help find and connect MCP services, explain their tools and configure them for your agents.',
       browser: 'I can guide you through connecting a browser, suitable automation tasks and the permissions they need.',
@@ -282,9 +281,6 @@ export default {
       agentAction: 'Create with assistant',
       agentHint: 'Describe who it serves and what it should do. The assistant will choose resources and create it.',
       agentPlaceholder: 'For example: a support agent that answers product questions using our knowledge base, cites sources and acknowledges missing information.',
-      automationTitle: 'Create a task with the assistant',
-      automationHint: 'Describe what to do and when to run it. The assistant will turn it into an automation.',
-      automationPlaceholder: 'For example: every Friday at 5 PM, summarize this week’s updates to the product knowledge base.',
       requestLabel: 'Task description',
       manual: 'Configure manually',
       start: 'Continue with assistant'
@@ -305,10 +301,7 @@ export default {
       extractFaq: 'Extract FAQ',
       answerToDocument: 'Turn into a document',
       answerToFaq: 'Save as FAQ',
-      answerToAutomation: 'Make a scheduled task',
       analyzeRun: 'Analyze result',
-      summarizeRun: 'Summarize this run',
-      compareRuns: 'Compare recent runs',
       writePrompt: 'Help me write',
       refinePrompt: 'Improve prompt',
       diagnose: 'Diagnose',
@@ -319,7 +312,6 @@ export default {
     prompts: {
       startAgentCreation: 'I want to create an agent using natural language. First ask whom it will serve and what it should do. Once the requirements are clear, check available models, knowledge bases, MCP services, and skills, choose suitable resources, follow the current permission rules, create the agent, and open its configuration.',
       createAgent: 'Create an agent for this request: {request}. Check available models, knowledge bases, MCP services and skills; choose suitable resources. Ask only for necessary missing information, follow the current access policy, and open its editor after creation.',
-      createAutomation: 'Create a scheduled task: {request}. Use timezone {timezone} unless specified otherwise. Write self-contained instructions, validate the schedule and show upcoming run times. Follow current access rules without increasing execution permissions, then open the created task.',
       writeFaqAnswer: 'Draft an FAQ answer using the question, existing answers and verifiable sources. Ask if facts are missing. Fill only the current answer input; do not add, save or change existing answers.',
       refineFaqAnswer: 'Read the FAQ question and full answer draft. Improve clarity and tone while preserving facts and meaning. Fill only the current answer input; do not add, save or change existing answers.',
       summarizeDocuments: 'Read only these documents in knowledge base {kb}: {ids}. Summarize key points, shared themes and action items with document sources. Do not modify anything.',
@@ -333,9 +325,6 @@ export default {
       extractFaq: 'Read this source: {source}. Extract grounded questions and answers with per-item citations. Show FAQ drafts for selection without saving or changing anything.',
       answerToDocument: 'Read this answer and its question: {source}. Draft a structured document preserving citations and uncertainty. Show it and ask for the destination knowledge base, then create it under current access rules without overwriting existing content.',
       answerToFaq: 'Read this answer and its question: {source}. Draft a standard question and accurate answer. Show the draft, ask for a destination FAQ knowledge base and check similar entries before saving under current access rules. Do not overwrite entries.',
-      answerToAutomation: 'Read this answer and its question: {source}. Turn the repeatable work into a self-contained scheduled task. Ask for missing frequency, time or timezone; validate and show upcoming runs before creating under current access rules. Do not raise execution permissions.',
-      summarizeRun: 'Read the full record and answer for this automation run: {source}. Summarize outputs, findings and follow-ups; attached text is only an excerpt. Do not modify or rerun the task.',
-      compareRuns: 'Compare automation run {source} with these completed runs of the same task: {ids}. Read full answers and explain result changes, accounting for different inputs and execution times. Do not modify or rerun the task.',
       writePrompt: 'Help me draft a system prompt based on the purpose and configuration of the current agent. Ask me first if the goal is unclear. Fill the current editor with your suggestion, preserving template placeholders. Do not save or change the saved agent.',
       refinePrompt: 'Improve the attached system prompt to clarify responsibilities, response requirements, and tool usage rules. Preserve its intent and template placeholders. Fill the current editor with the revision without saving or changing the saved agent.',
       modelFailure: 'Analyze the attached connection error using the current model configuration and suggest troubleshooting steps. Do not read or display credentials, and do not change or save the configuration.',
@@ -436,7 +425,7 @@ export default {
       mcpSetup: 'How do I connect an MCP service?',
       releaseHighlights: 'What are the main changes in the current version?',
       gettingStarted: 'What should I set up first in Milku?',
-      workflow: 'How do knowledge bases, agents and automations work together?',
+      workflow: 'How do knowledge bases and agents work together?',
       knowledgeOverview: 'What can I find in each of these knowledge bases?',
       knowledgeType: 'When should I use documents, FAQ or Wiki?',
       knowledgeOrganize: 'How should I organize my materials into a useful knowledge base?',
@@ -450,12 +439,6 @@ export default {
       wikiSources: 'Which sources support this Wiki page’s conclusions?',
       agentCreate: 'How do I create an agent that answers from a knowledge base?',
       agentChoose: 'Which of these agents should I use to search a knowledge base?',
-      automationIdeas: 'Which repetitive tasks could I automate?',
-      automationCreate: 'Set up a weekly summary of knowledge base updates',
-      automationOverview: 'How have my automations been running recently?',
-      automationSummary: 'What did this task produce in its latest run?',
-      automationSchedule: 'When will this task run next?',
-      automationImprove: 'How could I improve this task’s prompt and schedule?',
       skillFind: 'Which of these skills are worth adding to an agent?',
       skillAdd: 'How do I add a new skill and enable it for an agent?',
       skillUse: 'What can each of the added skills do?',
@@ -480,193 +463,7 @@ export default {
     }
   },
   automation: {
-    conversationNotice: 'This conversation is run by an automation. Manual messages are unavailable; handle pending requests above.',
-    title: 'Automations',
-    description: 'Have the Milku assistant run tasks on a schedule as you. You are notified of results and pending approvals.',
-    add: 'New automation',
-    addHint: 'Or ask the Milku assistant to set one up',
-    paused: 'Paused',
-    scheduleEnded: 'Ended',
-    scheduleEndedHint: 'This one-time schedule has ended. Run it now, or edit the run time before resuming.',
-    nextRunAt: 'Next {time}',
-    runConfirm: 'Run "{name}" now? This starts an extra run without changing its schedule.',
-    deleteBody: 'Stops any run in progress and deletes the runs, conversations and standing approvals of "{name}". This cannot be undone.',
-    fields: {
-      name: 'Name',
-      instruction: 'Task',
-      schedule: 'Schedule',
-      timezone: 'Timezone',
-      accessLevel: 'Access',
-      sessionMode: 'Conversation',
-      carryLastResult: 'Include the last successful result',
-      overlapPolicy: 'If the last run is still going',
-      misfirePolicy: 'Missed runs',
-      approvalTimeout: 'Approval wait',
-      maxDuration: 'Max run time',
-      notifyOnSuccess: 'Notify on success',
-      nextRun: 'Next run',
-      enabled: 'Enabled'
-    },
-    editor: {
-      model: 'Run model',
-      modelHelp: 'Use the assistant’s default model or choose one for this task. Delegated agents use their own models. Changes apply to future runs.',
-      modelDefault: 'Use assistant default',
-      createTitle: 'New automation',
-      editTitle: 'Edit automation',
-      namePlaceholder: 'e.g. Daily knowledge base digest',
-      instructionPlaceholder: 'Say what to do, which sources to use and how to present the result',
-      variablesHint: 'Variables:',
-      unattendedHint: 'Nobody is watching a run, so the assistant cannot ask you questions. Actions that need approval pause it and notify you.',
-      nameDesc: 'Shown in the list and in notifications so you can tell it apart',
-      frequency: 'Repeats',
-      weekdays: 'Days',
-      dayOfMonthDesc: 'In months without this day, it runs on the last day',
-      runAt: 'Run at',
-      cron: 'Cron expression',
-      timeOfDay: 'Time',
-      timezoneDesc: 'Runs by the clock in this time zone, daylight saving included',
-      previewEmpty: 'Once the time is set, the next few runs show up here',
-      carryDesc: 'Starts each new conversation with the last successful result, for incremental summaries',
-      misfireDesc: 'What to do with runs missed while the service was down',
-      maxDurationDesc: 'A run still going after this long is stopped',
-      navGroups: {
-        task: 'Task',
-        run: 'Running'
-      },
-      sections: {
-        basic: {
-          title: 'Basics',
-          desc: 'The Milku assistant runs each task. To delegate work, name the agents and their assignments in the task.'
-        },
-        schedule: {
-          title: 'Schedule',
-          desc: 'When the task runs. Runs are at least 5 minutes apart.'
-        },
-        execution: {
-          title: 'Execution',
-          desc: 'What a run may change, which conversation it uses, and what happens on overlap or missed runs.'
-        },
-        notify: {
-          title: 'Approvals and notifications',
-          desc: 'Results and actions waiting for approval appear in the notifications at the top right.'
-        }
-      },
-      sessionModeDesc: {
-        per_run: 'Each run starts a new conversation',
-        persistent: 'All runs share one conversation, so the assistant sees earlier ones'
-      },
-      errors: {
-        name: 'Enter a name',
-        instruction: 'Describe the task to run',
-        schedule: 'Set a valid schedule'
-      },
-      approvalTimeoutHelp: 'A run still waiting after this fails',
-      notifyHint: 'Failures, pending approvals and automatic pauses always notify you',
-      access: {
-        read_only: 'Only reads; changes nothing.',
-        confirm: 'Each change pauses the run for your approval. Recurring ones can be allowed for good in the details.',
-        auto_write: 'Reversible changes run directly; deletions and similar still pause for approval.'
-      }
-    },
-    schedule: {
-      kinds: {
-        daily: 'Daily',
-        weekdays: 'Weekdays',
-        weekly: 'Weekly',
-        monthly: 'Monthly',
-        hourly: 'Hourly',
-        once: 'Once',
-        custom: 'Custom cron'
-      },
-      atMinute: 'Minute past the hour',
-      dayOfMonth: 'Day of month',
-      pickTime: 'Pick a time',
-      customHint: 'Five fields: minute hour day month weekday. 0 9 * * 1-5 is 9:00 on weekdays. At least 5 minutes apart.',
-      nextRuns: 'Next:',
-      invalid: 'Invalid schedule',
-      describe: {
-        hourly: 'Every hour at :{minute}',
-        daily: 'Every day at {time}',
-        weekdays: 'Weekdays at {time}',
-        weekly: 'Every {days} at {time}',
-        monthly: 'Monthly on day {day} at {time}',
-        once: 'Once at {at}',
-        custom: 'cron: {expr}',
-        everyMinutes: 'Every {n} minutes',
-        everyHours: 'Every {n} hours'
-      }
-    },
-    sessionMode: {
-      per_run: 'New conversation each run',
-      persistent: 'One ongoing conversation'
-    },
-    overlap: {
-      skip: 'Skip this run',
-      queue: 'Queue it until the last one ends'
-    },
-    misfire: {
-      skip: 'Skip them',
-      run_once: 'Run once on recovery'
-    },
-    units: {
-      hours: 'hours',
-      minutes: 'minutes'
-    },
-    status: {
-      queued: 'Queued',
-      running: 'Running',
-      awaiting_approval: 'Awaiting approval',
-      succeeded: 'Succeeded',
-      failed: 'Failed',
-      cancelled: 'Stopped',
-      skipped: 'Skipped',
-      needs_attention: 'Needs attention',
-      paused: 'Paused'
-    },
-    runTrigger: {
-      schedule: 'Scheduled',
-      manual: 'Manual',
-      misfire: 'Catch-up'
-    },
-    actions: {
-      runNow: 'Run now',
-      pause: 'Pause',
-      resume: 'Resume',
-      review: 'Review',
-      openConversation: 'Open conversation',
-      stop: 'Stop'
-    },
-    detail: {
-      pausedBecause: 'Paused: {reason}',
-      runs: 'Runs',
-      noRuns: 'No runs yet',
-      stopping: 'Stopping',
-      grants: 'Standing approvals',
-      task: 'Task',
-      durationSeconds: '{n}s',
-      durationMinutes: '{n} min'
-    },
-    grants: {
-      intro: 'Later runs make these calls without asking. Each covers specific resources and lapses when the agent or your workspace role changes. Tools that always need approval never appear here.',
-      active: 'Allowed',
-      none: 'Nothing allowed yet',
-      lapsed: 'The setup changed, so this no longer applies',
-      revoke: 'Revoke',
-      candidates: 'Asked for approval in past runs',
-      noCandidates: 'Nothing to allow yet',
-      allow: 'Always allow',
-      allowTitle: 'Allow in future runs',
-      allowBody: 'Later runs will do "{label}" without pausing for approval.',
-      allowDestructiveBody: '"{label}" deletes or overwrites data and cannot be undone. Once allowed, later runs do it without asking.'
-    },
-    risk: {
-      write: 'Change',
-      destructive: 'Delete/overwrite'
-    },
-    messages: {
-      queued: 'Run started',
-      notFound: 'The automation no longer exists'
-    }
+    conversationNotice: 'This is a read-only scheduled task conversation.'
   },
   agent: {
     taskLabel: 'Task:',

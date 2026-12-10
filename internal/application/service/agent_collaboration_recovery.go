@@ -174,8 +174,7 @@ func (s *AgentCollaboration) forwardCanceledPrompt(
 	})
 }
 
-// HandlesPrompt is used by the HTTP resumer to leave delegated continuations
-// to the durable queue. The generic HTTP path must not bypass its run fence.
+// HandlesPrompt keeps delegated and retired scheduled prompts out of chat resume.
 func (s *AgentCollaboration) HandlesPrompt(ctx context.Context, p *types.AgentPrompt) bool {
 	if p == nil {
 		return false
@@ -196,7 +195,8 @@ func (s *AgentCollaboration) HandlesPrompt(ctx context.Context, p *types.AgentPr
 		// resume, which can close the prompt; the prompt reaper retries it.
 		logger.Warnf(ctx, "Classify prompt %s for resume: %v", p.ID, err)
 	}
-	return err != nil || session == nil || session.Kind == types.SessionKindAgentDelegated
+	return err != nil || session == nil || session.Kind == types.SessionKindAgentDelegated ||
+		session.Kind == types.SessionKindAutomation
 }
 
 // sleepCtx waits for d and reports false when ctx ends first.
@@ -249,6 +249,9 @@ func (s *AgentCollaboration) resumeParent(ctx context.Context, b *collaboration.
 	session, err := s.sessions.GetSession(ctx, b.Scope.SessionID)
 	if err != nil {
 		return err
+	}
+	if session.Kind == types.SessionKindAutomation {
+		return errors.New("scheduled Agent runs are unavailable")
 	}
 	if session.UserID != b.Scope.UserID || session.TenantID != b.Scope.TenantID {
 		return collaboration.ErrScope

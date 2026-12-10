@@ -113,7 +113,7 @@ test('a prompt answered on this page leaves the dock before the stream confirms 
 test('both chat views mount the dock above their composer and feed it their messages', () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
   const chat = read('../views/chat/index.vue')
-  assert.match(chat, /providePromptDock\(messagesList\)/)
+  assert.match(chat, /providePromptDock\(messagesList, isAutomationSession\)/)
   assert.match(chat, /<PendingPromptDock[^>]*\/>[\s\S]*?<InputField/)
 
   const embed = read('../views/embed/EmbedChatCore.vue')

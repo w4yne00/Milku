@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import { historyHasMoreAfterAttempt } from '../../utils/historyPagination'
 
 // Exercise the page's actual load and route handlers with deferred transports.
-const source = readFileSync(new URL('./index.vue', import.meta.url), 'utf8')
+const source = readFileSync(new URL('./index.vue', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 function block(from: string, to: string) {
   const start = source.indexOf(from)
   const end = source.indexOf(to, start)
@@ -125,7 +125,7 @@ function fixture(
     .replace('    onAfterMsgList: ', 'const afterHistory = ')
     .replace(/,\s*$/, ';\n')
   const code =
-    block('const currentSession = ref(null);', 'const isAutomationSession = ') +
+    block('const currentSession = ref(null);', 'const backgroundItems = ') +
     block('const loadSessionAndHydrate = ', 'const inputFieldRef = ref();') +
     block('const hydrateSteerQueue = ', 'const {\n    findLastMessage,') +
     block('watch([() => route.params]', 'const scrollFollow = ') +
@@ -420,6 +420,22 @@ test('current history still restores the queue and resumes its incomplete reply'
     { session_id: 'A', query: 'reply-A', method: 'GET', url: '/api/v1/sessions/continue-stream' },
   ])
   assert.equal(f.context.isAttachingImStream.value, false)
+})
+
+test('retired history displays an incomplete reply without restoring its queue or stream', async () => {
+  const f = fixture({
+    session: async (id) => ({ data: { id, kind: 'automation' } }),
+    messages: async () => ({
+      data: [{ id: 'old-reply', role: 'assistant', is_completed: false, channel: 'web', created_at: 'old' }],
+    }),
+    queue: async () => ({ items: [{ steer_id: 'old-queue', content: 'old work' }] }),
+  })
+  await f.page.loadSessionAndHydrate('A')
+  await f.page.getmsgList({ session_id: 'A' })
+  assert.equal(f.rows[0].id, 'old-reply')
+  assert.deepEqual(f.context.steerQueue.value, [])
+  assert.deepEqual(f.streams, [])
+  assert.equal(f.context.isReplying.value, false)
 })
 
 test('old stream completion does not clear the next visit IM attach flag', async () => {

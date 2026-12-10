@@ -102,6 +102,9 @@ func loadSessionForRead(
 
 	session, err := repo.Get(ctx, tenantID, ownerID, sessionID)
 	if err == nil {
+		if session.Kind == types.SessionKindAutomation && (ownerID == "" || session.UserID != ownerID) {
+			return nil, apperrors.ErrSessionNotFound
+		}
 		imPlatform, _ := repo.GetIMPlatform(ctx, tenantID, sessionID)
 		if types.SessionRequiresAdminConsoleRead(session, imPlatform) &&
 			!isAdmin &&
@@ -120,7 +123,7 @@ func loadSessionForRead(
 		return nil, err
 	}
 	s, e := repo.GetByID(ctx, tenantID, sessionID)
-	if e != nil {
+	if e != nil || s.Kind == types.SessionKindAutomation {
 		return nil, err
 	}
 	imPlatform, _ := repo.GetIMPlatform(ctx, tenantID, sessionID)
@@ -396,7 +399,7 @@ func (s *sessionService) ListSessions(
 	if query == nil {
 		query = &types.SessionListQuery{}
 	}
-	if !types.IsValidSessionKind(query.Kind) {
+	if !types.IsListableSessionKind(query.Kind) {
 		return nil, apperrors.NewBadRequestError("invalid session kind")
 	}
 	query.TenantID = types.MustTenantIDFromContext(ctx)
@@ -404,7 +407,7 @@ func (s *sessionService) ListSessions(
 	// traffic. Gate them behind Admin+ and drop the per-user owner scope so an
 	// Owner/admin can observe sessions that are otherwise isolated per key,
 	// visitor, or IM identity; everyone else stays scoped to their own principal.
-	if query.Kind == types.SessionKindAssistant {
+	if query.Kind == types.SessionKindAssistant || query.Kind == types.SessionKindAutomation {
 		query.UserID = types.SessionOwnerIDFromContext(ctx)
 	} else if types.SessionListSourceRequiresAdmin(query.Source) {
 		if !types.TenantRoleFromContext(ctx).HasPermission(types.TenantRoleAdmin) {

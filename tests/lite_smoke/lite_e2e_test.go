@@ -266,6 +266,13 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 			require.NotEqual(t, "weknoracloud", parser.Name)
 		}
 
+		doJSON(t, client, http.MethodPost, baseURL+"/api/v1/models", token, map[string]any{
+			"name":       "missing-address",
+			"type":       "KnowledgeQA",
+			"source":     "remote",
+			"parameters": map[string]any{"provider": "openai"},
+		}, http.StatusBadRequest, nil)
+
 		checkURL := baseURL + "/api/v1/initialization/remote/check"
 		doJSON(t, client, http.MethodPost, checkURL, token, map[string]any{
 			"provider": "openai", "modelName": "smoke-chat-v1",

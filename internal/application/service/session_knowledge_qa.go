@@ -15,6 +15,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/modelcontext"
 	"github.com/Tencent/WeKnora/internal/models/chat"
+	modelruntime "github.com/Tencent/WeKnora/internal/models/runtime"
 	"github.com/Tencent/WeKnora/internal/product"
 	"github.com/Tencent/WeKnora/internal/tracing/langfuse"
 	"github.com/Tencent/WeKnora/internal/types"
@@ -308,14 +309,20 @@ func (s *sessionService) selectChatModelID(
 			logger.Warnf(ctx, "Cannot use chat model from inaccessible knowledge base %s", kb.ID)
 			continue
 		}
-		if firstKB == nil {
-			firstKB = kb
-		}
 		if kb.SummaryModelID == "" {
+			if firstKB == nil {
+				firstKB = kb
+			}
 			continue
 		}
 		modelCtx := types.WithExecutionTenant(ctx, kb.TenantID)
 		model, err := s.modelService.GetModelByID(modelCtx, kb.SummaryModelID)
+		if model != nil && modelruntime.ValidateServiceProvider(model.Parameters.Provider, model.Parameters.BaseURL) != nil {
+			continue
+		}
+		if firstKB == nil {
+			firstKB = kb
+		}
 		if err == nil && model != nil && model.Source == types.ModelSourceRemote {
 			return kb.SummaryModelID, kb.TenantID, nil
 		}
@@ -331,7 +338,7 @@ func (s *sessionService) selectChatModelID(
 	if model := types.PickChatModel(models, ""); model != nil {
 		return model.ID, tenantID, nil
 	}
-	return "", 0, fmt.Errorf("no chat model ID available: no accessible knowledge base model or available models")
+	return "", 0, fmt.Errorf("Configure a chat model in model settings and select it for the knowledge base or agent")
 }
 
 // resolveKnowledgeBasesFromAgent resolves knowledge base IDs based on agent's KBSelectionMode.

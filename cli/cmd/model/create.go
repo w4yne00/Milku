@@ -22,7 +22,7 @@ var modelCreateFields = []string{
 	"description", "is_default", "parameters", "created_at",
 }
 
-// createSourceValues lists the model sources supported by registration.
+// The provider is a separate flag so a model source only identifies how Milku reaches it.
 var createSourceValues = []string{string(sdk.ModelSourceLocal), string(sdk.ModelSourceRemote)}
 
 // canonicalModelType maps the server's frontend term "chat" to the KnowledgeQA

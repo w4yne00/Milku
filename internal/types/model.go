@@ -4,6 +4,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/Tencent/WeKnora/internal/utils"
@@ -305,6 +306,18 @@ func (c *ModelParameters) Scan(value interface{}) error {
 		c.AppSecret = ""
 	}
 	return nil
+}
+
+// UsesOllama also covers stored vision models configured with the Ollama interface.
+func (m *Model) UsesOllama() bool {
+	return strings.EqualFold(strings.TrimSpace(string(m.Source)), string(ModelSourceLocal)) ||
+		(m.Type == ModelTypeVLLM && strings.EqualFold(m.Parameters.InterfaceType, "ollama"))
+}
+
+// NeedsOllamaRegistrationCheck requires an installed model when changing the local binding.
+func (m *Model) NeedsOllamaRegistrationCheck(previous *Model) bool {
+	return m.UsesOllama() && (previous == nil || !previous.UsesOllama() ||
+		previous.Status != ModelStatusActive || previous.Name != m.Name)
 }
 
 // BeforeCreate is a GORM hook that runs before creating a new model record.

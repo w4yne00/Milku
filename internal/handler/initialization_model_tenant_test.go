@@ -53,6 +53,19 @@ func newTenantStampRequest() *InitializationRequest {
 	return req
 }
 
+func TestProcessInitializationModelsValidatesEveryBindingBeforeWriting(t *testing.T) {
+	models := &stubTenantStampModelService{}
+	handler := &InitializationHandler{modelService: models}
+	request := newTenantStampRequest()
+	request.Embedding.Source = "local"
+	kb := &types.KnowledgeBase{ID: "kb-1", TenantID: 10042}
+
+	_, err := handler.processInitializationModels(t.Context(), kb, kb.ID, request)
+	if err == nil || len(models.created) != 0 || len(models.updated) != 0 {
+		t.Fatalf("model changes = %d creates, %d updates, error = %v", len(models.created), len(models.updated), err)
+	}
+}
+
 func TestProcessInitializationModelsStampsKBTenantOnCreatedModels(t *testing.T) {
 	stub := &stubTenantStampModelService{}
 	h := &InitializationHandler{modelService: stub}

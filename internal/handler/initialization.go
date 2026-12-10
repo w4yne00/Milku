@@ -26,6 +26,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/models/embedding"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
+	modelruntime "github.com/Tencent/WeKnora/internal/models/runtime"
 	"github.com/Tencent/WeKnora/internal/models/utils/ollama"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
@@ -886,8 +887,9 @@ func (h *InitializationHandler) processInitializationModels(
 	req *InitializationRequest,
 ) ([]*types.Model, error) {
 	descriptors := buildModelDescriptors(req)
-	var processedModels []*types.Model
+	processedModels := make([]*types.Model, 0, len(descriptors))
 
+	// Check all requested bindings before creating or changing model rows.
 	for _, descriptor := range descriptors {
 		model := descriptor.toModel()
 		// Stamp the KB's tenant before insert: toModel() carries no tenant and
@@ -909,34 +911,46 @@ func (h *InitializationHandler) processInitializationModels(
 		}
 
 		if existingModel != nil {
-			if !h.canUpdateTenantModels(ctx) {
-				return nil, errors.NewForbiddenError("修改已有模型配置需要空间管理员权限")
+			if !h.canUpdateTenantModels(ctx) ||
+				(existingModel.IsBuiltin && !types.IsSystemAdminFromContext(ctx)) {
+				return nil, errors.NewForbiddenError("请使用有权限的管理员账号修改已有模型配置")
 			}
-			existingModel.Name = model.Name
-			existingModel.Source = model.Source
-			existingModel.Description = model.Description
-			descriptor.applyToStoredParameters(&existingModel.Parameters)
-			existingModel.UpdatedAt = time.Now()
-
-			if err := h.modelService.UpdateModel(ctx, existingModel); err != nil {
-				logger.ErrorWithFields(ctx, err, map[string]interface{}{
-					"model_id": model.ID,
-					"kb_id":    kbIdStr,
-				})
-				return nil, errors.NewInternalServerError("更新模型失败: " + err.Error())
-			}
-			processedModels = append(processedModels, existingModel)
-			continue
+			updated := *existingModel
+			updated.Name = model.Name
+			updated.Source = model.Source
+			updated.Description = model.Description
+			descriptor.applyToStoredParameters(&updated.Parameters)
+			updated.UpdatedAt = time.Now()
+			model = &updated
 		}
-
-		if err := h.modelService.CreateModel(ctx, model); err != nil {
-			logger.ErrorWithFields(ctx, err, map[string]interface{}{
-				"model_id": model.ID,
-				"kb_id":    kbIdStr,
-			})
-			return nil, errors.NewInternalServerError("创建模型失败: " + err.Error())
+		if err := modelruntime.ValidateModelServiceAddress(model); err != nil {
+			return nil, errors.NewBadRequestError(err.Error())
+		}
+		if model.NeedsOllamaRegistrationCheck(existingModel) {
+			checkedCtx, err := h.ollamaService.WithCheckedRegistration(ctx, model.Name)
+			if err != nil {
+				return nil, errors.NewBadRequestError(err.Error())
+			}
+			ctx = checkedCtx
 		}
 		processedModels = append(processedModels, model)
+	}
+
+	for _, model := range processedModels {
+		var err error
+		if model.ID == "" {
+			err = h.modelService.CreateModel(ctx, model)
+		} else {
+			err = h.modelService.UpdateModel(ctx, model)
+		}
+		if err == nil {
+			continue
+		}
+		if appErr, ok := errors.IsAppError(err); ok {
+			return nil, appErr
+		}
+		logger.ErrorWithFields(ctx, err, map[string]interface{}{"model_id": model.ID, "kb_id": kbIdStr})
+		return nil, errors.NewInternalServerError("保存模型失败")
 	}
 
 	return processedModels, nil

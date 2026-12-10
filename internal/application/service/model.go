@@ -68,24 +68,23 @@ func (s *modelService) decryptAppSecret(encrypted string) string {
 
 // CreateModel registers a configured service or an already installed Ollama model.
 func (s *modelService) CreateModel(ctx context.Context, model *types.Model) error {
-	if err := modelruntime.ValidateServiceProvider(model.Parameters.Provider, model.Parameters.BaseURL); err != nil {
-		return apperrors.NewBadRequestError(err.Error())
-	}
-	if model.Source == types.ModelSourceLocal {
-		if err := s.requireInstalledModel(ctx, model.Name); err != nil {
-			return err
-		}
+	if err := s.validateModelRegistration(ctx, model, nil); err != nil {
+		return err
 	}
 	model.Status = types.ModelStatusActive
 	return s.repo.Create(ctx, model)
 }
 
-func (s *modelService) requireInstalledModel(ctx context.Context, name string) error {
-	if s.ollamaService == nil {
-		return apperrors.NewBadRequestError("Configure OLLAMA_BASE_URL to use an installed Ollama model")
-	}
-	if err := s.ollamaService.EnsureModelAvailable(ctx, name); err != nil {
+func (s *modelService) validateModelRegistration(ctx context.Context, model, previous *types.Model) error {
+	model.Source = types.ModelSource(strings.ToLower(strings.TrimSpace(string(model.Source))))
+	if err := modelruntime.ValidateModelServiceAddress(model); err != nil {
 		return apperrors.NewBadRequestError(err.Error())
+	}
+	if model.NeedsOllamaRegistrationCheck(previous) {
+		if err := s.ollamaService.CheckRegistration(ctx, model.Name); err != nil {
+			return apperrors.NewBadRequestError(err.Error())
+		}
+		model.Status = types.ModelStatusActive
 	}
 	return nil
 }
@@ -136,13 +135,8 @@ func (s *modelService) CopyModel(ctx context.Context, sourceID, displayName stri
 	}
 	logger.Infof(ctx, "Copying model %s as %q", source.ID, displayName)
 
-	if err := modelruntime.ValidateServiceProvider(model.Parameters.Provider, model.Parameters.BaseURL); err != nil {
-		return nil, apperrors.NewBadRequestError(err.Error())
-	}
-	if model.Source == types.ModelSourceLocal && source.Status != types.ModelStatusActive {
-		if err := s.requireInstalledModel(ctx, model.Name); err != nil {
-			return nil, err
-		}
+	if err := s.validateModelRegistration(ctx, model, source); err != nil {
+		return nil, err
 	}
 	model.Status = types.ModelStatusActive
 	if err := s.repo.Create(ctx, model); err != nil {
@@ -192,17 +186,21 @@ func (s *modelService) GetModelByID(ctx context.Context, id string) (*types.Mode
 
 	logger.Infof(ctx, "Model found, name: %s, status: %s", model.Name, model.Status)
 
-	// Check model status
-	if model.Status == types.ModelStatusActive {
-		return model, nil
-	}
-
-	if model.Source == types.ModelSourceLocal {
+	if modelCanBeLoaded(model) {
 		return model, nil
 	}
 
 	logger.Error(ctx, "Model status is abnormal")
 	return nil, errors.New("abnormal model status")
+}
+
+func modelCanBeLoaded(model *types.Model) bool {
+	if model.Status == types.ModelStatusActive {
+		return true
+	}
+	// Ollama checks the installed model at inference time.
+	return model.UsesOllama() &&
+		(model.Status == types.ModelStatusDownloading || model.Status == types.ModelStatusDownloadFailed)
 }
 
 // ListModels returns all models belonging to the tenant
@@ -220,6 +218,13 @@ func (s *modelService) ListModels(ctx context.Context) ([]*types.Model, error) {
 		})
 		return nil, err
 	}
+	available := make([]*types.Model, 0, len(models))
+	for _, model := range models {
+		if model != nil && modelruntime.ValidateServiceProvider(model.Parameters.Provider, model.Parameters.BaseURL) == nil {
+			available = append(available, model)
+		}
+	}
+	models = available
 	// GetModelByID is left alone: its result is written back by UpdateModel,
 	// and this overlay must never be persisted.
 	if settings := s.workspaceDefaultSettings(ctx, tenantID); settings != nil {
@@ -248,9 +253,6 @@ func (s *modelService) workspaceDefaultSettings(ctx context.Context, tenantID ui
 
 // UpdateModel updates an existing model in the repository
 func (s *modelService) UpdateModel(ctx context.Context, model *types.Model) error {
-	if err := modelruntime.ValidateServiceProvider(model.Parameters.Provider, model.Parameters.BaseURL); err != nil {
-		return apperrors.NewBadRequestError(err.Error())
-	}
 	logger.Info(ctx, "Start updating model")
 	logger.Infof(ctx, "Updating model ID: %s, name: %s", model.ID, model.Name)
 
@@ -276,12 +278,8 @@ func (s *modelService) UpdateModel(ctx context.Context, model *types.Model) erro
 		model.ManagedBy = ""
 	}
 
-	if model.Source == types.ModelSourceLocal && (existingModel == nil ||
-		existingModel.Status != types.ModelStatusActive || existingModel.Name != model.Name) {
-		if err := s.requireInstalledModel(ctx, model.Name); err != nil {
-			return err
-		}
-		model.Status = types.ModelStatusActive
+	if err := s.validateModelRegistration(ctx, model, existingModel); err != nil {
+		return err
 	}
 
 	// Update model in repository
@@ -566,7 +564,7 @@ func (s *modelService) GetEmbeddingModelForTenant(ctx context.Context, modelId s
 		return nil, ErrModelNotFound
 	}
 
-	if model.Status != types.ModelStatusActive {
+	if !modelCanBeLoaded(model) {
 		logger.Errorf(ctx, "Model is not active, status: %s", model.Status)
 		return nil, errors.New("model is not active")
 	}

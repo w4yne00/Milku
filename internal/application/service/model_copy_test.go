@@ -14,6 +14,7 @@ import (
 type stubCopyModelRepo struct {
 	source  *types.Model
 	created *types.Model
+	listed  []*types.Model
 	updates int
 }
 
@@ -31,7 +32,7 @@ func (s *stubCopyModelRepo) GetByID(_ context.Context, _ uint64, id string) (*ty
 }
 
 func (s *stubCopyModelRepo) List(context.Context, uint64, types.ModelType, types.ModelSource) ([]*types.Model, error) {
-	return nil, nil
+	return s.listed, nil
 }
 
 func (s *stubCopyModelRepo) Update(context.Context, *types.Model) error {

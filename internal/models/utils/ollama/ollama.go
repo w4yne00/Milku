@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -44,21 +45,12 @@ func GetOllamaService() (*OllamaService, error) {
 	// - No overall Timeout so long-running streaming calls are controlled by context cancellation
 	ollamaHTTPClient := &http.Client{
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
-		Transport: &http.Transport{
-			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
-				host, _, err := net.SplitHostPort(address)
-				if err != nil {
-					return nil, err
-				}
-				if err := utils.CheckDialWhitelistOnly(host); err != nil {
-					return nil, err
-				}
-				return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, network, address)
-			},
+		Transport: modelTransport{base: &http.Transport{
+			DialContext:         (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
 			TLSHandshakeTimeout: 10 * time.Second,
 			IdleConnTimeout:     90 * time.Second,
 			MaxIdleConns:        10,
-		},
+		}},
 	}
 	client := api.NewClient(parsedURL, ollamaHTTPClient)
 
@@ -70,30 +62,49 @@ func GetOllamaService() (*OllamaService, error) {
 	return service, nil
 }
 
+type modelTransport struct {
+	base http.RoundTripper
+}
+
+func (t modelTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if utils.IsWeKnoraCloudAddress(req.URL.Host) {
+		return nil, fmt.Errorf("Set OLLAMA_BASE_URL to the authorized Ollama service")
+	}
+	if err := utils.CheckSSRFWhitelistOnly(req.URL.Hostname()); err != nil {
+		return nil, err
+	}
+	return t.base.RoundTrip(req)
+}
+
 // BaseURL is the configured address used for inference and connection checks.
 func (s *OllamaService) BaseURL() string { return s.baseURL }
 
 // StartService checks whether the configured service can be reached.
 func (s *OllamaService) StartService(ctx context.Context) error {
-	if utils.IsWeKnoraCloudAddress(s.baseURL) {
-		return fmt.Errorf("Set OLLAMA_BASE_URL to the authorized Ollama service")
-	}
 	if err := s.client.Heartbeat(ctx); err != nil {
 		return fmt.Errorf("cannot reach Ollama. Check OLLAMA_BASE_URL and the service: %w", err)
 	}
 	return nil
 }
 
-// IsModelAvailable checks if a model is available
-func (s *OllamaService) IsModelAvailable(ctx context.Context, modelName string) (bool, error) {
+func (s *OllamaService) installedModels(ctx context.Context) ([]api.ListModelResponse, error) {
 	if err := s.StartService(ctx); err != nil {
-		return false, err
+		return nil, err
 	}
-
-	// Get model list
-	listResp, err := s.client.List(ctx)
+	list, err := s.client.List(ctx)
 	if err != nil {
-		return false, fmt.Errorf("failed to get model list: %w", err)
+		return nil, fmt.Errorf("failed to get model list: %w", err)
+	}
+	return slices.DeleteFunc(list.Models, func(model api.ListModelResponse) bool {
+		return model.RemoteModel != "" || model.RemoteHost != ""
+	}), nil
+}
+
+// IsModelAvailable checks for a locally installed model.
+func (s *OllamaService) IsModelAvailable(ctx context.Context, modelName string) (bool, error) {
+	models, err := s.installedModels(ctx)
+	if err != nil {
+		return false, err
 	}
 
 	// If no version is specified for the model, add ":latest" by default
@@ -102,8 +113,8 @@ func (s *OllamaService) IsModelAvailable(ctx context.Context, modelName string) 
 		checkModelName = modelName + ":latest"
 	}
 	// Check if model is in the list
-	for _, model := range listResp.Models {
-		if model.Name == checkModelName && model.RemoteModel == "" && model.RemoteHost == "" {
+	for _, model := range models {
+		if model.Name == checkModelName {
 			return true, nil
 		}
 	}
@@ -113,6 +124,9 @@ func (s *OllamaService) IsModelAvailable(ctx context.Context, modelName string) 
 
 // EnsureModelAvailable checks for a model already installed on the service.
 func (s *OllamaService) EnsureModelAvailable(ctx context.Context, modelName string) error {
+	if s == nil {
+		return fmt.Errorf("Configure OLLAMA_BASE_URL to use an installed Ollama model")
+	}
 	available, err := s.IsModelAvailable(ctx, modelName)
 	if err != nil {
 		return err
@@ -121,6 +135,27 @@ func (s *OllamaService) EnsureModelAvailable(ctx context.Context, modelName stri
 		return fmt.Errorf("Ollama model %q is missing. Select an installed model or install it on the configured Ollama service", modelName)
 	}
 	return nil
+}
+
+type checkedRegistration struct {
+	service *OllamaService
+	model   string
+}
+
+// WithCheckedRegistration records an installation check for this batch of writes.
+func (s *OllamaService) WithCheckedRegistration(ctx context.Context, model string) (context.Context, error) {
+	if err := s.EnsureModelAvailable(ctx, model); err != nil {
+		return ctx, err
+	}
+	return context.WithValue(ctx, checkedRegistration{s, model}, struct{}{}), nil
+}
+
+// CheckRegistration uses a completed batch preflight when one is available.
+func (s *OllamaService) CheckRegistration(ctx context.Context, model string) error {
+	if ctx.Value(checkedRegistration{s, model}) != nil {
+		return nil
+	}
+	return s.EnsureModelAvailable(ctx, model)
 }
 
 // GetVersion gets Ollama version
@@ -156,35 +191,25 @@ type OllamaModelInfo struct {
 
 // ListModels lists all available models with basic info (names only)
 func (s *OllamaService) ListModels(ctx context.Context) ([]string, error) {
-	listResp, err := s.client.List(ctx)
+	installed, err := s.installedModels(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get model list: %w", err)
+		return nil, err
 	}
-
-	modelNames := make([]string, 0, len(listResp.Models))
-	for _, model := range listResp.Models {
-		if model.RemoteModel == "" && model.RemoteHost == "" {
-			modelNames = append(modelNames, model.Name)
-		}
+	modelNames := make([]string, 0, len(installed))
+	for _, model := range installed {
+		modelNames = append(modelNames, model.Name)
 	}
-
 	return modelNames, nil
 }
 
 // ListModelsDetailed lists all available models with detailed information
 func (s *OllamaService) ListModelsDetailed(ctx context.Context) ([]OllamaModelInfo, error) {
-	if err := s.StartService(ctx); err != nil {
+	installed, err := s.installedModels(ctx)
+	if err != nil {
 		return nil, err
 	}
-	listResp, err := s.client.List(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get model list: %w", err)
-	}
-	models := make([]OllamaModelInfo, 0, len(listResp.Models))
-	for _, model := range listResp.Models {
-		if model.RemoteModel != "" || model.RemoteHost != "" {
-			continue
-		}
+	models := make([]OllamaModelInfo, 0, len(installed))
+	for _, model := range installed {
 		models = append(models, OllamaModelInfo{
 			Name:       model.Name,
 			Size:       model.Size,

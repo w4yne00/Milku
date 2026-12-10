@@ -279,37 +279,6 @@ curl -X POST $BASE/api/v1/initialization/ollama/models/check -H "Authorization: 
   -H 'Content-Type: application/json' -d '{"models":["llama3"]}'
 ```
 
-### POST /api/v1/initialization/ollama/models/download
-
-用途：拉取 Ollama 模型（异步任务）。权限：Admin+。请求体：`{"modelName":"llama3"}`（`binding:"required"`）。
-
-响应：200 `{"success":true,"data":{"taskId","modelName","status","progress"}}`
-
-```bash
-curl -X POST $BASE/api/v1/initialization/ollama/models/download -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{"modelName":"llama3"}'
-```
-
-### GET /api/v1/initialization/ollama/download/progress/:taskId
-
-用途：下载任务进度。权限：Viewer+。
-
-响应：200 `{"success":true,"data":{id,modelName,status,progress,message,startTime,endTime}}`
-
-```bash
-curl $BASE/api/v1/initialization/ollama/download/progress/task-1 -H "Authorization: Bearer $TOKEN"
-```
-
-### GET /api/v1/initialization/ollama/download/tasks
-
-用途：全部下载任务列表。权限：Viewer+。
-
-响应：200 `{"success":true,"data":[DownloadTask]}`
-
-```bash
-curl $BASE/api/v1/initialization/ollama/download/tasks -H "Authorization: Bearer $TOKEN"
-```
-
 ### 模型连通性检测（均 POST，权限 Admin+）
 
 请求体统一为 `ModelTestRequest`：

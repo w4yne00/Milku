@@ -83,10 +83,7 @@ func resolveWithVendor(ref Ref, vendor *Provider) (*Resolved, error) {
 		modelType = types.ModelTypeKnowledgeQA
 	}
 
-	baseURL := strings.TrimRight(strings.TrimSpace(ref.BaseURL), "/")
-	if baseURL == "" {
-		baseURL = strings.TrimRight(vendor.GetDefaultURL(modelType), "/")
-	}
+	baseURL := modelServiceAddress(ref.BaseURL, modelType, vendor)
 
 	if err := ValidateServiceProvider(ref.Provider, baseURL); err != nil {
 		return nil, err

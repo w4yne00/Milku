@@ -58,10 +58,6 @@ func newUpstream(t *testing.T) *upstream {
 	t.Cleanup(server.Close)
 	u.url = server.URL
 
-	// LKEAP's SDK always calls the public API host; point it here.
-	savedEndpoint, savedScheme := lkeapEndpoint, lkeapScheme
-	lkeapEndpoint, lkeapScheme = strings.TrimPrefix(server.URL, "http://"), "HTTP"
-	t.Cleanup(func() { lkeapEndpoint, lkeapScheme = savedEndpoint, savedScheme })
 	return u
 }
 

@@ -24,7 +24,7 @@ type Connection struct {
 // every capability. Protocol clients receive the result without knowing vendors.
 func (r *Resolved) Endpoint(kind types.ModelType, c Connection) (api.Endpoint, error) {
 	if r.BaseURL == "" {
-		return api.Endpoint{}, fmt.Errorf("Configure the model service address in model settings")
+		return api.Endpoint{}, errModelServiceAddressRequired
 	}
 	v := r.Vendor
 	creds := c.Credentials

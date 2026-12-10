@@ -190,7 +190,6 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 		model      string
 		base       string // appended to the upstream URL
 		extra      map[string]string
-		appID      string
 		appSecret  string
 		docs       []string
 		logitScale bool // the protocol answers raw logits (NIM)
@@ -299,12 +298,6 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 			wantBody: cohere("cohere/rerank-v3.5", three, nil),
 		},
 		{
-			name: "weknoracloud signs its own path", provider: "weknoracloud", model: "rerank",
-			appID: "app", appSecret: "s",
-			wantPath: "/api/v1/rerank", wantAuth: [2]string{"X-APPID", "app"},
-			wantBody: cohere("rerank", three, nil),
-		},
-		{
 			name: "aliyun wraps input and parameters", provider: "aliyun", model: "gte-rerank-v2",
 			base:     "/api/v1/services/rerank/text-rerank/text-rerank",
 			wantPath: "/api/v1/services/rerank/text-rerank/text-rerank",
@@ -364,7 +357,7 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 			reranker, err := NewReranker(&RerankerConfig{
 				Source: types.ModelSourceRemote, Provider: tc.provider, ModelName: tc.model,
 				BaseURL: up.url + tc.base, APIKey: "k", ExtraConfig: tc.extra,
-				AppID: tc.appID, AppSecret: tc.appSecret, CustomHeaders: headers,
+				AppSecret: tc.appSecret, CustomHeaders: headers,
 			})
 			require.NoError(t, err)
 

@@ -49,6 +49,19 @@ func TestMain(m *testing.M) {
 // reachableBaseURL replaces a placeholder or templated vendor URL with a
 // loopback one so the SSRF guard lets the request through. The protocol and
 // compat resolution under test do not depend on the host.
+// Explicit fixture addresses preserve the vendor dialect used by the golden cases.
+var wireTestProviders = func() map[string]*providers.Definition {
+	out := make(map[string]*providers.Definition)
+	for _, provider := range providers.Builtins() {
+		out[provider.ID] = provider
+	}
+	return out
+}()
+
+func wireTestBaseURL(provider string, kind types.ModelType) string {
+	return wireTestProviders[provider].GetDefaultURL(kind)
+}
+
 func reachableBaseURL(url string) string {
 	if url == "" {
 		return ""
@@ -80,6 +93,12 @@ func buildBody(t *testing.T, cfg *chat.ChatConfig, opts *api.Options, stream boo
 	if cfg.APIKey == "" {
 		cfg.APIKey = "k"
 	}
+	if cfg.BaseURL == "" {
+		cfg.BaseURL = wireTestBaseURL(cfg.Provider, types.ModelTypeKnowledgeQA)
+	}
+	if cfg.BaseURL == "" {
+		cfg.BaseURL = "http://127.0.0.1:9/v1"
+	}
 	cfg.BaseURL = reachableBaseURL(cfg.BaseURL)
 	client, err := chat.NewRemoteChat(cfg)
 	require.NoError(t, err, "NewRemoteChat(%s/%s)", cfg.Provider, cfg.ModelName)
@@ -96,7 +115,7 @@ func buildBody(t *testing.T, cfg *chat.ChatConfig, opts *api.Options, stream boo
 
 func resolve(t *testing.T, provider, model string) *modelruntime.Resolved {
 	t.Helper()
-	r, err := modelruntime.Resolve(modelruntime.Ref{Provider: provider, Model: model})
+	r, err := modelruntime.Resolve(modelruntime.Ref{Provider: provider, Model: model, BaseURL: wireTestBaseURL(provider, types.ModelTypeKnowledgeQA)})
 	require.NoError(t, err)
 	return r
 }
@@ -459,7 +478,6 @@ func TestLegacyProviderDetection(t *testing.T) {
 		"https://api.lkeap.cloud.tencent.com/v1":            "lkeap",
 		"https://integrate.api.nvidia.com/v1":               "nvidia",
 		"https://api.novita.ai/openai/v1":                   "novita",
-		"https://weknora.weixin.qq.com":                     "weknoracloud",
 		"http://localhost:8000/v1":                          "generic",
 		"":                                                  "generic",
 	}
@@ -575,7 +593,7 @@ func TestEveryChatModelRequestShape(t *testing.T) {
 				resolved := resolve(t, v.ID, m.ID)
 				cfg := &chat.ChatConfig{
 					Provider: v.ID, ModelName: m.ID,
-					BaseURL: reachableBaseURL(v.GetDefaultURL(types.ModelTypeKnowledgeQA)),
+					BaseURL: reachableBaseURL(wireTestBaseURL(v.ID, types.ModelTypeKnowledgeQA)),
 					AppID:   "app", AppSecret: "secret", // only used by signing vendors
 				}
 				for _, thinking := range []bool{true, false} {
@@ -628,28 +646,6 @@ func TestEveryChatModelRequestShape(t *testing.T) {
 			})
 		}
 	}
-}
-
-// TestWeKnoraCloudTransport pins the two things that vendor needs and no
-// other vendor does: a signed request to a non-standard path, and plain-text
-// content because the endpoint rejects multi-part messages.
-func TestWeKnoraCloudTransport(t *testing.T) {
-	v, ok := modelruntime.Get("weknoracloud")
-	require.True(t, ok)
-	require.NotNil(t, v.Endpoint, "WeKnora Cloud needs a custom endpoint")
-	url, _ := v.Endpoint(providers.EndpointRequest{
-		BaseURL: "https://weknora.weixin.qq.com", ModelType: types.ModelTypeKnowledgeQA,
-	})
-	assert.Equal(t, "https://weknora.weixin.qq.com/api/v1/chat/completions", url)
-
-	resolved := resolve(t, "weknoracloud", "any-model")
-	assert.False(t, resolved.OpenAICompletions.SupportsMultiContent,
-		"WeKnora Cloud needs multi-content flattened to text")
-
-	cfg := &chat.ChatConfig{Provider: "weknoracloud", ModelName: "any-model", AppID: "app", AppSecret: "secret"}
-	body := buildBody(t, cfg, &api.Options{}, false)
-	messages, _ := json.Marshal(body["messages"])
-	assert.Contains(t, string(messages), `"content":"hi"`, "content must be a plain string")
 }
 
 // TestGeminiLegacyBaseURLKeepsOpenAIProtocol covers the rows that exist in

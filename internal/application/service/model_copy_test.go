@@ -102,6 +102,24 @@ func TestCopyModel_CopiesCredentialsAndKeepsName(t *testing.T) {
 	assert.False(t, carried)
 }
 
+func TestCopyModel_RejectsRetiredProvider(t *testing.T) {
+	repo := &stubCopyModelRepo{source: &types.Model{
+		ID:         "legacy-cloud",
+		TenantID:   7,
+		Name:       "chat",
+		Type:       types.ModelTypeKnowledgeQA,
+		Source:     types.ModelSourceRemote,
+		Status:     types.ModelStatusActive,
+		Parameters: types.ModelParameters{Provider: "weknoracloud"},
+	}}
+	ctx := context.WithValue(t.Context(), types.TenantIDContextKey, uint64(7))
+	models := NewModelService(repo, nil, nil, nil, nil, nil)
+
+	_, err := models.CopyModel(ctx, "legacy-cloud", "Legacy chat")
+	require.ErrorContains(t, err, "Configure an authorized model service")
+	require.Nil(t, repo.created)
+}
+
 func TestCopyModel_ActiveLocalModelSkipsDownload(t *testing.T) {
 	repo := &stubCopyModelRepo{source: &types.Model{
 		ID:     "local-src",

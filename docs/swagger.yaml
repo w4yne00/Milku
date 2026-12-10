@@ -941,8 +941,6 @@ definitions:
       created_at:
         type: string
         x-agent: true
-      credentials:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.CredentialsConfig'
       deleted_at:
         $ref: '#/definitions/gorm.DeletedAt'
       description:
@@ -2867,11 +2865,6 @@ definitions:
         type: string
     required:
     - name
-    type: object
-  github_com_Tencent_WeKnora_internal_types.CredentialsConfig:
-    properties:
-      weknoracloud:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.WeKnoraCloudCredentials'
     type: object
   github_com_Tencent_WeKnora_internal_types.CubeEgressRule:
     properties:
@@ -9046,11 +9039,6 @@ definitions:
       created_at:
         description: Creation time
         type: string
-      credentials:
-        allOf:
-        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.CredentialsConfig'
-        description: 'Credentials config: third-party provider credentials (e.g. WeKnoraCloud
-          AppID/AppSecret)'
       default_settings:
         allOf:
         - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.DefaultSettings'
@@ -9824,25 +9812,6 @@ definitions:
           Used to detect when the tenant switched to a different backend or
           API key, at which point the volume is no longer reachable and must
           be recreated.
-        type: string
-    type: object
-  github_com_Tencent_WeKnora_internal_types.WeKnoraCloudCredentials:
-    properties:
-      app_id:
-        type: string
-      app_secret:
-        type: string
-    type: object
-  github_com_Tencent_WeKnora_internal_types.WeKnoraCloudStatusResult:
-    properties:
-      has_models:
-        description: 是否已配置 WeKnoraCloud 凭证
-        type: boolean
-      needs_reinit:
-        description: 是否需要重新初始化（凭证损坏）
-        type: boolean
-      reason:
-        description: 需要重新初始化的原因
         type: string
     type: object
   github_com_Tencent_WeKnora_internal_types.WebSearchClients:
@@ -11399,24 +11368,6 @@ definitions:
         type: string
       supported:
         type: boolean
-    type: object
-  internal_handler.DownloadTask:
-    properties:
-      endTime:
-        type: string
-      id:
-        type: string
-      message:
-        type: string
-      modelName:
-        type: string
-      progress:
-        type: number
-      startTime:
-        type: string
-      status:
-        description: pending, downloading, completed, failed
-        type: string
     type: object
   internal_handler.DuplicateKnowledgeBaseData:
     properties:
@@ -18634,64 +18585,6 @@ paths:
       summary: 测试多模态功能
       tags:
       - 初始化
-  /initialization/ollama/download/progress/{taskId}:
-    get:
-      consumes:
-      - application/json
-      description: 获取Ollama模型下载任务的进度
-      parameters:
-      - description: 任务ID
-        in: path
-        name: taskId
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 下载进度
-          schema:
-            allOf:
-            - $ref: '#/definitions/internal_handler.DataResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/internal_handler.DownloadTask'
-              type: object
-        "404":
-          description: 任务不存在
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 获取下载进度
-      tags:
-      - 初始化
-  /initialization/ollama/download/tasks:
-    get:
-      consumes:
-      - application/json
-      description: 列出所有Ollama模型下载任务
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 任务列表
-          schema:
-            allOf:
-            - $ref: '#/definitions/internal_handler.DataResponse'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/internal_handler.DownloadTask'
-                  type: array
-              type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 列出下载任务
-      tags:
-      - 初始化
   /initialization/ollama/models:
     get:
       consumes:
@@ -18748,39 +18641,6 @@ paths:
       - Bearer: []
       - ApiKeyAuth: []
       summary: 检查Ollama模型状态
-      tags:
-      - 初始化
-  /initialization/ollama/models/download:
-    post:
-      consumes:
-      - application/json
-      description: 异步下载指定的Ollama模型
-      parameters:
-      - description: 模型名称
-        in: body
-        name: request
-        required: true
-        schema:
-          properties:
-            modelName:
-              type: string
-          type: object
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 下载任务信息
-          schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: 请求参数错误
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 下载Ollama模型
       tags:
       - 初始化
   /initialization/ollama/status:
@@ -25388,27 +25248,6 @@ paths:
       x-agent-hint: 'One catalog provider with the models it offers: model_name is
         what model_draft.model_name takes in open_page. Pass model_type to keep one
         kind, and keyword when the list is truncated.'
-  /models/weknoracloud/status:
-    get:
-      description: 检查当前空间的 WeKnoraCloud 凭证是否完好；needs_reinit=true 表示需要重新保存
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 凭证状态
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.WeKnoraCloudStatusResult'
-        "500":
-          description: 服务器错误
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 检查 WeKnoraCloud 凭证状态
-      tags:
-      - WeKnoraCloud
   /notifications:
     get:
       parameters:
@@ -30871,37 +30710,6 @@ paths:
       summary: List vector store types
       tags:
       - VectorStore
-  /weknoracloud/credentials:
-    post:
-      consumes:
-      - application/json
-      description: 保存 APPID/APPSECRET 到当前空间配置（不自动创建模型）
-      parameters:
-      - description: '{app_id, app_secret}'
-        in: body
-        name: request
-        required: true
-        schema:
-          additionalProperties: true
-          type: object
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 'success: true'
-          schema:
-            $ref: '#/definitions/internal_handler.MessageResponse'
-        "400":
-          description: 请求参数错误
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 保存 WeKnoraCloud 凭证
-      tags:
-      - WeKnoraCloud
   /wiki-search:
     post:
       consumes:

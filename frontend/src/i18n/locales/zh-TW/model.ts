@@ -1,28 +1,16 @@
 export default {
   ollamaSettings: {
     title: 'Ollama 設定',
-    description: '管理本地 Ollama 服務，查看和下載模型',
+    description: '查看獲授權的 Ollama 服務和已安裝模型',
     toasts: {
       connected: '連結成功',
       connectFailed: '連結失敗，請檢查 Ollama 是否運行',
       listFailed: '獲取模型清單失敗',
-      downloadFailed: '下載失敗，請稍後重試',
-      downloadStarted: '已開始下載模型 {name}',
-      downloadCompleted: '模型 {name} 下載完成',
-      progressFailed: '查詢下載進度失敗'
     },
     installed: {
-      title: '已下載的模型',
+      title: '已安裝的模型',
       desc: '已安裝在 Ollama 中的模型清單',
-      empty: '暫無已下載的模型'
-    },
-    download: {
-      title: '下載新模型',
-      descPrefix: '輸入模型名稱下載，',
-      browse: '瀏覽 Ollama 模型庫',
-      placeholder: '如：qwen2.5:0.5b',
-      download: '下載',
-      downloading: '正在下載: {name}'
+      empty: '請在 Ollama 服務準備模型後重新整理清單'
     },
     address: {
       label: '服務地址',
@@ -425,9 +413,9 @@ export default {
       displayNameLabel: '顯示名稱（可選）',
       displayNamePlaceholder: '例如：客服問答模型',
       displayNameDesc: '僅用於界面展示，實際呼叫仍使用上面的模型名稱。',
-      baseUrlPlaceholder: '例如：https://api.openai.com/v1',
+      baseUrlPlaceholder: '例如：http://models.internal:8000/v1',
       baseUrlPlaceholderVllm: '例如：http://localhost:11434/v1',
-      baseUrlPlaceholderAsr: '例如：https://api.openai.com/v1',
+      baseUrlPlaceholderAsr: '例如：http://models.internal:8000/v1',
       apiKey: 'API Key',
       apiKeyOptional: 'API Key（可選）',
       apiKeyPlaceholder: '輸入 API Key',
@@ -438,7 +426,6 @@ export default {
       customHeadersValuePlaceholder: 'Header 值',
       testing: '測試中...',
       testConnection: '測試連結',
-      downloadLabel: '下載: {keyword}',
       refreshList: '重新整理清單',
       dimensionLabel: '向量維度',
       dimensionPlaceholder: '例如：1536',
@@ -473,10 +460,6 @@ export default {
       connectionSuccess: '連結成功',
       connectionFailed: '連結失敗',
       connectionConfigError: '連結失敗，請檢查設定',
-      downloadStarted: '開始下載 {name}',
-      downloadCompleted: '{name} 下載完成',
-      downloadFailed: '{name} 下載失敗',
-      downloadStartFailed: '啟動下載失敗',
       ollamaUnavailable: 'Ollama服務不可用，無法選擇本地模型',
       ollamaNotSupportRerank: 'Ollama 不支援 ReRank 模型，請使用遠程介面設定',
       goToOllamaSettings: '查看設定',

@@ -22,12 +22,7 @@ var modelCreateFields = []string{
 	"description", "is_default", "parameters", "created_at",
 }
 
-// createSourceValues is the restricted --source set for `model create`. The
-// server's CreateModel only special-cases "remote" (registered active, routed
-// to a provider API); every other source falls into the local Ollama download
-// path. So create offers exactly the two working modes — the provider identity
-// for a remote model goes in --provider, not --source. (`model list --source`
-// still accepts the broad modelSourceValues for filtering pre-existing records.)
+// createSourceValues lists the model sources supported by registration.
 var createSourceValues = []string{string(sdk.ModelSourceLocal), string(sdk.ModelSourceRemote)}
 
 // canonicalModelType maps the server's frontend term "chat" to the KnowledgeQA
@@ -94,15 +89,12 @@ summary config (see 'weknora kb config set') or an agent (--model).
 Two modes:
 
   Local (Ollama):  --source local
-                   The server pulls <name> from Ollama (async download).
-                   --base-url points at the Ollama endpoint when not default.
+                   Select a model already installed on the configured Ollama service.
+                   Set OLLAMA_BASE_URL on the Milku server to change the service address.
 
   Remote (API):    --source remote --provider <name> [--api-key-stdin] [--base-url <url>]
-                   Registered active and routed to the provider's API.
-                   --provider is required and is validated against the server's
-                   live provider catalog (weknora api /api/v1/models/providers);
-                   --base-url defaults to that provider's URL for the type when
-                   omitted.
+                   Use --base-url for the authorized service address. Omit it
+                   when the deployment provides an address for this provider.
 
 --type accepts the server's term "chat" for KnowledgeQA (embedding/rerank/vllm/
 asr match the enum directly). Embedding models take --dimension. Pipe the
@@ -139,7 +131,7 @@ else goes through repeatable --param key=value.`,
 			}
 			if opts.Source == "local" && strings.TrimSpace(opts.Provider) != "" {
 				return cmdutil.NewError(cmdutil.CodeInputInvalidArgument,
-					"--provider applies to --source remote; a local model is pulled from Ollama by name").
+					"Use --provider with --source remote").
 					WithHint("drop --provider, or switch to --source remote")
 			}
 			params, err := parseParams(opts.Params)
@@ -169,7 +161,7 @@ else goes through repeatable --param key=value.`,
 	cmd.Flags().StringVar(&opts.Provider, "provider", "", "Remote provider id, required+validated with --source remote (see `weknora api /api/v1/models/providers`)")
 	cmd.Flags().StringVar(&opts.DisplayName, "display-name", "", "Human-friendly name (optional)")
 	cmd.Flags().StringVar(&opts.Description, "description", "", "Description (optional)")
-	cmd.Flags().StringVar(&opts.BaseURL, "base-url", "", "Model API base URL (e.g. http://localhost:11434 for Ollama)")
+	cmd.Flags().StringVar(&opts.BaseURL, "base-url", "", "Configured remote model service address")
 	cmd.Flags().BoolVar(&opts.APIKeyStdin, "api-key-stdin", false, "Read the provider API key from stdin (kept out of argv / history)")
 	cmd.Flags().IntVar(&opts.Dimension, "dimension", 0, "Embedding dimension (Embedding models only)")
 	cmd.Flags().BoolVar(&opts.Default, "default", false, "Mark this the default model for its type")
@@ -182,14 +174,13 @@ else goes through repeatable --param key=value.`,
 		UsedFor:       "register a model (embedding/rerank/chat/VLLM/ASR) so a KB or agent can use it; capture .data.id to pass to `weknora kb config set` / `agent create --model`.",
 		RequiredFlags: []string{"<name> (positional)", "--type", "--source (local|remote)", "--provider (when --source remote)"},
 		Examples: []string{
-			`weknora model create nomic-embed-text --type Embedding --source local --dimension 768   # Ollama (server pulls it)`,
-			`printf '%s' "$OPENAI_KEY" | weknora model create text-embedding-3-small --type Embedding --source remote --provider openai --dimension 1536 --api-key-stdin`,
+			`weknora model create nomic-embed-text --type Embedding --source local --dimension 768   # installed Ollama model`,
+			`printf '%s' "$MILKU_MODEL_TOKEN" | weknora model create office-embedding --type Embedding --source remote --provider generic --base-url http://models.internal:8000/v1 --dimension 768 --api-key-stdin`,
 		},
 		Output: "envelope.data is the created Model object with id, name, type, source, parameters",
 		Warnings: []string{
-			"Two modes: --source local (Ollama pulls <name>, async) vs --source remote --provider <id> (provider API). A provider name is NOT a --source value.",
+			"Use --source local for installed Ollama models or --source remote --provider <id> for a configured model service.",
 			"Pass the API key via --api-key-stdin (piped), never as a flag — flag values leak into ps/history.",
-			"A local model starts in a 'downloading' state and is unusable until the pull finishes; the embedding/chat call fails until then.",
 		},
 	})
 	return cmd

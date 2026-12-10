@@ -21,5 +21,6 @@ func validateASRBaseURL(baseURL string) error {
 func newASRHTTPClient(timeout time.Duration) *http.Client {
 	cfg := secutils.DefaultSSRFSafeHTTPClientConfig()
 	cfg.Timeout = timeout
+	cfg.SameOriginRedirectsOnly = true
 	return secutils.NewSSRFSafeHTTPClient(cfg)
 }

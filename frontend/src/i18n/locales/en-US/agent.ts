@@ -129,12 +129,6 @@ export default {
         q2: 'How do I add its models to this workspace after connecting?',
         q3: 'What should I check if Ollama will not connect?'
       },
-      weknoracloud: {
-        description: 'I can explain which models WeKnora Cloud offers, and how to bind and choose them.',
-        q1: 'Which models does WeKnora Cloud provide?',
-        q2: 'How do I enable or bind a Cloud account?',
-        q3: 'When should I use Cloud models versus ones I connect myself?'
-      },
       vectorstore: {
         description: 'I can explain the current vector engine, what changing it does, and how to check it.',
         q1: 'Which vector search engine is in use now?',

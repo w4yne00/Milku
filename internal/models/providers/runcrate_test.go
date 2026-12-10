@@ -15,7 +15,7 @@ func TestRuncrateCatalog(t *testing.T) {
 	v, ok := modelruntime.Get("runcrate")
 	require.True(t, ok)
 	for _, mt := range []types.ModelType{types.ModelTypeKnowledgeQA, types.ModelTypeEmbedding, types.ModelTypeVLLM} {
-		assert.Equal(t, "https://api.runcrate.ai/v1", v.GetDefaultURL(mt), mt)
+		assert.Equal(t, "", v.GetDefaultURL(mt), mt)
 	}
 	assert.Equal(t, "runcrate", modelruntime.DetectByURL("https://api.runcrate.ai/v1"))
 	assert.Error(t, v.ValidateConfig(&providers.Config{ModelName: "deepseek-ai/DeepSeek-V4.1-Flash"}))

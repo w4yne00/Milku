@@ -1,7 +1,7 @@
 export default {
   ollamaSettings: {
     title: 'Ollama Settings',
-    description: 'Manage local Ollama service and view/download models',
+    description: 'View the authorized Ollama service and its installed models',
     status: {
       label: 'Ollama Service Status',
       desc: 'Automatically detect local Ollama service availability. If the service is down or the URL is incorrect, status will be "Unavailable".',
@@ -17,27 +17,15 @@ export default {
       placeholder: 'http://localhost:11434',
       failed: 'Connection failed. Please check whether Ollama is running or the URL is correct'
     },
-    download: {
-      title: 'Download Models',
-      descPrefix: 'Enter a model name to download,',
-      browse: 'Browse Ollama model library',
-      placeholder: 'e.g. qwen2.5:0.5b',
-      download: 'Download',
-      downloading: 'Downloading: {name}'
-    },
     installed: {
-      title: 'Installed Models',
+      title: 'Installed models',
       desc: 'Models installed in Ollama',
-      empty: 'No installed models'
+      empty: 'Prepare a model on the Ollama service and refresh the list'
     },
     toasts: {
       connected: 'Connected successfully',
       connectFailed: 'Connection failed. Please check whether Ollama is running',
       listFailed: 'Failed to get model list',
-      downloadFailed: 'Download failed. Please try again later',
-      downloadStarted: 'Started downloading model {name}',
-      downloadCompleted: 'Model {name} downloaded successfully',
-      progressFailed: 'Failed to query download progress'
     }
   },
   modelCatalog: {
@@ -272,9 +260,9 @@ export default {
       displayNameLabel: 'Display name (optional)',
       displayNamePlaceholder: 'e.g. Support QA model',
       displayNameDesc: 'Used only in the UI. Runtime calls still use the model name above.',
-      baseUrlPlaceholder: 'e.g. https://api.openai.com/v1',
+      baseUrlPlaceholder: 'For example, http://models.internal:8000/v1',
       baseUrlPlaceholderVllm: 'e.g. http://localhost:11434/v1',
-      baseUrlPlaceholderAsr: 'e.g. https://api.openai.com/v1',
+      baseUrlPlaceholderAsr: 'For example, http://models.internal:8000/v1',
       apiKeyOptional: 'API Key (optional)',
       apiKey: 'API Key',
       apiKeyPlaceholder: 'Enter API Key',
@@ -285,7 +273,6 @@ export default {
       customHeadersValuePlaceholder: 'Header value',
       testing: 'Testing...',
       testConnection: 'Test Connection',
-      downloadLabel: 'Download: {keyword}',
       refreshList: 'Refresh List',
       dimensionLabel: 'Vector Dimension',
       dimensionPlaceholder: 'e.g. 1536',
@@ -320,10 +307,6 @@ export default {
       connectionSuccess: 'Connection succeeded',
       connectionFailed: 'Connection failed',
       connectionConfigError: 'Connection failed, please check the configuration',
-      downloadStarted: 'Started downloading {name}',
-      downloadCompleted: '{name} downloaded successfully',
-      downloadFailed: 'Failed to download {name}',
-      downloadStartFailed: 'Failed to start download',
       ollamaUnavailable: 'Ollama service is unavailable, local models cannot be selected',
       ollamaNotSupportRerank: 'Ollama does not support ReRank models, please use a remote API instead',
       goToOllamaSettings: 'Open Settings',

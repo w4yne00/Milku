@@ -2,10 +2,22 @@ package runtime
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Tencent/WeKnora/internal/models/api"
+	"github.com/Tencent/WeKnora/internal/models/providers"
 	"github.com/Tencent/WeKnora/internal/types"
+	"github.com/Tencent/WeKnora/internal/utils"
 )
+
+// ValidateServiceProvider rejects the retired provider and its service address.
+func ValidateServiceProvider(provider, address string) error {
+	if strings.EqualFold(strings.TrimSpace(provider), providers.WeKnoraCloudID) ||
+		utils.IsWeKnoraCloudAddress(address) {
+		return fmt.Errorf("Configure an authorized model service in model settings")
+	}
+	return nil
+}
 
 // ValidateRow checks that a stored model row resolves against the catalog.
 //

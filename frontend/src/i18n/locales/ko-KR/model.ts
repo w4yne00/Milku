@@ -1,28 +1,16 @@
 export default {
   ollamaSettings: {
     title: 'Ollama 설정',
-    description: '로컬 Ollama 서비스를 관리하고 모델을 보고 다운로드합니다',
+    description: '승인된 Ollama 서비스와 설치된 모델을 확인합니다',
     toasts: {
       connected: '연결 성공',
       connectFailed: '연결 실패, Ollama가 실행 중인지 확인해주세요',
       listFailed: '모델 목록 가져오기 실패',
-      downloadFailed: '다운로드 실패, 나중에 다시 시도해주세요',
-      downloadStarted: '모델 {name} 다운로드가 시작되었습니다',
-      downloadCompleted: '모델 {name} 다운로드가 완료되었습니다',
-      progressFailed: '다운로드 진행 상황 조회 실패'
     },
     installed: {
-      title: '다운로드된 모델',
+      title: '설치된 모델',
       desc: 'Ollama에 설치된 모델 목록',
-      empty: '다운로드된 모델 없음'
-    },
-    download: {
-      title: '새 모델 다운로드',
-      descPrefix: '모델 이름을 입력하여 다운로드, ',
-      browse: 'Ollama 모델 라이브러리 탐색',
-      placeholder: '예: qwen2.5:0.5b',
-      download: '다운로드',
-      downloading: '다운로드 중: {name}'
+      empty: 'Ollama 서비스에 모델을 준비한 뒤 목록을 새로고침하세요'
     },
     address: {
       label: '서비스 주소',
@@ -425,9 +413,9 @@ export default {
       displayNameLabel: '표시 이름 (선택)',
       displayNamePlaceholder: '예: 고객지원 QA 모델',
       displayNameDesc: 'UI 표시용으로만 사용되며 실제 호출은 위의 모델 이름을 사용합니다.',
-      baseUrlPlaceholder: '예: https://api.openai.com/v1',
+      baseUrlPlaceholder: '예: http://models.internal:8000/v1',
       baseUrlPlaceholderVllm: '예: http://localhost:11434/v1',
-      baseUrlPlaceholderAsr: '예: https://api.openai.com/v1',
+      baseUrlPlaceholderAsr: '예: http://models.internal:8000/v1',
       apiKey: 'API 키',
       apiKeyOptional: 'API 키 (선택)',
       apiKeyPlaceholder: 'API 키 입력',
@@ -438,7 +426,6 @@ export default {
       customHeadersValuePlaceholder: '헤더 값',
       testing: '테스트 중...',
       testConnection: '연결 테스트',
-      downloadLabel: '다운로드: {keyword}',
       refreshList: '목록 새로고침',
       dimensionLabel: '벡터 차원',
       dimensionPlaceholder: '예: 1536',
@@ -473,10 +460,6 @@ export default {
       connectionSuccess: '연결 성공',
       connectionFailed: '연결 실패',
       connectionConfigError: '연결 실패, 설정을 확인해주세요',
-      downloadStarted: '{name} 다운로드 시작',
-      downloadCompleted: '{name} 다운로드 완료',
-      downloadFailed: '{name} 다운로드 실패',
-      downloadStartFailed: '다운로드 시작 실패',
       ollamaUnavailable: 'Ollama 서비스를 사용할 수 없어 로컬 모델을 선택할 수 없습니다',
       ollamaNotSupportRerank: 'Ollama는 ReRank 모델을 지원하지 않습니다. 원격 인터페이스를 사용하여 설정해주세요',
       goToOllamaSettings: '설정 보기',

@@ -112,6 +112,9 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 		"ENABLE_GRAPH_RAG=false",
 		"DISABLE_REGISTRATION=false",
 		"SSRF_WHITELIST=127.0.0.1,localhost",
+		"SSRF_WHITELIST_EXTRA=",
+		"SSRF_DNS_WHITELIST_ONLY=true",
+		"DOCREADER_ADDR=https://weknora.weixin.qq.com/api/v1/doc/reader",
 		"CONCURRENCY_POOL_SIZE=2",
 	)
 	require.NoError(t, srvCmd.Start())
@@ -235,6 +238,54 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	doJSON(t, client, http.MethodGet, baseURL+"/api/v1/system/info", token, nil, http.StatusOK, &sysInfo)
 	require.Equal(t, "lite", sysInfo.Data.Edition)
 
+	t.Run("retired model and parser services", func(t *testing.T) {
+		for _, route := range []struct{ method, path string }{
+			{http.MethodPost, "/weknoracloud/credentials"},
+			{http.MethodGet, "/models/weknoracloud/status"},
+			{http.MethodPost, "/initialization/ollama/models/download"},
+		} {
+			doJSON(t, client, route.method, baseURL+"/api/v1"+route.path, token, nil, http.StatusNotFound, nil)
+		}
+		var providers struct {
+			Data []struct{ Value string }
+		}
+		doJSON(t, client, http.MethodGet, baseURL+"/api/v1/models/providers", token, nil, http.StatusOK, &providers)
+		require.NotEmpty(t, providers.Data)
+		for _, provider := range providers.Data {
+			require.NotEqual(t, "weknoracloud", provider.Value)
+		}
+
+		var parsers struct {
+			DocReaderAddr string `json:"docreader_addr"`
+			Data          []struct{ Name string }
+		}
+		doJSON(t, client, http.MethodGet, baseURL+"/api/v1/system/parser-engines", token, nil, http.StatusOK, &parsers)
+		require.Empty(t, parsers.DocReaderAddr)
+		require.NotEmpty(t, parsers.Data)
+		for _, parser := range parsers.Data {
+			require.NotEqual(t, "weknoracloud", parser.Name)
+		}
+
+		checkURL := baseURL + "/api/v1/initialization/remote/check"
+		doJSON(t, client, http.MethodPost, checkURL, token, map[string]any{
+			"provider": "openai", "modelName": "smoke-chat-v1",
+		}, http.StatusBadRequest, nil)
+		var check struct {
+			Data struct {
+				Available bool
+				Message   string
+			}
+		}
+		doJSON(t, client, http.MethodPost, checkURL, token, map[string]any{
+			"provider":  "openai",
+			"modelName": "smoke-chat-v1",
+			"baseUrl":   fmt.Sprintf("http://127.0.0.1:%d/v1", allocateFreePort(t)),
+			"apiKey":    "sk-smoke-local",
+		}, http.StatusOK, &check)
+		require.False(t, check.Data.Available)
+		require.Contains(t, strings.ToLower(check.Data.Message), "connect")
+	})
+
 	// 2. Register loopback OpenAI-compatible Embedding and KnowledgeQA models.
 	embedModelID := createModel(t, client, baseURL, token, map[string]any{
 		"name":         "smoke-embed-v1",
@@ -330,7 +381,7 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	sessionID := sessResp.Data.ID
 	require.NotEmpty(t, sessionID)
 
-	answer := streamKnowledgeQA(t, client, baseURL, token, sessionID, map[string]any{
+	answer := streamChat(t, client, baseURL+"/api/v1/knowledge-chat/"+sessionID, token, map[string]any{
 		"query":              "What codename configures the Lite retrieval engine?",
 		"knowledge_base_ids": []string{kbID},
 		"summary_model_id":   chatModelID,
@@ -338,6 +389,40 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 		"web_search_enabled": true,
 	})
 	require.Contains(t, answer, "Helios-7492")
+
+	t.Run("interactive agent uses the configured model", func(t *testing.T) {
+		var agentResponse struct {
+			Data struct{ ID string }
+		}
+		doJSON(t, client, http.MethodPost, baseURL+"/api/v1/agents", token, map[string]any{
+			"name": "Office notes",
+			"config": map[string]any{
+				"agent_mode":            "smart-reasoning",
+				"agent_type":            "custom",
+				"model_id":              chatModelID,
+				"system_prompt":         "Summarize the user's office note in one sentence.",
+				"kb_selection_mode":     "none",
+				"mcp_selection_mode":    "none",
+				"skills_selection_mode": "none",
+			},
+		}, http.StatusCreated, &agentResponse)
+		require.NotEmpty(t, agentResponse.Data.ID)
+
+		var agentSession struct {
+			Data struct{ ID string }
+		}
+		doJSON(t, client, http.MethodPost, baseURL+"/api/v1/sessions", token, map[string]any{
+			"title": "Office notes",
+		}, http.StatusCreated, &agentSession)
+		require.NotEmpty(t, agentSession.Data.ID)
+		answer := streamChat(t, client, baseURL+"/api/v1/agent-chat/"+agentSession.Data.ID, token, map[string]any{
+			"agent_id":      agentResponse.Data.ID,
+			"agent_enabled": true,
+			"disable_title": true,
+			"query":         "Summarize this office note: the equipment inspection moved to Monday at 09:30.",
+		})
+		require.Contains(t, answer, "Inspection: Monday at 09:30.")
+	})
 
 	// 7. Verify assistant reply was persisted to SQLite message history.
 	var msgResp struct {
@@ -451,6 +536,10 @@ func startLoopbackOpenAIServer(t *testing.T) *httptest.Server {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/v1/embeddings", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer sk-smoke-local" {
+			http.Error(w, "missing model credentials", http.StatusUnauthorized)
+			return
+		}
 		var req struct {
 			Model string `json:"model"`
 			Input any    `json:"input"`
@@ -494,6 +583,10 @@ func startLoopbackOpenAIServer(t *testing.T) *httptest.Server {
 	})
 
 	mux.HandleFunc("/v1/chat/completions", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer sk-smoke-local" {
+			http.Error(w, "missing model credentials", http.StatusUnauthorized)
+			return
+		}
 		var req struct {
 			Model    string `json:"model"`
 			Stream   bool   `json:"stream"`
@@ -508,8 +601,14 @@ func startLoopbackOpenAIServer(t *testing.T) *httptest.Server {
 		}
 
 		reply := "Helios-7492 configures the zero-dependency WeKnora Lite retrieval engine."
+		parts := []string{"Helios-7492 ", "configures WeKnora Lite."}
 		for _, m := range req.Messages {
 			text := fmt.Sprint(m.Content)
+			if m.Role == "user" && strings.Contains(text, "equipment inspection moved to Monday") {
+				reply = "Inspection: Monday at 09:30."
+				parts = []string{reply}
+				break
+			}
 			if strings.Contains(text, "rewrite") || strings.Contains(text, "改写") {
 				reply = "What codename configures Helios-7492?"
 			}
@@ -534,7 +633,7 @@ func startLoopbackOpenAIServer(t *testing.T) *httptest.Server {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-cache")
 		flusher, _ := w.(http.Flusher)
-		for _, part := range []string{"Helios-7492 ", "configures WeKnora Lite."} {
+		for _, part := range parts {
 			chunk, _ := json.Marshal(map[string]any{
 				"id":      "chatcmpl-smoke",
 				"object":  "chat.completion.chunk",
@@ -738,8 +837,8 @@ func waitTaskProgressCompleted(
 	t.Fatalf("timed out waiting for task %s to complete", progressURL)
 }
 
-func streamKnowledgeQA(
-	t *testing.T, client *http.Client, baseURL, token, sessionID string, payload map[string]any,
+func streamChat(
+	t *testing.T, client *http.Client, url, token string, payload map[string]any,
 ) string {
 	t.Helper()
 	rawBody, err := json.Marshal(payload)
@@ -748,7 +847,7 @@ func streamKnowledgeQA(
 	req, err := http.NewRequestWithContext(
 		context.Background(),
 		http.MethodPost,
-		fmt.Sprintf("%s/api/v1/knowledge-chat/%s", baseURL, sessionID),
+		url,
 		bytes.NewReader(rawBody),
 	)
 	require.NoError(t, err)
@@ -761,7 +860,7 @@ func streamKnowledgeQA(
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		t.Fatalf("knowledge-chat status=%d body=%s", resp.StatusCode, string(body))
+		t.Fatalf("chat status=%d body=%s", resp.StatusCode, string(body))
 	}
 
 	var answer strings.Builder

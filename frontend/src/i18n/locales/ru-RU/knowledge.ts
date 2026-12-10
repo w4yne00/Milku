@@ -106,10 +106,6 @@ export default {
           name: 'MarkItDown',
           desc: 'Конвертер Microsoft MarkItDown (PDF/Office/HTML и др.)'
         },
-        weknoracloud: {
-          name: 'WeKnora Cloud',
-          desc: 'Парсинг документов через WeKnora Cloud'
-        },
         paddleocr_vl_cloud: {
           name: 'PaddleOCR-VL Cloud',
           desc: 'PaddleOCR-VL Cloud API'

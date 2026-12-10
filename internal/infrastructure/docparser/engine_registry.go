@@ -3,6 +3,7 @@ package docparser
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
@@ -26,7 +27,7 @@ type EngineRegistration interface {
 }
 
 // ReaderDeps carries everything an engine may need to build its reader but
-// cannot construct itself: tenant configuration, tenant credentials, and the
+// cannot construct itself: tenant configuration and the
 // shared docreader connection.
 type ReaderDeps struct {
 	// Overrides holds tenant-level engine configuration (service endpoints,
@@ -34,11 +35,6 @@ type ReaderDeps struct {
 	Overrides map[string]string
 	// Remote is the docreader client. Nil when the service is not connected.
 	Remote interfaces.DocReader
-	// WeKnoraCloudCredentials resolves the tenant's WeKnora Cloud
-	// credentials. It is a function rather than a value because resolving
-	// them can hit the database, which most engines never need. Nil, or a
-	// nil return, means the tenant has not configured them.
-	WeKnoraCloudCredentials func(ctx context.Context) *types.WeKnoraCloudCredentials
 }
 
 // localEngines holds all locally registered parser engines, in registration
@@ -69,6 +65,9 @@ func lookupEngine(name string) (EngineRegistration, bool) {
 func NewReader(
 	ctx context.Context, engine, fileType string, isURL bool, deps ReaderDeps,
 ) (interfaces.DocReader, error) {
+	if strings.EqualFold(strings.TrimSpace(engine), WeKnoraCloudEngineName) {
+		return nil, errEngineUnavailable(engine, "Select a configured parser engine in the knowledge base settings")
+	}
 	if registration, ok := lookupEngine(engine); ok {
 		return registration.NewReader(ctx, deps)
 	}
@@ -135,7 +134,7 @@ func ListAllEngines(
 	}
 
 	for _, re := range remoteEngines {
-		if seen[re.Name] {
+		if seen[re.Name] || strings.EqualFold(strings.TrimSpace(re.Name), WeKnoraCloudEngineName) {
 			continue
 		}
 		result = append(result, re)

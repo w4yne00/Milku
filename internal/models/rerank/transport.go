@@ -42,5 +42,6 @@ func newRerankHTTPClient(timeout time.Duration) *http.Client {
 	}
 	cfg := secutils.DefaultSSRFSafeHTTPClientConfig()
 	cfg.Timeout = timeout
+	cfg.SameOriginRedirectsOnly = true
 	return secutils.NewSSRFSafeHTTPClientWithTransport(cfg, sharedRerankHTTPTransport)
 }

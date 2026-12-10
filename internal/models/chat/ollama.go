@@ -158,11 +158,6 @@ func (c *OllamaChat) buildChatRequest(messages []Message, opts *ChatOptions, isS
 
 // Chat 进行非流式聊天
 func (c *OllamaChat) Chat(ctx context.Context, messages []Message, opts *ChatOptions) (*types.ChatResponse, error) {
-	// 确保模型可用
-	if err := c.ensureModelAvailable(ctx); err != nil {
-		return nil, err
-	}
-
 	// 构建请求参数
 	chatReq := c.buildChatRequest(messages, opts, false)
 
@@ -224,11 +219,6 @@ func (c *OllamaChat) ChatStream(
 	messages []Message,
 	opts *ChatOptions,
 ) (<-chan types.StreamResponse, error) {
-	// 确保模型可用
-	if err := c.ensureModelAvailable(ctx); err != nil {
-		return nil, err
-	}
-
 	// 构建请求参数
 	chatReq := c.buildChatRequest(messages, opts, true)
 
@@ -336,12 +326,6 @@ func (c *OllamaChat) ChatStream(
 	}()
 
 	return streamChan, nil
-}
-
-// 确保模型可用
-func (c *OllamaChat) ensureModelAvailable(ctx context.Context) error {
-	logger.GetLogger(ctx).Infof("确保模型 %s 可用", c.modelName)
-	return c.ollamaService.EnsureModelAvailable(ctx, c.modelName)
 }
 
 // GetModelName 获取模型名称

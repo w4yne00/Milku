@@ -201,7 +201,6 @@ func TestEmbeddingWireFormatPerVendor(t *testing.T) {
 		truncate int  // embedding_parameters.truncate_prompt_tokens
 		query    bool
 		texts    []string
-		appID    string
 
 		wantPath     string
 		wantQuery    string
@@ -450,12 +449,6 @@ func TestEmbeddingWireFormatPerVendor(t *testing.T) {
 			wantAuth: [2]string{"Api-Key", "k"},
 			wantBody: openAIBody("my-deployment", three, map[string]any{"encoding_format": "float"}),
 		},
-		{
-			name: "weknoracloud signs its own path", provider: "weknoracloud",
-			model: "cloud-embedding", appID: "app",
-			wantPath: "/api/v1/embeddings", wantAuth: [2]string{"X-Appid", "app"},
-			wantBody: openAIBody("cloud-embedding", three, nil),
-		},
 	}
 
 	for _, tc := range cases {
@@ -475,8 +468,6 @@ func TestEmbeddingWireFormatPerVendor(t *testing.T) {
 				SupportsDimensionOverride: tc.override,
 				TruncatePromptTokens:      tc.truncate,
 				ExtraConfig:               tc.extra,
-				AppID:                     tc.appID,
-				AppSecret:                 "secret",
 			}
 			embedder, err := newEmbedder(config, nil, nil)
 			require.NoError(t, err)

@@ -1,28 +1,16 @@
 export default {
   ollamaSettings: {
     title: 'Настройки Ollama',
-    description: 'Управление локальным сервисом Ollama и моделями',
+    description: 'Просмотр разрешённого сервиса Ollama и установленных моделей',
     toasts: {
       connected: 'Соединение установлено',
       connectFailed: 'Не удалось подключиться. Проверьте, запущен ли Ollama',
       listFailed: 'Не удалось получить список моделей',
-      downloadFailed: 'Не удалось загрузить. Попробуйте позже',
-      downloadStarted: 'Начата загрузка модели {name}',
-      downloadCompleted: 'Модель {name} загружена',
-      progressFailed: 'Не удалось получить прогресс загрузки'
     },
     installed: {
       title: 'Установленные модели',
       desc: 'Список моделей, установленных в Ollama',
-      empty: 'Установленные модели отсутствуют'
-    },
-    download: {
-      title: 'Загрузка моделей',
-      descPrefix: 'Введите имя модели для загрузки,',
-      browse: 'Открыть каталог моделей Ollama',
-      placeholder: 'например: qwen2.5:0.5b',
-      download: 'Скачать',
-      downloading: 'Загрузка: {name}'
+      empty: 'Подготовьте модель на сервере Ollama и обновите список'
     },
     address: {
       label: 'Адрес сервиса',
@@ -425,9 +413,9 @@ export default {
       displayNameLabel: 'Отображаемое имя (опционально)',
       displayNamePlaceholder: 'например: модель поддержки',
       displayNameDesc: 'Используется только в интерфейсе. Для вызовов по-прежнему используется имя модели выше.',
-      baseUrlPlaceholder: 'например: https://api.openai.com/v1',
+      baseUrlPlaceholder: 'Например, http://models.internal:8000/v1',
       baseUrlPlaceholderVllm: 'например: http://localhost:11434/v1',
-      baseUrlPlaceholderAsr: 'например: https://api.openai.com/v1',
+      baseUrlPlaceholderAsr: 'Например, http://models.internal:8000/v1',
       apiKey: 'API Key',
       apiKeyOptional: 'API Key (опционально)',
       apiKeyPlaceholder: 'Введите API Key',
@@ -438,7 +426,6 @@ export default {
       customHeadersValuePlaceholder: 'Значение заголовка',
       testing: 'Проверка...',
       testConnection: 'Проверить соединение',
-      downloadLabel: 'Скачать: {keyword}',
       refreshList: 'Обновить список',
       dimensionLabel: 'Размерность вектора',
       dimensionPlaceholder: 'например: 1536',
@@ -473,10 +460,6 @@ export default {
       connectionSuccess: 'Соединение установлено',
       connectionFailed: 'Соединение не установлено',
       connectionConfigError: 'Соединение не установлено, проверьте конфигурацию',
-      downloadStarted: 'Начата загрузка {name}',
-      downloadCompleted: '{name} успешно загружена',
-      downloadFailed: 'Не удалось загрузить {name}',
-      downloadStartFailed: 'Не удалось запустить загрузку',
       ollamaUnavailable: 'Сервис Ollama недоступен, локальные модели недоступны для выбора',
       ollamaNotSupportRerank: 'Ollama не поддерживает модели ReRank, используйте удалённый API',
       goToOllamaSettings: 'Открыть настройки',

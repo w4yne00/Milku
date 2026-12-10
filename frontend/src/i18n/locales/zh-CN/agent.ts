@@ -106,12 +106,6 @@ export default {
         q2: '连上之后要怎样把模型加到空间里？',
         q3: 'Ollama 连不上时通常要检查什么？'
       },
-      weknoracloud: {
-        description: '我可以说明 WeKnora Cloud 能提供哪些模型，以及怎样开通和选用。',
-        q1: 'WeKnora Cloud 能提供哪些模型？',
-        q2: '怎样开通或绑定 Cloud 账号？',
-        q3: 'Cloud 模型和我自己接入的模型怎么选？'
-      },
       vectorstore: {
         description: '我可以说明当前向量检索引擎、换引擎的影响，以及怎样检查是否正常。',
         q1: '当前用的是哪套向量检索引擎？',

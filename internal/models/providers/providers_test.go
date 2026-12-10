@@ -17,7 +17,7 @@ import (
 
 // expectedIDs is every built-in vendor this package links.
 var expectedIDs = []string{
-	"generic", "weknoracloud", "huggingface_tei",
+	"generic", "huggingface_tei",
 	"aliyun", "zhipu", "volcengine", "hunyuan", "siliconflow", "deepseek",
 	"minimax", "moonshot", "mimo", "modelscope", "qianfan", "qiniu", "longcat", "lkeap",
 	"openai", "azure_openai", "anthropic", "gemini",
@@ -31,8 +31,8 @@ func TestMinimaxOfficialDefaultURLs(t *testing.T) {
 		t.Fatal("MiniMax provider missing")
 	}
 	for _, kind := range []types.ModelType{types.ModelTypeKnowledgeQA, types.ModelTypeASR} {
-		if got := v.GetDefaultURL(kind); got != "https://api.minimax.cn/v1" {
-			t.Errorf("%s default = %q, want current mainland endpoint", kind, got)
+		if got := v.GetDefaultURL(kind); got != "" {
+			t.Errorf("%s default = %q, want an explicitly configured address", kind, got)
 		}
 	}
 	if providers.MinimaxAnthropicBaseURL != "https://api.minimax.cn/anthropic" {
@@ -66,27 +66,19 @@ func TestMinimaxOfficialDefaultURLs(t *testing.T) {
 	}
 }
 
-func TestBuiltinDefaultURLsAcrossModelTypes(t *testing.T) {
+func TestBuiltinProvidersDoNotSupplyServiceAddresses(t *testing.T) {
 	for _, vendor := range modelruntime.List() {
 		for _, kind := range vendor.ModelTypes {
-			base := vendor.GetDefaultURL(kind)
-			// These connections have no hosted service to prefill.
-			if vendor.ID == "generic" || vendor.ID == "huggingface_tei" {
-				if base != "" {
-					t.Errorf("%s/%s should require an operator URL", vendor.ID, kind)
-				}
-				continue
-			}
-			if !strings.HasPrefix(base, "https://") && !strings.HasPrefix(base, "http://") {
-				t.Errorf("%s/%s has no absolute default URL: %q", vendor.ID, kind, base)
+			if base := vendor.GetDefaultURL(kind); base != "" {
+				t.Errorf("%s/%s supplies an unconfigured address: %q", vendor.ID, kind, base)
 			}
 		}
 	}
 }
 
 func TestAllVendorsRegistered(t *testing.T) {
-	if len(expectedIDs) != 31 {
-		t.Fatalf("expected 31 vendor ids in the spec, got %d", len(expectedIDs))
+	if len(expectedIDs) != 30 {
+		t.Fatalf("expected 30 vendor ids in the spec, got %d", len(expectedIDs))
 	}
 	for _, id := range expectedIDs {
 		v, ok := modelruntime.Get(id)
@@ -266,7 +258,7 @@ func TestOpenAIProtocolSelection(t *testing.T) {
 		extra   map[string]string
 		want    api.API
 	}{
-		{"", nil, api.APIOpenAIResponses},
+		{"", nil, api.APIOpenAICompletions},
 		{"https://api.openai.com/v1", nil, api.APIOpenAIResponses},
 		{"https://API.openai.com/v1/", nil, api.APIOpenAIResponses},
 		{"https://my-relay.example.com/v1", nil, api.APIOpenAICompletions},
@@ -498,20 +490,6 @@ func TestHooks(t *testing.T) {
 	}
 	if q["api-version"] != "2024-10-21" {
 		t.Errorf("azure legacy embedding api-version = %q", q["api-version"])
-	}
-
-	wk, _ := modelruntime.Get("weknoracloud")
-	u, _ = wk.Endpoint(providers.EndpointRequest{
-		BaseURL: "https://weknora.weixin.qq.com/", ModelType: types.ModelTypeKnowledgeQA,
-	})
-	if u != "https://weknora.weixin.qq.com/api/v1/chat/completions" {
-		t.Errorf("weknoracloud endpoint = %q", u)
-	}
-	if wk.Auth != providers.AuthSigned || wk.Signer == nil {
-		t.Error("weknoracloud should use a signer")
-	}
-	if err := wk.ValidateConfig(&providers.Config{}); err != nil {
-		t.Errorf("weknoracloud validate should pass without key: %v", err)
 	}
 
 	generic, _ := modelruntime.Get("generic")

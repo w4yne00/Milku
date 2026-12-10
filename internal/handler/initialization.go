@@ -11,7 +11,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/Tencent/WeKnora/internal/application/repository"
@@ -26,32 +25,12 @@ import (
 	"github.com/Tencent/WeKnora/internal/models/asr"
 	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/models/embedding"
-	"github.com/Tencent/WeKnora/internal/models/providers"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
 	"github.com/Tencent/WeKnora/internal/models/utils/ollama"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"github.com/Tencent/WeKnora/internal/utils"
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
-	"github.com/ollama/ollama/api"
-)
-
-// DownloadTask 下载任务信息
-type DownloadTask struct {
-	ID        string     `json:"id"`
-	ModelName string     `json:"modelName"`
-	Status    string     `json:"status"` // pending, downloading, completed, failed
-	Progress  float64    `json:"progress"`
-	Message   string     `json:"message"`
-	StartTime time.Time  `json:"startTime"`
-	EndTime   *time.Time `json:"endTime,omitempty"`
-}
-
-// 全局下载任务管理器
-var (
-	downloadTasks = make(map[string]*DownloadTask)
-	tasksMutex    sync.RWMutex
 )
 
 // InitializationHandler 初始化处理器
@@ -1135,11 +1114,7 @@ func (h *InitializationHandler) CheckOllamaStatus(c *gin.Context) {
 
 	logger.Info(ctx, "Checking Ollama service status")
 
-	// Determine Ollama base URL for display
-	baseURL := os.Getenv("OLLAMA_BASE_URL")
-	if baseURL == "" {
-		baseURL = "http://host.docker.internal:11434"
-	}
+	baseURL := h.ollamaService.BaseURL()
 
 	// 检查Ollama服务是否可用
 	err := h.ollamaService.StartService(ctx)
@@ -1166,7 +1141,7 @@ func (h *InitializationHandler) CheckOllamaStatus(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"data": gin.H{
-			"available": h.ollamaService.IsAvailable(),
+			"available": true,
 			"version":   version,
 			"baseUrl":   baseURL,
 		},
@@ -1200,16 +1175,6 @@ func (h *InitializationHandler) CheckOllamaModels(c *gin.Context) {
 		return
 	}
 
-	// 检查Ollama服务是否可用
-	if !h.ollamaService.IsAvailable() {
-		err := h.ollamaService.StartService(ctx)
-		if err != nil {
-			logger.ErrorWithFields(ctx, err, nil)
-			c.Error(errors.NewInternalServerError("Ollama服务不可用: " + err.Error()))
-			return
-		}
-	}
-
 	modelStatus := make(map[string]bool)
 
 	// 检查每个模型是否存在
@@ -1219,10 +1184,10 @@ func (h *InitializationHandler) CheckOllamaModels(c *gin.Context) {
 			logger.ErrorWithFields(ctx, err, map[string]interface{}{
 				"model_name": modelName,
 			})
-			modelStatus[modelName] = false
-		} else {
-			modelStatus[modelName] = available
+			_ = c.Error(errors.NewBadRequestError(err.Error()))
+			return
 		}
+		modelStatus[modelName] = available
 
 		logger.Infof(ctx, "Model %s availability: %v", utils.SanitizeForLog(modelName), modelStatus[modelName])
 	}
@@ -1232,177 +1197,6 @@ func (h *InitializationHandler) CheckOllamaModels(c *gin.Context) {
 		"data": gin.H{
 			"models": modelStatus,
 		},
-	})
-}
-
-// DownloadOllamaModel godoc
-// @Summary      下载Ollama模型
-// @Description  异步下载指定的Ollama模型
-// @Tags         初始化
-// @Accept       json
-// @Produce      json
-// @Param        request  body      object{modelName=string}  true  "模型名称"
-// @Success      200      {object}  map[string]interface{}    "下载任务信息"
-// @Failure      400      {object}  errors.AppError           "请求参数错误"
-// @Security     Bearer
-// @Security     ApiKeyAuth
-// @Router       /initialization/ollama/models/download [post]
-func (h *InitializationHandler) DownloadOllamaModel(c *gin.Context) {
-	ctx := c.Request.Context()
-
-	logger.Info(ctx, "Starting async Ollama model download")
-
-	var req struct {
-		ModelName string `json:"modelName" binding:"required"`
-	}
-
-	if err := c.ShouldBindJSON(&req); err != nil {
-		logger.Error(ctx, "Failed to parse model download request", err)
-		c.Error(errors.NewBadRequestError(err.Error()))
-		return
-	}
-
-	// 检查Ollama服务是否可用
-	if !h.ollamaService.IsAvailable() {
-		err := h.ollamaService.StartService(ctx)
-		if err != nil {
-			logger.ErrorWithFields(ctx, err, nil)
-			c.Error(errors.NewInternalServerError("Ollama服务不可用: " + err.Error()))
-			return
-		}
-	}
-
-	// 检查模型是否已存在
-	available, err := h.ollamaService.IsModelAvailable(ctx, req.ModelName)
-	if err != nil {
-		c.Error(errors.NewInternalServerError("检查模型状态失败: " + err.Error()))
-		return
-	}
-
-	if available {
-		c.JSON(http.StatusOK, gin.H{
-			"success": true,
-			"message": "模型已存在",
-			"data": gin.H{
-				"modelName": req.ModelName,
-				"status":    "completed",
-				"progress":  100.0,
-			},
-		})
-		return
-	}
-
-	// 检查是否已有相同模型的下载任务
-	tasksMutex.RLock()
-	for _, task := range downloadTasks {
-		if task.ModelName == req.ModelName && (task.Status == "pending" || task.Status == "downloading") {
-			tasksMutex.RUnlock()
-			c.JSON(http.StatusOK, gin.H{
-				"success": true,
-				"message": "模型下载任务已存在",
-				"data": gin.H{
-					"taskId":    task.ID,
-					"modelName": task.ModelName,
-					"status":    task.Status,
-					"progress":  task.Progress,
-				},
-			})
-			return
-		}
-	}
-	tasksMutex.RUnlock()
-
-	// 创建下载任务
-	taskID := uuid.New().String()
-	task := &DownloadTask{
-		ID:        taskID,
-		ModelName: req.ModelName,
-		Status:    "pending",
-		Progress:  0.0,
-		Message:   "准备下载",
-		StartTime: time.Now(),
-	}
-
-	tasksMutex.Lock()
-	downloadTasks[taskID] = task
-	tasksMutex.Unlock()
-
-	// 启动异步下载
-	newCtx, cancel := context.WithTimeout(context.Background(), 12*time.Hour)
-	go func() {
-		defer cancel()
-		h.downloadModelAsync(newCtx, taskID, req.ModelName)
-	}()
-
-	logger.Infof(ctx, "Created download task for model, task ID: %s", taskID)
-	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"message": "模型下载任务已创建",
-		"data": gin.H{
-			"taskId":    taskID,
-			"modelName": req.ModelName,
-			"status":    "pending",
-			"progress":  0.0,
-		},
-	})
-}
-
-// GetDownloadProgress godoc
-// @Summary      获取下载进度
-// @Description  获取Ollama模型下载任务的进度
-// @Tags         初始化
-// @Accept       json
-// @Produce      json
-// @Param        taskId  path      string  true  "任务ID"
-// @Success      200     {object}  handler.DataResponse{data=handler.DownloadTask}  "下载进度"
-// @Failure      404     {object}  errors.AppError         "任务不存在"
-// @Security     Bearer
-// @Security     ApiKeyAuth
-// @Router       /initialization/ollama/download/progress/{taskId} [get]
-func (h *InitializationHandler) GetDownloadProgress(c *gin.Context) {
-	taskID := c.Param("taskId")
-
-	if taskID == "" {
-		c.Error(errors.NewBadRequestError("任务ID不能为空"))
-		return
-	}
-
-	tasksMutex.RLock()
-	task, exists := downloadTasks[taskID]
-	tasksMutex.RUnlock()
-
-	if !exists {
-		c.Error(errors.NewNotFoundError("下载任务不存在"))
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"data":    task,
-	})
-}
-
-// ListDownloadTasks godoc
-// @Summary      列出下载任务
-// @Description  列出所有Ollama模型下载任务
-// @Tags         初始化
-// @Accept       json
-// @Produce      json
-// @Success      200  {object}  handler.DataResponse{data=[]handler.DownloadTask}  "任务列表"
-// @Security     Bearer
-// @Security     ApiKeyAuth
-// @Router       /initialization/ollama/download/tasks [get]
-func (h *InitializationHandler) ListDownloadTasks(c *gin.Context) {
-	tasksMutex.RLock()
-	tasks := make([]*DownloadTask, 0, len(downloadTasks))
-	for _, task := range downloadTasks {
-		tasks = append(tasks, task)
-	}
-	tasksMutex.RUnlock()
-
-	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"data":    tasks,
 	})
 }
 
@@ -1422,16 +1216,6 @@ func (h *InitializationHandler) ListOllamaModels(c *gin.Context) {
 
 	logger.Info(ctx, "Listing installed Ollama models")
 
-	// 确保服务可用
-	if !h.ollamaService.IsAvailable() {
-		if err := h.ollamaService.StartService(ctx); err != nil {
-			logger.ErrorWithFields(ctx, err, nil)
-			c.Error(errors.NewInternalServerError("Ollama服务不可用: " + err.Error()))
-			return
-		}
-	}
-
-	// 使用 ListModelsDetailed 获取包含大小等详细信息的模型列表
 	models, err := h.ollamaService.ListModelsDetailed(ctx)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, nil)
@@ -1445,103 +1229,6 @@ func (h *InitializationHandler) ListOllamaModels(c *gin.Context) {
 			"models": models,
 		},
 	})
-}
-
-// downloadModelAsync 异步下载模型
-func (h *InitializationHandler) downloadModelAsync(ctx context.Context,
-	taskID, modelName string,
-) {
-	logger.Infof(ctx, "Starting async download for model, task: %s", taskID)
-
-	// 更新任务状态为下载中
-	h.updateTaskStatus(taskID, "downloading", 0.0, "开始下载模型")
-
-	// 执行下载，带进度回调
-	err := h.pullModelWithProgress(ctx, modelName, func(progress float64, message string) {
-		h.updateTaskStatus(taskID, "downloading", progress, message)
-	})
-	if err != nil {
-		logger.Error(ctx, "Failed to download model", err)
-		h.updateTaskStatus(taskID, "failed", 0.0, fmt.Sprintf("下载失败: %v", err))
-		return
-	}
-
-	// 下载成功
-	logger.Infof(ctx, "Model downloaded successfully, task: %s", taskID)
-	h.updateTaskStatus(taskID, "completed", 100.0, "下载完成")
-}
-
-// pullModelWithProgress 下载模型并提供进度回调
-func (h *InitializationHandler) pullModelWithProgress(ctx context.Context,
-	modelName string,
-	progressCallback func(float64, string),
-) error {
-	// 检查服务是否可用
-	if err := h.ollamaService.StartService(ctx); err != nil {
-		logger.ErrorWithFields(ctx, err, nil)
-		return err
-	}
-
-	// 检查模型是否已存在
-	available, err := h.ollamaService.IsModelAvailable(ctx, modelName)
-	if err != nil {
-		logger.Error(ctx, "Failed to check model availability", err)
-		return err
-	}
-	if available {
-		progressCallback(100.0, "模型已存在")
-		return nil
-	}
-
-	// 创建下载请求
-	pullReq := &api.PullRequest{
-		Name: modelName,
-	}
-
-	// 使用Ollama客户端的Pull方法，带进度回调
-	err = h.ollamaService.GetClient().Pull(ctx, pullReq, func(progress api.ProgressResponse) error {
-		progressPercent := 0.0
-		message := "下载中"
-
-		if progress.Total > 0 && progress.Completed > 0 {
-			progressPercent = float64(progress.Completed) / float64(progress.Total) * 100
-			message = fmt.Sprintf("下载中: %.1f%% (%s)", progressPercent, progress.Status)
-		} else if progress.Status != "" {
-			message = progress.Status
-		}
-
-		// 调用进度回调
-		progressCallback(progressPercent, message)
-
-		logger.Infof(ctx,
-			"Download progress: %.2f%% - %s", progressPercent, message,
-		)
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("failed to pull model: %w", err)
-	}
-
-	return nil
-}
-
-// updateTaskStatus 更新任务状态
-func (h *InitializationHandler) updateTaskStatus(
-	taskID, status string, progress float64, message string,
-) {
-	tasksMutex.Lock()
-	defer tasksMutex.Unlock()
-
-	if task, exists := downloadTasks[taskID]; exists {
-		task.Status = status
-		task.Progress = progress
-		task.Message = message
-
-		if status == "completed" || status == "failed" {
-			now := time.Now()
-			task.EndTime = &now
-		}
-	}
 }
 
 // GetCurrentConfigByKB godoc
@@ -1963,22 +1650,6 @@ func (h *InitializationHandler) buildTestModel(
 	}
 }
 
-// resolveTenantWeKnoraCloudCreds 从当前空间上下文里取出 WeKnoraCloud 凭证，
-// 供测试连接端点补齐 appID/appSecret。与 service.resolveWeKnoraCloudCredentials
-// 对应，但因为 handler 还没有被注入 tenantService（历史原因），暂时从
-// TenantInfoFromContext 读取，等效果相同。
-func (h *InitializationHandler) resolveTenantWeKnoraCloudCreds(ctx context.Context) (string, string, bool) {
-	tenantInfo, ok := types.TenantInfoFromContext(ctx)
-	if !ok {
-		return "", "", false
-	}
-	creds := tenantInfo.Credentials.GetWeKnoraCloud()
-	if creds == nil {
-		return "", "", true
-	}
-	return creds.AppID, creds.AppSecret, true
-}
-
 // CheckRemoteModel godoc
 // @Summary      检查远程模型
 // @Description  检查远程API模型连接是否正常
@@ -2015,15 +1686,9 @@ func (h *InitializationHandler) CheckRemoteModel(c *gin.Context) {
 		c.Error(errors.NewBadRequestError(utils.FormatSSRFError("Base URL", req.BaseURL, err)))
 		return
 	}
-	appID, appSecret, ok := h.resolveTenantWeKnoraCloudCreds(ctx)
-	if !ok {
-		logger.Error(ctx, "Tenant info not found")
-		c.Error(errors.NewBadRequestError("空间信息未找到"))
-		return
-	}
 
 	model := h.buildTestModel(&req, types.ModelTypeKnowledgeQA, types.ModelSourceRemote)
-	available, message := h.checkChatModelConnection(ctx, model, appID, appSecret)
+	available, message := h.checkChatModelConnection(ctx, model, model.Parameters.AppID, decryptModelAppSecret(model.Parameters.AppSecret))
 
 	logger.Infof(ctx, "Remote model check completed, available: %v, message: %s", available, message)
 
@@ -2089,15 +1754,8 @@ func (h *InitializationHandler) TestEmbeddingModel(c *gin.Context) {
 		}
 	}
 
-	appID, appSecret, ok := h.resolveTenantWeKnoraCloudCreds(ctx)
-	if !ok {
-		logger.Error(ctx, "Tenant info not found")
-		c.Error(errors.NewBadRequestError("空间信息未找到"))
-		return
-	}
-
 	model := h.buildTestModel(&req, types.ModelTypeEmbedding, types.ModelSourceRemote)
-	emb, err := embedding.NewEmbedder(embedding.ConfigFromModel(model, appID, appSecret), h.pooler, h.ollamaService)
+	emb, err := embedding.NewEmbedder(embedding.ConfigFromModel(model, model.Parameters.AppID, decryptModelAppSecret(model.Parameters.AppSecret)), h.pooler, h.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{"model": utils.SanitizeForLog(req.ModelName)})
 		c.JSON(http.StatusOK, gin.H{
@@ -2269,21 +1927,8 @@ func (h *InitializationHandler) CheckRerankModel(c *gin.Context) {
 		return
 	}
 
-	appID, appSecret, ok := h.resolveTenantWeKnoraCloudCreds(ctx)
-	if !ok {
-		logger.Error(ctx, "Tenant info not found")
-		c.Error(errors.NewBadRequestError("空间信息未找到"))
-		return
-	}
-
 	model := h.buildTestModel(&req, types.ModelTypeRerank, types.ModelSourceRemote)
-	// LKEAP and Volcengine rerank sign with a key pair stored on the row
-	// itself, not with the tenant's WeKnora Cloud credentials.
-	if p := model.Parameters.Provider; p == providers.LkeapID || p == providers.VolcengineID {
-		appID = ""
-		appSecret = decryptModelAppSecret(model.Parameters.AppSecret)
-	}
-	available, message := h.checkRerankModelConnection(ctx, model, appID, appSecret)
+	available, message := h.checkRerankModelConnection(ctx, model, model.Parameters.AppID, decryptModelAppSecret(model.Parameters.AppSecret))
 
 	logger.Infof(ctx, "Rerank model check completed, available: %v, message: %s", available, message)
 

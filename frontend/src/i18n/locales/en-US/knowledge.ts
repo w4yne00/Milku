@@ -1692,10 +1692,6 @@ export default {
           name: 'PaddleOCR-VL Cloud',
           desc: 'PaddleOCR-VL Cloud API'
         },
-        weknoracloud: {
-          name: 'WeKnora Cloud',
-          desc: 'Document parsing via WeKnora Cloud'
-        },
         markitdown: {
           name: 'MarkItDown',
           desc: 'Microsoft MarkItDown converter (PDF/Office/HTML and more)'

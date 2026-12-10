@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -29,6 +30,10 @@ func TestOllamaPredictThinkingRequest(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method == http.MethodHead {
 					w.WriteHeader(http.StatusOK)
+					return
+				}
+				if r.URL.Path == "/api/tags" {
+					_, _ = io.WriteString(w, `{"models":[{"name":"test:latest"}]}`)
 					return
 				}
 				var body map[string]any
@@ -82,6 +87,10 @@ func TestOllamaPredictRejectsTruncatedReply(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method == http.MethodHead {
 					w.WriteHeader(http.StatusOK)
+					return
+				}
+				if r.URL.Path == "/api/tags" {
+					_, _ = io.WriteString(w, `{"models":[{"name":"test:latest"}]}`)
 					return
 				}
 				w.Header().Set("Content-Type", "application/json")

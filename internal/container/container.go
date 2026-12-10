@@ -286,7 +286,6 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(func(s *service.TenantSandboxConfigService) service.WorkspaceSandboxPolicy {
 		return s
 	}))
-	must(container.Provide(service.NewWeKnoraCloudService))
 
 	// Extract services - register individual extracters with names
 	must(container.Provide(service.NewChunkExtractService, dig.Name("chunkExtractor")))
@@ -798,7 +797,6 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(handler.NewIMHandler))
 	must(container.Provide(handler.NewEmbedChannelHandler))
 	must(container.Provide(handler.NewMCPEndpointHandler))
-	must(container.Provide(handler.NewWeKnoraCloudHandler))
 	logger.Debugf(ctx, "[Container] HTTP handlers registered")
 
 	// Wire the chat package's local image resolver so multimodal chat can read
@@ -1926,6 +1924,10 @@ func registerMCPCleanup(mgr *mcp.MCPManager, cleaner interfaces.ResourceCleaner)
 // initDocReaderClient initializes the DocumentReader client (lightweight API).
 func initDocReaderClient(cfg *config.Config) (interfaces.DocumentReader, error) {
 	addr := strings.TrimSpace(os.Getenv("DOCREADER_ADDR"))
+	if secutils.IsWeKnoraCloudAddress(addr) {
+		logger.Warnf(context.Background(), "Set DOCREADER_ADDR to the authorized document parsing service")
+		addr = ""
+	}
 	transport := strings.TrimSpace(os.Getenv("DOCREADER_TRANSPORT"))
 	if transport == "" {
 		transport = "grpc"

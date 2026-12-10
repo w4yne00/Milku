@@ -93,17 +93,6 @@ export interface InitializationConfig {
     }
 }
 
-// 下载任务状态类型
-export interface DownloadTask {
-    id: string;
-    modelName: string;
-    status: 'pending' | 'downloading' | 'completed' | 'failed';
-    progress: number;
-    message: string;
-    startTime: string;
-    endTime?: string;
-}
-
 // 简化版知识库配置更新接口（只传模型ID）
 export interface KBModelConfigRequest {
     llmModelId: string
@@ -246,49 +235,6 @@ export function checkOllamaModels(models: string[]): Promise<{ models: Record<st
             });
     });
 }
-
-// 启动Ollama模型下载（异步）
-export function downloadOllamaModel(modelName: string): Promise<{ taskId: string; modelName: string; status: string; progress: number }> {
-    return new Promise((resolve, reject) => {
-        post('/api/v1/initialization/ollama/models/download', { modelName })
-            .then((response: any) => {
-                resolve(response.data || { taskId: '', modelName, status: 'failed', progress: 0 });
-            })
-            .catch((error: any) => {
-                console.error('Failed to start Ollama model download:', error);
-                reject(error);
-            });
-    });
-}
-
-// 查询下载进度
-export function getDownloadProgress(taskId: string): Promise<DownloadTask> {
-    return new Promise((resolve, reject) => {
-        get(`/api/v1/initialization/ollama/download/progress/${taskId}`)
-            .then((response: any) => {
-                resolve(response.data);
-            })
-            .catch((error: any) => {
-                console.error('Failed to get download progress:', error);
-                reject(error);
-            });
-    });
-}
-
-// 获取所有下载任务
-export function listDownloadTasks(): Promise<DownloadTask[]> {
-    return new Promise((resolve, reject) => {
-        get('/api/v1/initialization/ollama/download/tasks')
-            .then((response: any) => {
-                resolve(response.data || []);
-            })
-            .catch((error: any) => {
-                console.error('Failed to list download tasks:', error);
-                reject(error);
-            });
-    });
-}
-
 
 export function getCurrentConfigByKB(kbId: string): Promise<InitializationConfig & { hasFiles: boolean }> {
     return new Promise((resolve, reject) => {

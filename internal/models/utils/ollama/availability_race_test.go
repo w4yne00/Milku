@@ -5,12 +5,37 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/ollama/ollama/api"
 )
 
-func TestConcurrentAvailabilityChecksAndPulls(t *testing.T) {
+func TestEnsureModelAvailableDoesNotPullMissingModel(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			w.WriteHeader(http.StatusOK)
+		case "/api/tags":
+			_, _ = fmt.Fprint(w, `{"models":[]}`)
+		default:
+			t.Errorf("unexpected Ollama request: %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv("OLLAMA_BASE_URL", server.URL)
+	service, err := GetOllamaService()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := service.EnsureModelAvailable(t.Context(), "office-chat"); err == nil ||
+		!strings.Contains(err.Error(), "install it on the configured Ollama service") {
+		t.Fatalf("EnsureModelAvailable error = %v, want instructions for a missing model", err)
+	}
+}
+
+func TestConcurrentAvailabilityChecks(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":
@@ -28,15 +53,15 @@ func TestConcurrentAvailabilityChecksAndPulls(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := &OllamaService{client: api.NewClient(base, server.Client()), isOptional: true}
+	service := &OllamaService{client: api.NewClient(base, server.Client())}
 	start := make(chan struct{})
 	done := make(chan error, 8)
 	for actor := 0; actor < 8; actor++ {
-		go func(pull bool) {
+		go func(ensure bool) {
 			<-start
 			for range 20 {
-				if pull {
-					if err := service.PullModel(t.Context(), "example"); err != nil {
+				if ensure {
+					if err := service.EnsureModelAvailable(t.Context(), "example"); err != nil {
 						done <- err
 						return
 					}

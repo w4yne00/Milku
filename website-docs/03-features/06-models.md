@@ -26,6 +26,11 @@
 
 ## 添加与验证连接
 
+配置部署方提供的服务地址和模型名。示例中，管理员选择「自定义」，填写 `http://models.internal:8000/v1` 和 `office-chat`，再点「测试连接」。测试通过后可把该模型选为知识库和通用智能体的对话模型。配置地址不可达时，检查服务、端口和出站白名单。向量模型按同样流程配置，导入资料前先检测向量维度。
+
+部署到断网环境时，在现有出站白名单中加入获授权的主机，并启用仅允许白名单出站的设置。 [出站白名单配置](../01-getting-started/04-configuration.md)
+
+
 添加模型时先选类型和来源：「API」接入远程服务，「Ollama」使用本地模型（重排模型不支持 Ollama）。远程模型按以下步骤配置：
 
 1. **选择服务商**。列表只显示支持当前模型类型的厂商，选中后可跳转到该厂商或该模型的文档页。没有对应厂商时选「自定义（OpenAI 兼容接口）」。
@@ -76,7 +81,7 @@
 
 ### 协议兼容覆盖 compat JSON
 
-同样是「OpenAI 兼容」接口，各家对请求字段的要求并不一致：有的只认 `max_tokens`，有的用不同字段开关思考，推理模型可能拒绝 `temperature`。内置厂商和已收录模型的这些差异已写在模型目录里，通常不需要填写这一项。该选项位于远程模型（WeKnora 云服务除外）的「高级选项 → 高级」中，以下情况才需要手动覆盖：
+同样是「OpenAI 兼容」接口，各家对请求字段的要求并不一致：有的只认 `max_tokens`，有的用不同字段开关思考，推理模型可能拒绝 `temperature`。内置厂商和已收录模型的这些差异已写在模型目录里，通常不需要填写这一项。该选项位于远程模型的「高级选项 → 高级」中，以下情况才需要手动覆盖：
 
 - 自建推理服务（vLLM、SGLang 等）或中转网关，接口行为和厂商默认值不一致；
 - 厂商新发布的模型尚未收录，「实际调用方式」面板显示「厂商通用默认（未收录此模型）」，且调用报错；
@@ -298,12 +303,11 @@ WeMM 的模板已经包含所需特殊 token，保留 vLLM 的 `add_special_toke
 
 ## 内置厂商
 
-内置 31 个厂商，另可通过 Ollama 接入本地模型。各厂商支持的模型类型如下（✓ 表示支持）：
+内置 30 个厂商，另可通过 Ollama 接入本地模型。各厂商支持的模型类型如下（✓ 表示支持）：
 
 | 厂商 | ID | 对话 | 向量 | 重排 | 视觉 | 语音 |
 | --- | --- | :-: | :-: | :-: | :-: | :-: |
 | 自定义（OpenAI 兼容接口） | `generic` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| WeKnora 云服务 | `weknoracloud` | ✓ | ✓ | ✓ | ✓ | |
 | 阿里云 DashScope | `aliyun` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 智谱 BigModel | `zhipu` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 火山引擎 | `volcengine` | ✓ | ✓ | ✓ | ✓ | |
@@ -334,14 +338,14 @@ WeMM 的模板已经包含所需特殊 token，保留 vLLM 的 `add_special_toke
 | Pinecone | `pinecone` | | | ✓ | | |
 | Cohere | `cohere` | | | ✓ | | |
 
-表中的「视觉」指可在视觉模型类型下选择该厂商；对话模型本身是否接受图片，以模型目录和「支持视觉/多模态」开关为准。WeKnora 云服务需先在设置中保存云服务凭证，模型名称可选 `chat`、`embedding`、`rerank`、`vlm`。
+表中的「视觉」指可在视觉模型类型下选择该厂商；对话模型本身是否接受图片，以模型目录和「支持视觉/多模态」开关为准。
 
-厂商列表、默认地址和模型目录由服务端下发（`GET /api/v1/models/providers`），运维可以通过[部署叠加](#部署叠加-config-models-json)修改或新增厂商。
+厂商列表、部署方配置的地址和模型目录由服务端下发（`GET /api/v1/models/providers`），运维可以通过[部署叠加](#部署叠加-config-models-json)修改或新增厂商。
 
 ### Cohere 重排
 
 新增远程重排模型时，选择 **Cohere**，填写 Cohere API Key，并选择
-`rerank-v4.0-pro`、`rerank-v4.0-fast` 或 `rerank-v3.5`。默认地址为
+`rerank-v4.0-pro`、`rerank-v4.0-fast` 或 `rerank-v3.5`。服务文档中的地址为
 `https://api.cohere.com/v2`，也可填写完整的 `/v2/rerank` 地址。
 
 通过 `POST /api/v1/models` 创建时，请求体示例：
@@ -366,7 +370,7 @@ WeMM 的模板已经包含所需特殊 token，保留 vLLM 的 `add_special_toke
 
 ### Runcrate
 
-Runcrate 是提供 OpenAI 兼容推理 API 的 GPU 云，默认地址为 `https://api.runcrate.ai/v1`，
+Runcrate 是提供 OpenAI 兼容推理 API 的 GPU 云，服务文档中的地址为 `https://api.runcrate.ai/v1`，
 对话、向量和视觉模型共用该地址，模型 ID 带厂商前缀（如 `deepseek-ai/DeepSeek-V4.1-Flash`）。
 使用 GitHub 账号即可免费使用开源模型，API Key 在
 [Runcrate 控制台](https://www.runcrate.ai/dashboard/api-keys?utm_source=WeKnora&utm_medium=directory&utm_campaign=gpu_pricing)创建。
@@ -448,7 +452,7 @@ const (
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
-| `base_url` | string | 空（使用厂商默认地址） | 模型 API 地址，创建/更新时经过 SSRF 校验（`ValidateURLForSSRF`） |
+| `base_url` | string | 空（可由部署配置提供） | 模型 API 地址，创建/更新时经过 SSRF 校验（`ValidateURLForSSRF`） |
 | `api_key` | string | 空 | API 密钥，**AES-256-GCM 加密落库**（`ModelParameters.Value/Scan`）。创建时可随请求提交；之后只能通过 `PUT /models/:id/credentials` 子资源修改 |
 | `interface_type` | string | 空（VLM：local 默认 `ollama`，remote 默认 `openai`） | 接口协议类型 |
 | `embedding_parameters.dimension` | int | 0 | 向量维度 |
@@ -463,7 +467,7 @@ const (
 | `context_window` | int | 0（回落到 200000） | 对话/VLM 上下文窗口（token）。智能体按此上限加载与压缩历史；应填写服务实际支持的窗口大小，过高会导致压缩无法及时触发 |
 | `max_output_tokens` | int | 0（沿用目录默认） | 对话/VLM 单次回复的输出上限 |
 | `max_concurrency` | int | 0（回落到全局 `model.max_concurrency`） | 该模型后台任务并发上限（仅 chat/vlm/embedding 生效） |
-| `app_id` / `app_secret` | string | 空 | WeKnora 云服务凭证；LKEAP / 火山引擎重排的第二段密钥也存于 `app_secret`。`app_secret` AES 加密存储 |
+| `app_id` / `app_secret` | string | 空 | LKEAP 和火山引擎重排的第二段密钥存于 `app_secret`。`app_secret` AES 加密存储 |
 
 模型级字段还包括 `name`（运行期实际调用的模型名）、`display_name`、`type`、`source`、`is_default`（同一 `(tenant_id, type)` 桶内唯一默认）、`is_builtin`、`managed_by`、`status`（`active` / `downloading` / `download_failed`）。
 
@@ -490,7 +494,6 @@ const (
 | `POST /models` / `GET /models` / `GET /models/:id` / `PUT /models/:id` / `DELETE /models/:id` | 模型 CRUD |
 | `PUT /models/:id/credentials`、`DELETE /models/:id/credentials/:field` | 凭证子资源；`PUT /models/:id` 请求体中的 `api_key` 会被强制忽略并告警 |
 | `POST /models/:id/debug` | 模型调试（见下文） |
-| `GET /models/weknoracloud/status` | WeKnora 云服务凭证状态 |
 
 完整请求与响应见 [API 参考：模型与初始化](../04-api/02-api-model-system.md)。
 
@@ -539,21 +542,15 @@ builtin_models:
       context_window: 200000     # 可选；省略时使用默认 200K
 ```
 
-#### 本地模型下载（Ollama）
+#### 已安装的 Ollama 模型
 
-本地 embedding 与对话共用同一 `OLLAMA_BASE_URL`；向量模型名与环境变量说明见 [配置文档](../01-getting-started/04-configuration.md)。
+部署方将 `OLLAMA_BASE_URL` 指向获授权的 Ollama 服务，并在该服务上预先准备模型。管理员在「设置 → 模型配置」选择 Ollama，再从已安装列表选模型。示例中，部署方已安装 `bge-m3:latest`，管理员刷新列表后应能选中它并检测到向量维度。
 
-本地模型的生命周期由 `internal/models/utils/ollama/ollama.go` 的 `OllamaService` 管理（`IsModelAvailable` / `PullModel` / `EnsureModelAvailable` / `ListModelsDetailed` / `DeleteModel` 等），HTTP 入口在 `internal/handler/initialization.go`：
-
-| 路径 | 说明 |
-|------|------|
-| `GET /initialization/ollama/status` | Ollama 服务可用性 |
-| `GET /initialization/ollama/models` | 列出本地已有模型 |
-| `POST /initialization/ollama/models/check` | 批量检查模型是否已下载 |
-| `POST /initialization/ollama/models/download` | 异步下载（`downloadModelAsync` + `pullModelWithProgress`，写入模型 `status=downloading`） |
-| `GET /initialization/ollama/download/progress/:taskId`、`GET /initialization/ollama/download/tasks` | 下载进度 / 任务列表 |
-
-> 注意：`cmd/download/duckdb/duckdb.go` 与模型无关——它在构建镜像时预下载 DuckDB 的 `spatial`、`excel` 扩展，供数据分析工具使用。模型权重下载只发生在 Ollama 路径。
+| 路径 | 用途 |
+|---|---|
+| `GET /initialization/ollama/status` | 检查配置的 Ollama 服务 |
+| `GET /initialization/ollama/models` | 列出已安装的模型 |
+| `POST /initialization/ollama/models/check` | 检查指定模型是否已安装 |
 
 ### 部署叠加 `config/models.json` {#部署叠加-config-models-json}
 
@@ -619,7 +616,7 @@ builtin_models:
 | 层 | 位置 | 职责 |
 |----|------|------|
 | 协议层 | `internal/models/api/<protocol>` | 一个 wire 协议一个包。对话：`openaicompletions`、`openairesponses`、`anthropicmessages`、`googlegenai`；重排：`cohererank`、`dashscoperank`、`nimrerank`、`tencentlkeap`、`volcengineknowledge`、`teirank`、`pineconerank`；向量：`openaiembeddings`、`dashscopeembeddings`、`arkembeddings`、`googleembeddings`；语音：`openaitranscriptions`、`openaichataudio`。各自持有请求/响应结构与解析，不依赖厂商定义或模型目录 |
-| 厂商层 | `internal/models/providers/<id>.go` | 一个厂商一份定义，声明支持的模型类型、各类型默认地址、鉴权方式、额外字段、协议兼容默认值与特殊端点钩子；图标放 `providers/assets/`，在 `builtin.go` 的 `Builtins()` 显式列出 |
+| 厂商层 | `internal/models/providers/<id>.go` | 一个厂商一份定义，声明支持的模型类型、鉴权方式、额外字段、协议兼容默认值与特殊端点钩子；图标放 `providers/assets/`，在 `builtin.go` 的 `Builtins()` 显式列出 |
 | 目录层 | `internal/models/catalog` | 加载生成的模型目录 `catalog/data/models.generated.json`，按类型和模型名查询条目；不含厂商行为 |
 | 运行时 | `internal/models/runtime` | 组合厂商定义与目录、应用部署叠加（`overlay.go`），合并单个模型配置、选择协议、组装认证和端点，隔离旧字段推断 |
 

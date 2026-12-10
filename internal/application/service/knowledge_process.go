@@ -4823,9 +4823,6 @@ func (s *knowledgeService) resolveDocReader(
 		Overrides: overrides,
 		Remote:    s.documentReader,
 	}
-	if s.tenantService != nil {
-		deps.WeKnoraCloudCredentials = s.tenantService.GetWeKnoraCloudCredentials
-	}
 	reader, err := docparser.NewReader(ctx, engine, fileType, isURL, deps)
 	if err != nil {
 		logger.Warnf(ctx, "[resolveDocReader] engine=%q fileType=%q unusable: %v", engine, fileType, err)

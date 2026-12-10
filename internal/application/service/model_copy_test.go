@@ -14,6 +14,7 @@ import (
 type stubCopyModelRepo struct {
 	source  *types.Model
 	created *types.Model
+	listed  []*types.Model
 	updates int
 }
 
@@ -31,11 +32,13 @@ func (s *stubCopyModelRepo) GetByID(_ context.Context, _ uint64, id string) (*ty
 }
 
 func (s *stubCopyModelRepo) List(context.Context, uint64, types.ModelType, types.ModelSource) ([]*types.Model, error) {
-	return nil, nil
+	return s.listed, nil
 }
 
-func (s *stubCopyModelRepo) Update(context.Context, *types.Model) error {
+func (s *stubCopyModelRepo) Update(_ context.Context, model *types.Model) error {
 	s.updates++
+	saved := *model
+	s.source = &saved
 	return nil
 }
 
@@ -100,6 +103,24 @@ func TestCopyModel_CopiesCredentialsAndKeepsName(t *testing.T) {
 	assert.Equal(t, "sk-live", source.Parameters.APIKey)
 	_, carried := source.Parameters.Spec.Compat["extra"]
 	assert.False(t, carried)
+}
+
+func TestCopyModel_RejectsRetiredProvider(t *testing.T) {
+	repo := &stubCopyModelRepo{source: &types.Model{
+		ID:         "legacy-cloud",
+		TenantID:   7,
+		Name:       "chat",
+		Type:       types.ModelTypeKnowledgeQA,
+		Source:     types.ModelSourceRemote,
+		Status:     types.ModelStatusActive,
+		Parameters: types.ModelParameters{Provider: "weknoracloud"},
+	}}
+	ctx := context.WithValue(t.Context(), types.TenantIDContextKey, uint64(7))
+	models := NewModelService(repo, nil, nil, nil, nil, nil)
+
+	_, err := models.CopyModel(ctx, "legacy-cloud", "Legacy chat")
+	require.ErrorContains(t, err, "Configure an authorized model service")
+	require.Nil(t, repo.created)
 }
 
 func TestCopyModel_ActiveLocalModelSkipsDownload(t *testing.T) {

@@ -3,6 +3,8 @@ package rerank
 import (
 	"context"
 	"net/url"
+
+	"github.com/Tencent/WeKnora/internal/models/providers"
 	"strings"
 	"testing"
 
@@ -12,6 +14,10 @@ import (
 )
 
 func TestEveryCatalogRerankTransport(t *testing.T) {
+	fixtureURLs := make(map[string]string)
+	for _, provider := range providers.Builtins() {
+		fixtureURLs[provider.ID] = provider.GetDefaultURL(types.ModelTypeRerank)
+	}
 	for _, v := range modelruntime.List() {
 		for _, m := range v.Models() {
 			if m.Type != types.ModelTypeRerank {
@@ -24,7 +30,7 @@ func TestEveryCatalogRerankTransport(t *testing.T) {
 			for _, name := range names {
 				t.Run(v.ID+"/"+name, func(t *testing.T) {
 					u := newUpstream(t)
-					base, err := url.Parse(v.GetDefaultURL(types.ModelTypeRerank))
+					base, err := url.Parse(fixtureURLs[v.ID])
 					require.NoError(t, err)
 					cfg := &RerankerConfig{
 						Source:    types.ModelSourceRemote,

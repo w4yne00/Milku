@@ -71,6 +71,7 @@ func NewHTTPDocumentReader(baseURL string) (*HTTPDocumentReader, error) {
 	}
 	clientCfg := secutils.DefaultSSRFSafeHTTPClientConfig()
 	clientCfg.Timeout = 5 * time.Minute
+	clientCfg.SameOriginRedirectsOnly = true
 	p := &HTTPDocumentReader{
 		baseURL: baseURL,
 		client:  secutils.NewSSRFSafeHTTPClient(clientCfg),

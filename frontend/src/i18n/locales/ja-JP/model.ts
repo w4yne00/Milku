@@ -1,7 +1,7 @@
 export default {
   ollamaSettings: {
     title: 'Ollama設定',
-    description: 'ローカルのOllamaサービスを管理し、モデルの確認やダウンロードを行います',
+    description: '許可された Ollama サービスとインストール済みのモデルを確認します',
     status: {
       label: 'Ollamaサービスのステータス',
       desc: 'ローカルのOllamaサービスが利用可能かを自動検出します。サービスが停止しているかURLが誤っている場合は「利用不可」と表示されます。',
@@ -17,27 +17,15 @@ export default {
       placeholder: 'http://localhost:11434',
       failed: '接続に失敗しました。Ollamaが起動しているか、URLが正しいか確認してください'
     },
-    download: {
-      title: 'モデルをダウンロード',
-      descPrefix: 'ダウンロードするモデル名を入力するか、',
-      browse: 'Ollamaモデルライブラリを見る',
-      placeholder: '例: qwen2.5:0.5b',
-      download: 'ダウンロード',
-      downloading: 'ダウンロード中: {name}'
-    },
     installed: {
-      title: 'インストール済みモデル',
+      title: 'インストール済みのモデル',
       desc: 'Ollamaにインストールされているモデル',
-      empty: 'インストール済みモデルがありません'
+      empty: 'Ollama サービスでモデルを準備してから一覧を更新してください'
     },
     toasts: {
       connected: '接続しました',
       connectFailed: '接続に失敗しました。Ollamaが起動しているか確認してください',
       listFailed: 'モデル一覧の取得に失敗しました',
-      downloadFailed: 'ダウンロードに失敗しました。しばらくしてから再試行してください',
-      downloadStarted: 'モデル{name}のダウンロードを開始しました',
-      downloadCompleted: 'モデル{name}のダウンロードが完了しました',
-      progressFailed: 'ダウンロード進捗の取得に失敗しました'
     }
   },
   modelCatalog: {
@@ -272,9 +260,9 @@ export default {
       displayNameLabel: '表示名（任意）',
       displayNamePlaceholder: '例: サポートQA用モデル',
       displayNameDesc: 'UIでの表示にのみ使用されます。実行時の呼び出しには上のモデル名が使われます。',
-      baseUrlPlaceholder: '例: https://api.openai.com/v1',
+      baseUrlPlaceholder: '例：http://models.internal:8000/v1',
       baseUrlPlaceholderVllm: '例: http://localhost:11434/v1',
-      baseUrlPlaceholderAsr: '例: https://api.openai.com/v1',
+      baseUrlPlaceholderAsr: '例：http://models.internal:8000/v1',
       apiKey: 'APIキー',
       apiKeyOptional: 'APIキー（任意）',
       apiKeyPlaceholder: 'APIキーを入力してください',
@@ -285,7 +273,6 @@ export default {
       customHeadersValuePlaceholder: 'ヘッダーの値',
       testing: 'テスト中...',
       testConnection: '接続をテスト',
-      downloadLabel: 'ダウンロード: {keyword}',
       refreshList: '一覧を更新',
       dimensionLabel: 'ベクトル次元数',
       dimensionPlaceholder: '例: 1536',
@@ -320,10 +307,6 @@ export default {
       connectionSuccess: '接続に成功しました',
       connectionFailed: '接続に失敗しました',
       connectionConfigError: '接続に失敗しました。設定を確認してください',
-      downloadStarted: '{name}のダウンロードを開始しました',
-      downloadCompleted: '{name}のダウンロードが完了しました',
-      downloadFailed: '{name}のダウンロードに失敗しました',
-      downloadStartFailed: 'ダウンロードの開始に失敗しました',
       ollamaUnavailable: 'Ollamaサービスを利用できないため、ローカルモデルを選択できません',
       ollamaNotSupportRerank: 'Ollamaはリランクモデルに対応していません。リモートAPIを使用してください',
       goToOllamaSettings: '設定を開く',

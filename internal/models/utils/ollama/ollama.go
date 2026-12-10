@@ -3,28 +3,25 @@ package ollama
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/Tencent/WeKnora/internal/logger"
+	"github.com/Tencent/WeKnora/internal/utils"
 	"github.com/ollama/ollama/api"
 )
 
 // OllamaService manages Ollama service
 type OllamaService struct {
-	client      *api.Client
-	baseURL     string
-	mu          sync.Mutex
-	isAvailable bool
-	isOptional  bool // Added: marks if Ollama service is optional
+	client  *api.Client
+	baseURL string
 }
 
 // GetOllamaService gets Ollama service instance (singleton pattern)
@@ -47,87 +44,76 @@ func GetOllamaService() (*OllamaService, error) {
 	// - Dial timeout prevents hanging when Ollama process is down or port unreachable
 	// - No overall Timeout so long-running streaming calls are controlled by context cancellation
 	ollamaHTTPClient := &http.Client{
-		Transport: &http.Transport{
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
+		Transport: modelTransport{base: &http.Transport{
 			DialContext:         (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
 			TLSHandshakeTimeout: 10 * time.Second,
 			IdleConnTimeout:     90 * time.Second,
 			MaxIdleConns:        10,
-		},
+		}},
 	}
 	client := api.NewClient(parsedURL, ollamaHTTPClient)
 
-	// Check if Ollama is set as optional
-	isOptional := false
-	if os.Getenv("OLLAMA_OPTIONAL") == "true" {
-		isOptional = true
-		logger.GetLogger(context.Background()).Info("Ollama service set to optional mode")
-	}
-
 	service := &OllamaService{
-		client:     client,
-		baseURL:    baseURL,
-		isOptional: isOptional,
+		client:  client,
+		baseURL: baseURL,
 	}
 
 	return service, nil
 }
 
-// StartService checks if Ollama service is available
-func (s *OllamaService) StartService(ctx context.Context) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+type modelTransport struct {
+	base http.RoundTripper
+}
 
-	// Check if service is available
-	err := s.client.Heartbeat(ctx)
-	if err != nil {
-		logger.GetLogger(ctx).Warnf("ollama service unavailable: %v", err)
-		s.isAvailable = false
-
-		// If configured as optional, don't return an error
-		if s.isOptional {
-			logger.GetLogger(ctx).Info("ollama service set as optional, will continue running the application")
-			return nil
-		}
-
-		return fmt.Errorf("ollama service unavailable: %w", err)
+func (t modelTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if utils.IsWeKnoraCloudAddress(req.URL.Host) {
+		return nil, fmt.Errorf("Set OLLAMA_BASE_URL to the authorized Ollama service")
 	}
+	if err := utils.CheckSSRFWhitelistOnly(req.URL.Hostname()); err != nil {
+		return nil, err
+	}
+	return t.base.RoundTrip(req)
+}
 
-	s.isAvailable = true
+// BaseURL is the configured address used for inference and connection checks.
+func (s *OllamaService) BaseURL() string { return s.baseURL }
+
+// StartService checks whether the configured service can be reached.
+func (s *OllamaService) StartService(ctx context.Context) error {
+	if err := s.client.Heartbeat(ctx); err != nil {
+		return fmt.Errorf("cannot reach Ollama. Check OLLAMA_BASE_URL and the service: %w", err)
+	}
 	return nil
 }
 
-// IsAvailable returns whether the service is available
-func (s *OllamaService) IsAvailable() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.isAvailable
+func (s *OllamaService) installedModels(ctx context.Context) ([]api.ListModelResponse, error) {
+	if err := s.StartService(ctx); err != nil {
+		return nil, err
+	}
+	list, err := s.client.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get model list: %w", err)
+	}
+	return slices.DeleteFunc(list.Models, func(model api.ListModelResponse) bool {
+		return model.RemoteModel != "" || model.RemoteHost != ""
+	}), nil
 }
 
-// IsModelAvailable checks if a model is available
+// IsModelAvailable checks for a locally installed model.
 func (s *OllamaService) IsModelAvailable(ctx context.Context, modelName string) (bool, error) {
-	// First check if the service is available
-	if err := s.StartService(ctx); err != nil {
-		return false, err
-	}
-
-	// If service is not available but set as optional, return false but no error
-	if !s.IsAvailable() && s.isOptional {
-		return false, nil
-	}
-
-	// Get model list
-	listResp, err := s.client.List(ctx)
+	models, err := s.installedModels(ctx)
 	if err != nil {
-		return false, fmt.Errorf("failed to get model list: %w", err)
+		return false, err
 	}
 
 	// If no version is specified for the model, add ":latest" by default
 	checkModelName := modelName
-	if !strings.Contains(modelName, ":") {
+	if strings.LastIndex(modelName, ":") <= strings.LastIndex(modelName, "/") {
 		checkModelName = modelName + ":latest"
 	}
 	// Check if model is in the list
-	for _, model := range listResp.Models {
+	for _, model := range models {
 		if model.Name == checkModelName {
 			return true, nil
 		}
@@ -136,115 +122,49 @@ func (s *OllamaService) IsModelAvailable(ctx context.Context, modelName string) 
 	return false, nil
 }
 
-// PullModel pulls a model
-func (s *OllamaService) PullModel(ctx context.Context, modelName string) error {
-	// First check if the service is available
-	if err := s.StartService(ctx); err != nil {
-		return err
+// EnsureModelAvailable checks for a model already installed on the service.
+func (s *OllamaService) EnsureModelAvailable(ctx context.Context, modelName string) error {
+	if s == nil {
+		return fmt.Errorf("Configure OLLAMA_BASE_URL to use an installed Ollama model")
 	}
-
-	// If service is not available but set as optional, return nil without further operations
-	if !s.IsAvailable() && s.isOptional {
-		logger.GetLogger(ctx).Warnf("Ollama service unavailable, unable to pull model %s", modelName)
-		return nil
-	}
-
-	// Check if model already exists
 	available, err := s.IsModelAvailable(ctx, modelName)
 	if err != nil {
 		return err
 	}
-	if available {
-		logger.GetLogger(ctx).Infof("Model %s already exists", modelName)
-		return nil
+	if !available {
+		return fmt.Errorf("Ollama model %q is missing. Select an installed model or install it on the configured Ollama service", modelName)
 	}
-
-	// Use official client to pull model
-	pullReq := &api.PullRequest{
-		Name: modelName,
-	}
-
-	err = s.client.Pull(ctx, pullReq, func(progress api.ProgressResponse) error {
-		if progress.Status != "" {
-			if progress.Total > 0 && progress.Completed > 0 {
-				percentage := float64(progress.Completed) / float64(progress.Total) * 100
-				logger.GetLogger(ctx).Infof("Pull progress: %s (%.2f%%)",
-					progress.Status, percentage)
-			} else {
-				logger.GetLogger(ctx).Infof("Pull status: %s", progress.Status)
-			}
-		}
-
-		if progress.Total > 0 && progress.Completed == progress.Total {
-			logger.GetLogger(ctx).Infof("Model %s pull completed", modelName)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("failed to pull model: %w", err)
-	}
-
 	return nil
 }
 
-// EnsureModelAvailable ensures the model is available, pulls it if not available
-func (s *OllamaService) EnsureModelAvailable(ctx context.Context, modelName string) error {
-	// If service is not available but set as optional, return nil directly
-	if !s.IsAvailable() && s.isOptional {
-		logger.GetLogger(ctx).Warnf("Ollama service unavailable, skipping ensuring model %s availability", modelName)
+type checkedRegistration struct {
+	service *OllamaService
+	model   string
+}
+
+// WithCheckedRegistration records an installation check for this batch of writes.
+func (s *OllamaService) WithCheckedRegistration(ctx context.Context, model string) (context.Context, error) {
+	if err := s.EnsureModelAvailable(ctx, model); err != nil {
+		return ctx, err
+	}
+	return context.WithValue(ctx, checkedRegistration{s, model}, struct{}{}), nil
+}
+
+// CheckRegistration uses a completed batch preflight when one is available.
+func (s *OllamaService) CheckRegistration(ctx context.Context, model string) error {
+	if ctx.Value(checkedRegistration{s, model}) != nil {
 		return nil
 	}
-
-	available, err := s.IsModelAvailable(ctx, modelName)
-	if err != nil {
-		if s.isOptional {
-			logger.GetLogger(ctx).
-				Warnf("Failed to check model %s availability, but Ollama is set as optional", modelName)
-			return nil
-		}
-		return err
-	}
-
-	if !available {
-		return s.PullModel(ctx, modelName)
-	}
-
-	return nil
+	return s.EnsureModelAvailable(ctx, model)
 }
 
 // GetVersion gets Ollama version
 func (s *OllamaService) GetVersion(ctx context.Context) (string, error) {
-	// If service is not available but set as optional, return empty version info
-	if !s.IsAvailable() && s.isOptional {
-		return "unavailable", nil
-	}
-
 	version, err := s.client.Version(ctx)
 	if err != nil {
 		return "", fmt.Errorf("failed to get Ollama version: %w", err)
 	}
 	return version, nil
-}
-
-// CreateModel creates a custom model
-func (s *OllamaService) CreateModel(ctx context.Context, name, modelfile string) error {
-	req := &api.CreateRequest{
-		Model:    name,
-		Template: modelfile, // Use Template field instead of Modelfile
-	}
-
-	err := s.client.Create(ctx, req, func(progress api.ProgressResponse) error {
-		if progress.Status != "" {
-			logger.GetLogger(ctx).Infof("Model creation status: %s", progress.Status)
-		}
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("failed to create model: %w", err)
-	}
-
-	return nil
 }
 
 // GetModelInfo gets model information
@@ -271,39 +191,31 @@ type OllamaModelInfo struct {
 
 // ListModels lists all available models with basic info (names only)
 func (s *OllamaService) ListModels(ctx context.Context) ([]string, error) {
-	listResp, err := s.client.List(ctx)
+	installed, err := s.installedModels(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get model list: %w", err)
+		return nil, err
 	}
-
-	modelNames := make([]string, len(listResp.Models))
-	for i, model := range listResp.Models {
-		modelNames[i] = model.Name
+	modelNames := make([]string, 0, len(installed))
+	for _, model := range installed {
+		modelNames = append(modelNames, model.Name)
 	}
-
 	return modelNames, nil
 }
 
 // ListModelsDetailed lists all available models with detailed information
 func (s *OllamaService) ListModelsDetailed(ctx context.Context) ([]OllamaModelInfo, error) {
-	listResp, err := s.client.List(ctx)
+	installed, err := s.installedModels(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get model list: %w", err)
+		return nil, err
 	}
-	jsonData, err := json.Marshal(listResp.Models)
-	if err != nil {
-		return nil, fmt.Errorf("failed to marshal model list: %w", err)
-	}
-	logger.GetLogger(ctx).Infof("List models detailed: %s", string(jsonData))
-
-	models := make([]OllamaModelInfo, len(listResp.Models))
-	for i, model := range listResp.Models {
-		models[i] = OllamaModelInfo{
+	models := make([]OllamaModelInfo, 0, len(installed))
+	for _, model := range installed {
+		models = append(models, OllamaModelInfo{
 			Name:       model.Name,
 			Size:       model.Size,
 			Digest:     model.Digest,
 			ModifiedAt: model.ModifiedAt,
-		}
+		})
 	}
 
 	return models, nil
@@ -331,8 +243,7 @@ func IsValidModelName(name string) bool {
 
 // Chat uses Ollama chat
 func (s *OllamaService) Chat(ctx context.Context, req *api.ChatRequest, fn api.ChatResponseFunc) error {
-	// First check if service is available
-	if err := s.StartService(ctx); err != nil {
+	if err := s.EnsureModelAvailable(ctx, req.Model); err != nil {
 		return err
 	}
 
@@ -358,8 +269,7 @@ func (s *OllamaService) Chat(ctx context.Context, req *api.ChatRequest, fn api.C
 
 // Embeddings gets text embedding vectors
 func (s *OllamaService) Embeddings(ctx context.Context, req *api.EmbedRequest) (*api.EmbedResponse, error) {
-	// First check if service is available
-	if err := s.StartService(ctx); err != nil {
+	if err := s.EnsureModelAvailable(ctx, req.Model); err != nil {
 		return nil, err
 	}
 	// Use official client Embed method
@@ -368,16 +278,10 @@ func (s *OllamaService) Embeddings(ctx context.Context, req *api.EmbedRequest) (
 
 // Generate generates text (used for Rerank)
 func (s *OllamaService) Generate(ctx context.Context, req *api.GenerateRequest, fn api.GenerateResponseFunc) error {
-	// First check if service is available
-	if err := s.StartService(ctx); err != nil {
+	if err := s.EnsureModelAvailable(ctx, req.Model); err != nil {
 		return err
 	}
 
 	// Use official client Generate method
 	return s.client.Generate(ctx, req, fn)
-}
-
-// GetClient returns the underlying ollama client for advanced operations
-func (s *OllamaService) GetClient() *api.Client {
-	return s.client
 }

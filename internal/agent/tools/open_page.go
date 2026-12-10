@@ -66,7 +66,6 @@ var SettingsSections = map[string]openPageSection{
 	"memory":                {"长期记忆", "Long-term memory"},
 	"models":                {"模型管理", "Model Management"},
 	"ollama":                {"Ollama", "Ollama"},
-	"weknoracloud":          {"WeKnora Cloud", "WeKnora Cloud"},
 	"vectorstore":           {"向量数据库引擎", "Vector DB Engine"},
 	"parser":                {"解析引擎", "Parser Engine"},
 	"storage":               {"存储引擎", "Storage Engine"},
@@ -203,7 +202,7 @@ const openPageSchema = `{
 	`agent_editor: basic, prompts, model, multimodal, conversation, suggestions, tools, mcp, skills, ` +
 	`knowledge, retrieval, share. ` +
 	`settings: general (personal preferences: language, theme, font), userprofile, assistant, mymemory, ` +
-	`envvars, tenant, members, chathistory, memory, models, ollama, weknoracloud, vectorstore, ` +
+	`envvars, tenant, members, chathistory, memory, models, ollama, vectorstore, ` +
 	`parser, storage, sandbox, system (version), system-global, model-catalog, runtime-queues, ` +
 	`platform-api-keys, system-audit-log, integration-im, integration-embed, integration-api, ` +
 	`integration-mcpserver, integration-cli; ` +

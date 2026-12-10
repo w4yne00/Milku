@@ -20,6 +20,10 @@ func chatTestService(t *testing.T, body string, status int) *OllamaService {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
+		if r.URL.Path == "/api/tags" {
+			_, _ = io.WriteString(w, `{"models":[{"name":"m:latest"}]}`)
+			return
+		}
 		if r.URL.Path != "/api/chat" {
 			http.NotFound(w, r)
 			return

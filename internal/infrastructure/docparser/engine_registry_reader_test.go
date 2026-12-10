@@ -2,6 +2,7 @@ package docparser
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/Tencent/WeKnora/internal/infrastructure/docparser/anydoc"
@@ -62,12 +63,16 @@ func TestNewReaderReportsDisconnectedDocReader(t *testing.T) {
 	}
 }
 
-func TestNewReaderRequiresWeKnoraCloudCredentials(t *testing.T) {
-	_, err := NewReader(context.Background(), WeKnoraCloudEngineName, "docx", false, ReaderDeps{
-		WeKnoraCloudCredentials: func(context.Context) *types.WeKnoraCloudCredentials { return nil },
-	})
-	if err == nil {
-		t.Fatal("NewReader succeeded without credentials, want an error")
+func TestWeKnoraCloudParserCannotBeSelected(t *testing.T) {
+	reader, err := NewReader(t.Context(), WeKnoraCloudEngineName, "docx", false, ReaderDeps{Remote: &stubRemote{}})
+	if reader != nil || err == nil || !strings.Contains(err.Error(), "Select a configured parser engine") {
+		t.Fatalf("NewReader = (%v, %v), want instructions to change the parser engine", reader, err)
+	}
+	engines := ListAllEngines(true, nil, []types.ParserEngineInfo{{Name: WeKnoraCloudEngineName, Available: true}})
+	for _, engine := range engines {
+		if engine.Name == WeKnoraCloudEngineName {
+			t.Fatal("the retired parser is still listed")
+		}
 	}
 }
 

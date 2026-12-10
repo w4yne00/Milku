@@ -87,53 +87,7 @@
 
     </div>
 
-    <!-- 下载新模型 -->
-    <div v-if="connectionStatus === true" class="model-category-section">
-      <div class="category-header">
-        <div class="header-info">
-          <h3>{{ $t('ollamaSettings.download.title') }}</h3>
-          <p>
-            {{ $t('ollamaSettings.download.descPrefix') }}
-            <a href="https://ollama.com/search" target="_blank" rel="noopener noreferrer" class="doc-link">
-              {{ $t('ollamaSettings.download.browse') }}
-              <t-icon name="link" class="link-icon" />
-            </a>
-          </p>
-        </div>
-      </div>
-      
-      <div class="download-content">
-        <div class="input-group">
-          <t-input 
-            v-model="downloadModelName" 
-            :placeholder="$t('ollamaSettings.download.placeholder')"
-            style="flex: 1;"
-          />
-          <t-button
-            variant="base"
-            theme="default"
-            size="small"
-            class="download-btn"
-            :loading="downloading"
-            :disabled="!downloadModelName.trim()"
-            @click="downloadModel"
-          >
-            <template #icon><t-icon name="download" /></template>
-            {{ $t('ollamaSettings.download.download') }}
-          </t-button>
-        </div>
-        
-        <div v-if="downloadProgress > 0" class="download-progress">
-          <div class="progress-info">
-            <span>{{ $t('ollamaSettings.download.downloading', { name: downloadModelName }) }}</span>
-            <span>{{ downloadProgress.toFixed(2) }}%</span>
-          </div>
-          <t-progress :percentage="downloadProgress" size="small" />
-        </div>
-      </div>
-    </div>
-
-    <!-- 已下载的模型 -->
+    <!-- 已安装的模型 -->
     <div v-if="connectionStatus === true" class="model-category-section">
       <div class="category-header">
         <div class="header-info">
@@ -157,8 +111,8 @@
         <t-loading size="small" />
         <span>{{ $t('common.loading') }}</span>
       </div>
-      <div v-else-if="downloadedModels.length > 0" class="model-list-container">
-        <div v-for="model in downloadedModels" :key="model.name" class="model-card">
+      <div v-else-if="installedModels.length > 0" class="model-list-container">
+        <div v-for="model in installedModels" :key="model.name" class="model-card">
           <div class="model-info">
             <div class="model-name">{{ model.name }}</div>
             <div class="model-meta">
@@ -180,7 +134,7 @@ import { ref, onMounted } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
-import { checkOllamaStatus, listOllamaModels, downloadOllamaModel, getDownloadProgress, type OllamaModelInfo } from '@/api/initialization'
+import { checkOllamaStatus, listOllamaModels, type OllamaModelInfo } from '@/api/initialization'
 
 const settingsStore = useSettingsStore()
 const { t } = useI18n()
@@ -190,11 +144,7 @@ const localBaseUrl = ref(settingsStore.settings.ollamaConfig?.baseUrl ?? '')
 const testing = ref(false)
 const connectionStatus = ref<boolean | null>(null)
 const loadingModels = ref(false)
-const downloadedModels = ref<OllamaModelInfo[]>([])
-const downloading = ref(false)
-const downloadModelName = ref('')
-const downloadProgress = ref(0)
-
+const installedModels = ref<OllamaModelInfo[]>([])
 // 测试连接
 const testConnection = async () => {
   testing.value = true
@@ -236,7 +186,7 @@ const refreshModels = async () => {
   try {
     // 调用真实 Ollama API 获取模型列表（现在返回完整的模型信息）
     const models = await listOllamaModels()
-    downloadedModels.value = models
+    installedModels.value = models
   } catch (error: any) {
     console.error('获取模型列表失败:', error)
     MessagePlugin.error(error.message || t('ollamaSettings.toasts.listFailed'))
@@ -269,61 +219,6 @@ const formatDate = (dateStr: string): string => {
   if (days === 1) return t('ollama.yesterday')
   if (days < 7) return t('ollama.daysAgo', { days })
   return date.toLocaleDateString()
-}
-
-// 下载模型
-const downloadModel = async () => {
-  if (!downloadModelName.value.trim()) return
-  
-  downloading.value = true
-  downloadProgress.value = 0
-  
-  try {
-    // 调用真实 Ollama API 下载模型
-    const result = await downloadOllamaModel(downloadModelName.value)
-    
-    if (result.status === 'failed') {
-      MessagePlugin.error(t('ollamaSettings.toasts.downloadFailed'))
-      downloading.value = false
-      downloadProgress.value = 0
-      return
-    }
-    
-    MessagePlugin.success(t('ollamaSettings.toasts.downloadStarted', { name: downloadModelName.value }))
-    
-    // 查询下载进度
-    const taskId = result.taskId
-    const progressInterval = setInterval(async () => {
-      try {
-        const task = await getDownloadProgress(taskId)
-        downloadProgress.value = task.progress
-        
-        if (task.status === 'completed') {
-          clearInterval(progressInterval)
-          MessagePlugin.success(t('ollamaSettings.toasts.downloadCompleted', { name: downloadModelName.value }))
-          downloadModelName.value = ''
-          downloadProgress.value = 0
-          downloading.value = false
-          refreshModels()
-        } else if (task.status === 'failed') {
-          clearInterval(progressInterval)
-          MessagePlugin.error(task.message || t('ollamaSettings.toasts.downloadFailed'))
-          downloading.value = false
-          downloadProgress.value = 0
-        }
-      } catch (error) {
-        clearInterval(progressInterval)
-        MessagePlugin.error(t('ollamaSettings.toasts.progressFailed'))
-        downloading.value = false
-        downloadProgress.value = 0
-      }
-    }, 1000)
-  } catch (error: any) {
-    console.error('下载失败:', error)
-    MessagePlugin.error(error.message || t('ollamaSettings.toasts.downloadFailed'))
-    downloading.value = false
-    downloadProgress.value = 0
-  }
 }
 
 // 初始化 Ollama 服务地址
@@ -511,39 +406,6 @@ onMounted(async () => {
     gap: 12px;
     font-size: var(--app-text-sm);
     color: var(--td-text-color-secondary);
-  }
-}
-
-.download-content {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-
-  .input-group {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-
-    .download-btn {
-      flex-shrink: 0;
-      height: 32px;
-    }
-  }
-
-  .download-progress {
-    padding: 16px;
-    background: var(--td-bg-color-secondarycontainer);
-    border-radius: var(--app-radius-md);
-    border: 1px solid var(--td-component-stroke);
-
-    .progress-info {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      font-size: var(--app-text-md);
-      color: var(--td-text-color-primary);
-      font-weight: 500;
-    }
   }
 }
 

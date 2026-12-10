@@ -66,8 +66,7 @@ type Resolved struct {
 }
 
 // Resolve merges the vendor, catalog entry, extra-config and per-row
-// overrides for a model reference. It never fails for unknown vendors or
-// models: they degrade to the generic OpenAI-compatible baseline.
+// overrides for a model reference. Unrecognized vendors use the generic protocol.
 func Resolve(ref Ref) (*Resolved, error) { return Default().Resolve(ref) }
 
 // Resolve merges one model against a single generation of this runtime.
@@ -84,9 +83,10 @@ func resolveWithVendor(ref Ref, vendor *Provider) (*Resolved, error) {
 		modelType = types.ModelTypeKnowledgeQA
 	}
 
-	baseURL := strings.TrimRight(strings.TrimSpace(ref.BaseURL), "/")
-	if baseURL == "" {
-		baseURL = strings.TrimRight(vendor.GetDefaultURL(modelType), "/")
+	baseURL := modelServiceAddress(ref.BaseURL, modelType, vendor)
+
+	if err := ValidateServiceProvider(ref.Provider, baseURL); err != nil {
+		return nil, err
 	}
 
 	spec, cataloged := vendor.FindModel(ref.Model, modelType)

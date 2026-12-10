@@ -54,6 +54,8 @@ type Runtime struct {
 func New() *Runtime {
 	rt := &Runtime{providers: map[string]*Provider{}, builtins: map[string]*Provider{}}
 	for _, definition := range providers.Builtins() {
+		// Only a deployment overlay can supply a default service address.
+		definition.DefaultBaseURLs = nil
 		rt.Register(definition, catalog.BuiltinModels(definition.ID)...)
 	}
 	return rt
@@ -70,6 +72,9 @@ var sharedRuntime = New()
 func (rt *Runtime) Register(definition *providers.Definition, entries ...models.ModelSpec) {
 	if definition == nil || definition.ID == "" {
 		panic("runtime: provider without id")
+	}
+	if strings.EqualFold(strings.TrimSpace(definition.ID), providers.WeKnoraCloudID) {
+		return
 	}
 	p := &Provider{Definition: configcopy.Clone(definition), catalog: catalog.New(entries)}
 	normalizeProvider(p)

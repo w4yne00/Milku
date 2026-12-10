@@ -4,6 +4,8 @@ package tencentlkeap
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/Tencent/WeKnora/internal/models/api"
@@ -14,8 +16,6 @@ import (
 
 // SDK defaults follow the managed rerank service.
 const (
-	// LKEAPRerankEndpoint 腾讯云知识引擎原子能力 Rerank API 域名
-	LKEAPRerankEndpoint = "lkeap.tencentcloudapi.com"
 	// LKEAPDefaultRegion RunRerank 支持的地域，默认广州
 	LKEAPDefaultRegion = "ap-guangzhou"
 	// LKEAPDefaultRerankModel 默认 rerank 模型名
@@ -23,7 +23,22 @@ const (
 )
 
 // Config contains resolved connection parameters for the SDK client.
-type Config struct{ SecretID, SecretKey, Region, Model, Endpoint, Scheme string }
+type Config struct {
+	SecretID, SecretKey, Region, Model, BaseURL string
+	Transport                                   http.RoundTripper
+}
+
+type serviceTransport struct {
+	address *url.URL
+	base    http.RoundTripper
+}
+
+func (t serviceTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if !strings.EqualFold(req.URL.Scheme, t.address.Scheme) || !strings.EqualFold(req.URL.Host, t.address.Host) {
+		return nil, fmt.Errorf("LKEAP request redirected outside the configured service")
+	}
+	return t.base.RoundTrip(req)
+}
 
 // lkeapClient calls Tencent Cloud's RunRerank action through the official
 // SDK, which owns the TC3 signing this API requires. It implements
@@ -45,23 +60,28 @@ func New(config Config) (api.Reranker, error) {
 	if region == "" {
 		region = LKEAPDefaultRegion
 	}
-	if config.Endpoint == "" {
-		config.Endpoint = LKEAPRerankEndpoint
-	}
-	if config.Scheme == "" {
-		config.Scheme = "HTTPS"
+	address, err := url.Parse(config.BaseURL)
+	if err != nil || address.Host == "" || (address.Scheme != "https" && address.Scheme != "http") ||
+		address.User != nil || address.RawQuery != "" || address.Fragment != "" ||
+		(address.Path != "" && address.Path != "/") {
+		return nil, fmt.Errorf("Configure the root HTTP or HTTPS address of the LKEAP service")
 	}
 
 	credential := common.NewCredential(secretID, secretKey)
 	cpf := profile.NewClientProfile()
-	cpf.HttpProfile.Endpoint = config.Endpoint
-	cpf.HttpProfile.Scheme = config.Scheme
+	cpf.HttpProfile.Endpoint = address.Host
+	cpf.HttpProfile.Scheme = strings.ToUpper(address.Scheme)
 
 	client, err := lkeap.NewClient(credential, region, cpf)
 	if err != nil {
 		return nil, fmt.Errorf("create LKEAP client: %w", err)
 	}
 
+	transport := config.Transport
+	if transport == nil {
+		transport = api.HTTPClient.Transport
+	}
+	client.WithHttpTransport(serviceTransport{address: address, base: transport})
 	modelName := strings.TrimSpace(config.Model)
 	if modelName == "" {
 		modelName = LKEAPDefaultRerankModel

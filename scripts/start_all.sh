@@ -127,47 +127,6 @@ check_env_file() {
     return 0
 }
 
-# 安装Ollama（根据平台不同采用不同方法）
-install_ollama() {
-    # 检查是否为远程服务
-    get_ollama_base_url
-    
-    if [ $IS_REMOTE -eq 1 ]; then
-        log_info "检测到远程Ollama服务配置，无需在本地安装Ollama"
-        return 0
-    fi
-
-    log_info "本地Ollama未安装，正在安装..."
-    
-    OS=$(uname)
-    if [ "$OS" = "Darwin" ]; then
-        # Mac安装方式
-        log_info "检测到Mac系统，使用brew安装Ollama..."
-        if ! command -v brew &> /dev/null; then
-            # 通过安装包安装
-            log_info "Homebrew未安装，使用直接下载方式..."
-            curl -fsSL https://ollama.com/download/Ollama-darwin.zip -o ollama.zip
-            unzip ollama.zip
-            mv ollama /usr/local/bin
-            rm ollama.zip
-        else
-            brew install ollama
-        fi
-    else
-        # Linux安装方式
-        log_info "检测到Linux系统，使用安装脚本..."
-        curl -fsSL https://ollama.com/install.sh | sh
-    fi
-    
-    if [ $? -eq 0 ]; then
-        log_success "本地Ollama安装完成"
-        return 0
-    else
-        log_error "本地Ollama安装失败"
-        return 1
-    fi
-}
-
 # 获取Ollama基础URL，检查是否为远程服务
 get_ollama_base_url() {
 
@@ -196,9 +155,7 @@ start_ollama() {
     log_info "Ollama服务地址: $OLLAMA_URL"
     
     if [ $IS_REMOTE -eq 1 ]; then
-        log_info "检测到远程Ollama服务，将直接使用远程服务，不进行本地安装和启动"
-        # 检查远程服务是否可用
-        if curl -s "$OLLAMA_URL/api/tags" &> /dev/null; then
+        if curl --fail --silent --max-time 5 "$OLLAMA_URL/api/tags" >/dev/null; then
             log_success "远程Ollama服务可访问"
             return 0
         else
@@ -207,20 +164,15 @@ start_ollama() {
         fi
     fi
     
-    # 以下为本地服务的处理
-    # 检查Ollama是否已安装
-    if ! command -v ollama &> /dev/null; then
-        install_ollama
-        if [ $? -ne 0 ]; then
-            return 1
-        fi
-    fi
-
     # 检查Ollama服务是否已运行
-    if curl -s "http://localhost:$OLLAMA_PORT/api/tags" &> /dev/null; then
+    if curl --fail --silent --max-time 5 "http://localhost:$OLLAMA_PORT/api/tags" >/dev/null; then
         log_success "本地Ollama服务已经在运行，端口：$OLLAMA_PORT"
     else
-        log_info "启动本地Ollama服务..."
+        if ! command -v ollama >/dev/null; then
+            log_error "请安装 Ollama，或将 OLLAMA_BASE_URL 指向已部署的服务。"
+            return 1
+        fi
+        log_info "启动本地 Ollama 服务"
         # 注意：官方推荐使用 systemctl 或 launchctl 管理服务，直接后台运行仅用于临时场景
         systemctl restart ollama || (ollama serve > /dev/null 2>&1 < /dev/null &)
         
@@ -228,7 +180,7 @@ start_ollama() {
         MAX_RETRIES=30
         COUNT=0
         while [ $COUNT -lt $MAX_RETRIES ]; do
-            if curl -s "http://localhost:$OLLAMA_PORT/api/tags" &> /dev/null; then
+            if curl --fail --silent --max-time 5 "http://localhost:$OLLAMA_PORT/api/tags" >/dev/null; then
                 log_success "本地Ollama服务已成功启动，端口：$OLLAMA_PORT"
                 break
             fi

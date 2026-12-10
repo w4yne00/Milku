@@ -38,6 +38,7 @@ func TestCatalogMigrationBaseline(t *testing.T) {
 						Provider:  vendor.ID,
 						Model:     name,
 						ModelType: entry.Type,
+						BaseURL:   wireTestBaseURL(vendor.ID, entry.Type),
 					},
 				)
 				if err != nil {
@@ -68,11 +69,7 @@ func TestCatalogMigrationBaseline(t *testing.T) {
 									ModelName: name,
 									AppID:     "app",
 									AppSecret: "secret",
-									BaseURL: reachableBaseURL(
-										vendor.GetDefaultURL(
-											types.ModelTypeKnowledgeQA,
-										),
-									),
+									BaseURL:   reachableBaseURL(wireTestBaseURL(vendor.ID, types.ModelTypeKnowledgeQA)),
 								},
 								&api.Options{
 									MaxTokens:       256,

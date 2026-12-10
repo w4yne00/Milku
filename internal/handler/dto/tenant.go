@@ -11,18 +11,18 @@ import (
 // TenantResponse is the viewer-safe tenant profile shape. Secret-bearing
 // columns are omitted or redacted unless the caller has Admin+.
 type TenantResponse struct {
-	ID                  uint64                     `json:"id" extensions:"x-agent=workspace_id"`
-	Name                string                     `json:"name" extensions:"x-agent"`
-	Description         string                     `json:"description" extensions:"x-agent"`
-	Status              string                     `json:"status" extensions:"x-agent"`
-	RetrieverEngines    types.RetrieverEngines     `json:"retriever_engines"`
-	Business            string                     `json:"business"`
-	StorageQuota        int64                      `json:"storage_quota" extensions:"x-agent"`
-	StorageUsed         int64                      `json:"storage_used" extensions:"x-agent"`
-	ContextConfig       *types.ContextConfig       `json:"context_config,omitempty"`
-	WebSearchConfig     *types.WebSearchConfig     `json:"web_search_config,omitempty"`
-	ParserEngineConfig  *types.ParserEngineConfig  `json:"parser_engine_config,omitempty"`
-	Credentials         *types.CredentialsConfig   `json:"credentials,omitempty"`
+	ID                 uint64                    `json:"id" extensions:"x-agent=workspace_id"`
+	Name               string                    `json:"name" extensions:"x-agent"`
+	Description        string                    `json:"description" extensions:"x-agent"`
+	Status             string                    `json:"status" extensions:"x-agent"`
+	RetrieverEngines   types.RetrieverEngines    `json:"retriever_engines"`
+	Business           string                    `json:"business"`
+	StorageQuota       int64                     `json:"storage_quota" extensions:"x-agent"`
+	StorageUsed        int64                     `json:"storage_used" extensions:"x-agent"`
+	ContextConfig      *types.ContextConfig      `json:"context_config,omitempty"`
+	WebSearchConfig    *types.WebSearchConfig    `json:"web_search_config,omitempty"`
+	ParserEngineConfig *types.ParserEngineConfig `json:"parser_engine_config,omitempty"`
+
 	StorageEngineConfig *types.StorageEngineConfig `json:"storage_engine_config,omitempty"`
 	ChatHistoryConfig   *types.ChatHistoryConfig   `json:"chat_history_config,omitempty"`
 	RetrievalConfig     *types.RetrievalConfig     `json:"retrieval_config,omitempty"`
@@ -66,7 +66,7 @@ func NewTenantResponseWithRole(tenant *types.Tenant, role types.TenantRole) *Ten
 	if includeSecrets {
 		resp.WebSearchConfig = types.WebSearchConfigForResponse(tenant.WebSearchConfig, true)
 		resp.ParserEngineConfig = types.ParserEngineConfigForResponse(tenant.ParserEngineConfig, true)
-		resp.Credentials = types.CredentialsConfigForResponse(tenant.Credentials, true)
+
 		resp.StorageEngineConfig = types.StorageEngineConfigForResponse(tenant.StorageEngineConfig, true)
 	}
 	return resp

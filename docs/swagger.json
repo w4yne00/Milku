@@ -5692,110 +5692,6 @@
                 ]
             }
         },
-        "/initialization/ollama/download/progress/{taskId}": {
-            "get": {
-                "description": "获取Ollama模型下载任务的进度",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "初始化"
-                ],
-                "summary": "获取下载进度",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "任务ID",
-                        "name": "taskId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "下载进度",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_handler.DownloadTask"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "404": {
-                        "description": "任务不存在",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ]
-            }
-        },
-        "/initialization/ollama/download/tasks": {
-            "get": {
-                "description": "列出所有Ollama模型下载任务",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "初始化"
-                ],
-                "summary": "列出下载任务",
-                "responses": {
-                    "200": {
-                        "description": "任务列表",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/internal_handler.DownloadTask"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ]
-            }
-        },
         "/initialization/ollama/models": {
             "get": {
                 "description": "列出已安装的Ollama模型",
@@ -5869,60 +5765,6 @@
                 "responses": {
                     "200": {
                         "description": "模型状态",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "请求参数错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ]
-            }
-        },
-        "/initialization/ollama/models/download": {
-            "post": {
-                "description": "异步下载指定的Ollama模型",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "初始化"
-                ],
-                "summary": "下载Ollama模型",
-                "parameters": [
-                    {
-                        "description": "模型名称",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object",
-                            "properties": {
-                                "modelName": {
-                                    "type": "string"
-                                }
-                            }
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "下载任务信息",
                         "schema": {
                             "type": "object",
                             "additionalProperties": true
@@ -15689,41 +15531,6 @@
                 "x-agent-hint": "One catalog provider with the models it offers: model_name is what model_draft.model_name takes in open_page. Pass model_type to keep one kind, and keyword when the list is truncated."
             }
         },
-        "/models/weknoracloud/status": {
-            "get": {
-                "description": "检查当前空间的 WeKnoraCloud 凭证是否完好；needs_reinit=true 表示需要重新保存",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "WeKnoraCloud"
-                ],
-                "summary": "检查 WeKnoraCloud 凭证状态",
-                "responses": {
-                    "200": {
-                        "description": "凭证状态",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.WeKnoraCloudStatusResult"
-                        }
-                    },
-                    "500": {
-                        "description": "服务器错误",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ]
-            }
-        },
         "/models/{id}": {
             "get": {
                 "description": "根据ID获取模型详情",
@@ -16076,7 +15883,7 @@
                     "role": "admin",
                     "target": "model.get"
                 },
-                "x-agent-hint": "Copies a workspace-owned model configuration under a required new display_name. Choose model_id from model.list; builtin models cannot be copied. The upstream model name, connection parameters and saved credentials are copied on the backend; never request or resend credentials. The copy is not the default and does not change agent or knowledge base bindings. Active local models are reused without downloading again; copying an unfinished or failed local model starts a background download, so read the returned model_id with model.get until its status is active or download_failed."
+                "x-agent-hint": "Copies a workspace-owned model configuration under a required new display_name. Choose model_id from model.list; builtin models cannot be copied. The upstream model name, connection parameters and saved credentials are copied on the backend; never request or resend credentials. The copy is not the default and does not change agent or knowledge base bindings. Select an Ollama model installed on the configured service before copying it."
             }
         },
         "/models/{id}/credentials": {
@@ -24642,56 +24449,6 @@
                 ]
             }
         },
-        "/weknoracloud/credentials": {
-            "post": {
-                "description": "保存 APPID/APPSECRET 到当前空间配置（不自动创建模型）",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "WeKnoraCloud"
-                ],
-                "summary": "保存 WeKnoraCloud 凭证",
-                "parameters": [
-                    {
-                        "description": "{app_id, app_secret}",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "success: true",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.MessageResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "请求参数错误",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ]
-            }
-        },
         "/wiki-search": {
             "post": {
                 "description": "Cross-KB wiki search using the same POSIX regex ranking as single-KB wiki search",
@@ -26086,9 +25843,6 @@
                 "created_at": {
                     "type": "string",
                     "x-agent": true
-                },
-                "credentials": {
-                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.CredentialsConfig"
                 },
                 "deleted_at": {
                     "$ref": "#/definitions/gorm.DeletedAt"
@@ -28497,14 +28251,6 @@
                     "type": "string",
                     "maxLength": 255,
                     "minLength": 1
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_types.CredentialsConfig": {
-            "type": "object",
-            "properties": {
-                "weknoracloud": {
-                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.WeKnoraCloudCredentials"
                 }
             }
         },
@@ -36239,14 +35985,6 @@
                     "description": "Creation time",
                     "type": "string"
                 },
-                "credentials": {
-                    "description": "Credentials config: third-party provider credentials (e.g. WeKnoraCloud AppID/AppSecret)",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.CredentialsConfig"
-                        }
-                    ]
-                },
                 "default_settings": {
                     "description": "Default settings: the workspace's default model for each type and purpose",
                     "allOf": [
@@ -37210,34 +36948,6 @@
                 },
                 "volume_owner_fingerprint": {
                     "description": "VolumeOwnerFingerprint = sha256(provider + APIKey + APIURL).\nUsed to detect when the tenant switched to a different backend or\nAPI key, at which point the volume is no longer reachable and must\nbe recreated.",
-                    "type": "string"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_types.WeKnoraCloudCredentials": {
-            "type": "object",
-            "properties": {
-                "app_id": {
-                    "type": "string"
-                },
-                "app_secret": {
-                    "type": "string"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_types.WeKnoraCloudStatusResult": {
-            "type": "object",
-            "properties": {
-                "has_models": {
-                    "description": "是否已配置 WeKnoraCloud 凭证",
-                    "type": "boolean"
-                },
-                "needs_reinit": {
-                    "description": "是否需要重新初始化（凭证损坏）",
-                    "type": "boolean"
-                },
-                "reason": {
-                    "description": "需要重新初始化的原因",
                     "type": "string"
                 }
             }
@@ -39222,33 +38932,6 @@
                 },
                 "supported": {
                     "type": "boolean"
-                }
-            }
-        },
-        "internal_handler.DownloadTask": {
-            "type": "object",
-            "properties": {
-                "endTime": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "modelName": {
-                    "type": "string"
-                },
-                "progress": {
-                    "type": "number"
-                },
-                "startTime": {
-                    "type": "string"
-                },
-                "status": {
-                    "description": "pending, downloading, completed, failed",
-                    "type": "string"
                 }
             }
         },

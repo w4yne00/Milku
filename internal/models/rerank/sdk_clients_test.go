@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	modelruntime "github.com/Tencent/WeKnora/internal/models/runtime"
@@ -137,7 +136,7 @@ func TestLKEAPClientRequiresCredentials(t *testing.T) {
 func TestLKEAPClientTakesTheSecretKeyFromExtraConfig(t *testing.T) {
 	client, err := newLKEAPClient(
 		&RerankerConfig{APIKey: "AKIDxxx", ExtraConfig: map[string]string{"secret_key": "sk"}},
-		&modelruntime.Resolved{RemoteModel: "lke-reranker-base"},
+		&modelruntime.Resolved{BaseURL: "https://models.internal", RemoteModel: "lke-reranker-base"},
 	)
 	require.NoError(t, err)
 	require.NotNil(t, client)
@@ -147,7 +146,7 @@ func TestLKEAPClientFallsBackToTheDefaultModel(t *testing.T) {
 	upstream := newUpstream(t)
 	client, err := newLKEAPClient(
 		&RerankerConfig{APIKey: "AKIDxxx", AppSecret: "sk"},
-		&modelruntime.Resolved{},
+		&modelruntime.Resolved{BaseURL: upstream.url},
 	)
 	require.NoError(t, err)
 	_, err = client.Rerank(context.Background(), "q", []string{"d"})
@@ -165,17 +164,35 @@ func TestLKEAPClientRejectsAMissingScore(t *testing.T) {
 		_, _ = w.Write([]byte(`{"Response":{"ScoreList":[0.9,null],"RequestId":"r"}}`))
 	}))
 	defer server.Close()
-	savedEndpoint, savedScheme := lkeapEndpoint, lkeapScheme
-	lkeapEndpoint, lkeapScheme = strings.TrimPrefix(server.URL, "http://"), "HTTP"
-	t.Cleanup(func() { lkeapEndpoint, lkeapScheme = savedEndpoint, savedScheme })
 
 	client, err := newLKEAPClient(
 		&RerankerConfig{APIKey: "AKIDxxx", AppSecret: "sk"},
-		&modelruntime.Resolved{},
+		&modelruntime.Resolved{BaseURL: server.URL},
 	)
 	require.NoError(t, err)
 
 	_, err = client.Rerank(context.Background(), "q", []string{"d0", "d1"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "score is missing for document 1")
+}
+
+func TestLKEAPClientRejectsCrossOriginRedirect(t *testing.T) {
+	withRerankSSRFWhitelist(t, "127.0.0.1")
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		t.Error("rerank request reached a different service")
+		http.Error(w, "unexpected request", http.StatusForbidden)
+	}))
+	t.Cleanup(other.Close)
+	configured := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL, http.StatusTemporaryRedirect)
+	}))
+	t.Cleanup(configured.Close)
+
+	client, err := newLKEAPClient(
+		&RerankerConfig{APIKey: "AKIDxxx", AppSecret: "sk"},
+		&modelruntime.Resolved{BaseURL: configured.URL},
+	)
+	require.NoError(t, err)
+	_, err = client.Rerank(t.Context(), "q", []string{"d"})
+	require.ErrorContains(t, err, "redirected outside the configured service")
 }

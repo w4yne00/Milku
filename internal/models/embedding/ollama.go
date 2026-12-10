@@ -80,12 +80,6 @@ func NewOllamaEmbedder(baseURL,
 	}, nil
 }
 
-// ensureModelAvailable ensures that the model is available
-func (e *OllamaEmbedder) ensureModelAvailable(ctx context.Context) error {
-	logger.GetLogger(ctx).Infof("Ensuring model %s is available", e.modelName)
-	return e.ollamaService.EnsureModelAvailable(ctx, e.modelName)
-}
-
 func (e *OllamaEmbedder) SetSupportsDimensionOverride(supported bool) {
 	e.supportsDimensionOverride = supported
 }
@@ -106,11 +100,6 @@ func (e *OllamaEmbedder) Embed(ctx context.Context, text string) ([]float32, err
 
 // BatchEmbed converts multiple texts to vectors in batch
 func (e *OllamaEmbedder) BatchEmbed(ctx context.Context, texts []string) ([][]float32, error) {
-	// Ensure model is available
-	if err := e.ensureModelAvailable(ctx); err != nil {
-		return nil, err
-	}
-
 	// Create request
 	req := &ollamaapi.EmbedRequest{
 		Model:     e.modelName,

@@ -15,7 +15,7 @@ func TestCohereRerankCatalog(t *testing.T) {
 	v, ok := modelruntime.Get("cohere")
 	require.True(t, ok)
 	assert.Equal(t, []types.ModelType{types.ModelTypeRerank}, v.ModelTypes)
-	assert.Equal(t, "https://api.cohere.com/v2", v.GetDefaultURL(types.ModelTypeRerank))
+	assert.Equal(t, "", v.GetDefaultURL(types.ModelTypeRerank))
 	assert.Equal(t, "cohere", modelruntime.DetectByURL("https://api.cohere.com/v2/rerank"))
 	assert.Error(t, v.ValidateConfig(&providers.Config{ModelName: "rerank-v4.0-pro"}))
 	assert.NoError(t, v.ValidateConfig(&providers.Config{ModelName: "rerank-v4.0-pro", APIKey: "k"}))

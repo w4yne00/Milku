@@ -13,6 +13,7 @@ import (
 	modelruntime "github.com/Tencent/WeKnora/internal/models/runtime"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAliyunMultimodalEmbeddingsAreSelectable(t *testing.T) {
@@ -65,8 +66,8 @@ func TestProviderDTOIncludesEffectiveDefaultURLs(t *testing.T) {
 				}
 			}
 			if vendor.ID == providers.ZhipuID {
-				if got.DefaultURLs["asr"] != providers.ZhipuBaseURL {
-					t.Errorf("Zhipu ASR must prefill its own endpoint, got %q", got.DefaultURLs["asr"])
+				if got.DefaultURLs["asr"] != "" {
+					t.Errorf("Zhipu ASR must use an explicitly configured endpoint, got %q", got.DefaultURLs["asr"])
 				}
 				if len(got.Models) != 1 || got.Models[0].ID != "glm-asr-2512" {
 					t.Errorf("unexpected Zhipu ASR models: %+v", got.Models)
@@ -108,6 +109,10 @@ func listProvidersAs(t *testing.T, role types.TenantRole) []map[string]any {
 // so the vendor list must not hand it out either. Everything else on a vendor
 // is public product information and stays.
 func TestListModelProvidersHidesDefaultURLsFromViewers(t *testing.T) {
+	require.NoError(t, modelruntime.Reload([]byte(`{"providers":{"openai":{"base_url":"http://models.internal:8000/v1"}}}`), t.TempDir()))
+	t.Cleanup(func() {
+		require.NoError(t, modelruntime.Reload([]byte(`{}`), t.TempDir()))
+	})
 	for _, tc := range []struct {
 		name    string
 		role    types.TenantRole

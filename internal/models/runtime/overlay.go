@@ -149,6 +149,9 @@ func (rt *Runtime) applyOverlayValidated(data []byte, baseDir string, validate f
 		if id == "" {
 			return fmt.Errorf("provider id is empty")
 		}
+		if id == providers.WeKnoraCloudID {
+			continue
+		}
 		vendor, exists := next[id]
 		if !exists {
 			vendor = &Provider{Definition: &providers.Definition{
@@ -202,6 +205,11 @@ func applyOverlayProvider(v *Provider, p OverlayProvider, baseDir string) error 
 			return fmt.Errorf("unknown api %q", p.API)
 		}
 		v.API = p.API
+	}
+	if len(p.BaseURLs) > 0 || p.BaseURL != "" {
+		if v.DefaultBaseURLs == nil {
+			v.DefaultBaseURLs = make(map[types.ModelType]string)
+		}
 	}
 	if p.BaseURL != "" {
 		v.DefaultBaseURLs[types.ModelTypeKnowledgeQA] = interpolateEnv(p.BaseURL)

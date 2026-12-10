@@ -13,8 +13,8 @@ import (
 	"github.com/Tencent/WeKnora/internal/models/asr"
 	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/models/embedding"
-	"github.com/Tencent/WeKnora/internal/models/providers"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
+	modelruntime "github.com/Tencent/WeKnora/internal/models/runtime"
 	"github.com/Tencent/WeKnora/internal/models/utils/ollama"
 	"github.com/Tencent/WeKnora/internal/models/vlm"
 	"github.com/Tencent/WeKnora/internal/types"
@@ -66,85 +66,35 @@ func (s *modelService) decryptAppSecret(encrypted string) string {
 	return encrypted
 }
 
-// resolveWeKnoraCloudCredentials 为 WeKnoraCloud 厂商模型补全 AppID/AppSecret。
-// 当模型自身参数中未存储凭证时，自动从空间配置中获取（SaveCredentials 保存的凭证）。
-func (s *modelService) resolveWeKnoraCloudCredentials(ctx context.Context, params *types.ModelParameters) (appID, appSecret string) {
-	appID = params.AppID
-	appSecret = s.decryptAppSecret(params.AppSecret)
-
-	if params.Provider != providers.WeKnoraCloudID {
-		return
-	}
-	if appID != "" && appSecret != "" {
-		return
-	}
-
-	if s.tenantService == nil {
-		return
-	}
-	creds := s.tenantService.GetWeKnoraCloudCredentials(ctx)
-	if creds == nil {
-		return
-	}
-	if appID == "" {
-		appID = creds.AppID
-	}
-	if appSecret == "" {
-		appSecret = creds.AppSecret
-	}
-	return
-}
-
-// CreateModel creates a new model in the repository
-// For local models, it initiates an asynchronous download process
-// Remote models are immediately set to active status
+// CreateModel registers a configured service or an already installed Ollama model.
 func (s *modelService) CreateModel(ctx context.Context, model *types.Model) error {
-	logger.Infof(ctx, "Creating model: %s, type: %s, source: %s", model.Name, model.Type, model.Source)
-
-	// Handle remote models (e.g., OpenAI, Azure)
-	if model.Source == types.ModelSourceRemote {
-		logger.Info(ctx, "Remote model detected, setting status to active")
-		model.Status = types.ModelStatusActive
-
-		logger.Info(ctx, "Saving remote model to repository")
-		err := s.repo.Create(ctx, model)
-		if err != nil {
-			logger.ErrorWithFields(ctx, err, map[string]interface{}{
-				"model_name": model.Name,
-				"model_type": model.Type,
-			})
-			return err
-		}
-
-		logger.Infof(ctx, "Remote model created successfully: %s", model.ID)
-		return nil
-	}
-
-	// Handle local models (e.g., Ollama)
-	logger.Info(ctx, "Local model detected, setting status to downloading")
-	model.Status = types.ModelStatusDownloading
-
-	logger.Info(ctx, "Saving local model to repository")
-	err := s.repo.Create(ctx, model)
-	if err != nil {
-		logger.ErrorWithFields(ctx, err, map[string]interface{}{
-			"model_name": model.Name,
-			"model_type": model.Type,
-		})
+	if err := s.validateModelRegistration(ctx, model, nil); err != nil {
 		return err
 	}
+	model.Status = types.ModelStatusActive
+	return s.repo.Create(ctx, model)
+}
 
-	s.downloadModelAsync(ctx, model)
-
-	logger.Infof(ctx, "Model creation initiated successfully: %s", model.ID)
+func (s *modelService) validateModelRegistration(ctx context.Context, model, previous *types.Model) error {
+	model.Source = types.ModelSource(strings.ToLower(strings.TrimSpace(string(model.Source))))
+	if err := modelruntime.ValidateModelServiceAddress(model); err != nil {
+		return apperrors.NewBadRequestError(err.Error())
+	}
+	if model.NeedsOllamaRegistrationCheck(previous) {
+		if err := s.ollamaService.CheckRegistration(ctx, model.Name); err != nil {
+			return apperrors.NewBadRequestError(err.Error())
+		}
+		model.Status = types.ModelStatusActive
+	} else if model.Source == types.ModelSourceRemote && !model.UsesOllama() &&
+		(model.Status == types.ModelStatusDownloading || model.Status == types.ModelStatusDownloadFailed) {
+		model.Status = types.ModelStatusActive
+	}
 	return nil
 }
 
 // CopyModel clones a tenant-owned model. The stored name stays the upstream
 // model identifier. displayName is the label chosen by the caller. Credentials
 // are copied from the source row because list responses never include them.
-// An active local model is already present, so the copy does not download it
-// again. A local model that is still downloading or failed starts a pull.
 func (s *modelService) CopyModel(ctx context.Context, sourceID, displayName string) (*types.Model, error) {
 	sourceID = strings.TrimSpace(sourceID)
 	if sourceID == "" {
@@ -188,50 +138,14 @@ func (s *modelService) CopyModel(ctx context.Context, sourceID, displayName stri
 	}
 	logger.Infof(ctx, "Copying model %s as %q", source.ID, displayName)
 
-	// Remote rows, and local rows that already finished downloading, are
-	// configuration copies. Only a local row that is not active needs a pull.
-	if model.Source != types.ModelSourceLocal || source.Status == types.ModelStatusActive {
-		model.Status = types.ModelStatusActive
-		if err := s.repo.Create(ctx, model); err != nil {
-			logger.ErrorWithFields(ctx, err, map[string]interface{}{
-				"model_id":   source.ID,
-				"model_name": model.Name,
-			})
-			return nil, err
-		}
-		return model, nil
-	}
-
-	model.Status = types.ModelStatusDownloading
-	if err := s.repo.Create(ctx, model); err != nil {
-		logger.ErrorWithFields(ctx, err, map[string]interface{}{
-			"model_id":   source.ID,
-			"model_name": model.Name,
-		})
+	if err := s.validateModelRegistration(ctx, model, source); err != nil {
 		return nil, err
 	}
-	s.downloadModelAsync(ctx, model)
+	model.Status = types.ModelStatusActive
+	if err := s.repo.Create(ctx, model); err != nil {
+		return nil, err
+	}
 	return model, nil
-}
-
-func (s *modelService) downloadModelAsync(ctx context.Context, model *types.Model) {
-	logger.Infof(ctx, "Starting background download for model: %s", model.Name)
-	newCtx := logger.CloneContext(ctx)
-	go func() {
-		logger.Info(newCtx, "Background download started")
-		err := s.ollamaService.PullModel(newCtx, model.Name)
-		if err != nil {
-			logger.ErrorWithFields(newCtx, err, map[string]interface{}{
-				"model_name": model.Name,
-			})
-			model.Status = types.ModelStatusDownloadFailed
-		} else {
-			logger.Infof(newCtx, "Model download completed successfully: %s", model.Name)
-			model.Status = types.ModelStatusActive
-		}
-		logger.Infof(newCtx, "Updating model status to: %s", model.Status)
-		s.repo.Update(newCtx, model)
-	}()
 }
 
 func cloneModelParameters(params types.ModelParameters) (types.ModelParameters, error) {
@@ -275,23 +189,21 @@ func (s *modelService) GetModelByID(ctx context.Context, id string) (*types.Mode
 
 	logger.Infof(ctx, "Model found, name: %s, status: %s", model.Name, model.Status)
 
-	// Check model status
-	if model.Status == types.ModelStatusActive {
+	if modelCanBeLoaded(model) {
 		return model, nil
-	}
-
-	if model.Status == types.ModelStatusDownloading {
-		logger.Warn(ctx, "Model is currently downloading")
-		return nil, errors.New("model is currently downloading")
-	}
-
-	if model.Status == types.ModelStatusDownloadFailed {
-		logger.Error(ctx, "Model download failed")
-		return nil, errors.New("model download failed")
 	}
 
 	logger.Error(ctx, "Model status is abnormal")
 	return nil, errors.New("abnormal model status")
+}
+
+func modelCanBeLoaded(model *types.Model) bool {
+	if model.Status == types.ModelStatusActive {
+		return true
+	}
+	// Ollama checks the installed model at inference time.
+	return model.UsesOllama() &&
+		(model.Status == types.ModelStatusDownloading || model.Status == types.ModelStatusDownloadFailed)
 }
 
 // ListModels returns all models belonging to the tenant
@@ -309,6 +221,13 @@ func (s *modelService) ListModels(ctx context.Context) ([]*types.Model, error) {
 		})
 		return nil, err
 	}
+	available := make([]*types.Model, 0, len(models))
+	for _, model := range models {
+		if model != nil && modelruntime.ValidateServiceProvider(model.Parameters.Provider, model.Parameters.BaseURL) == nil {
+			available = append(available, model)
+		}
+	}
+	models = available
 	// GetModelByID is left alone: its result is written back by UpdateModel,
 	// and this overlay must never be persisted.
 	if settings := s.workspaceDefaultSettings(ctx, tenantID); settings != nil {
@@ -360,6 +279,10 @@ func (s *modelService) UpdateModel(ctx context.Context, model *types.Model) erro
 		model.TenantID = existingModel.TenantID
 		model.IsBuiltin = true
 		model.ManagedBy = ""
+	}
+
+	if err := s.validateModelRegistration(ctx, model, existingModel); err != nil {
+		return err
 	}
 
 	// Update model in repository
@@ -606,9 +529,7 @@ func (s *modelService) GetEmbeddingModel(ctx context.Context, modelId string) (e
 
 	logger.Infof(ctx, "Getting embedding model: %s, source: %s", model.Name, model.Source)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	embedder, err := embedding.NewEmbedder(embedding.ConfigFromModel(model, appID, appSecret), s.pooler, s.ollamaService)
+	embedder, err := embedding.NewEmbedder(embedding.ConfigFromModel(model, model.Parameters.AppID, s.decryptAppSecret(model.Parameters.AppSecret)), s.pooler, s.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,
@@ -646,16 +567,14 @@ func (s *modelService) GetEmbeddingModelForTenant(ctx context.Context, modelId s
 		return nil, ErrModelNotFound
 	}
 
-	if model.Status != types.ModelStatusActive {
+	if !modelCanBeLoaded(model) {
 		logger.Errorf(ctx, "Model is not active, status: %s", model.Status)
 		return nil, errors.New("model is not active")
 	}
 
 	logger.Infof(ctx, "Getting cross-tenant embedding model: %s, source: %s, tenant: %d", model.Name, model.Source, tenantID)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	embedder, err := embedding.NewEmbedder(embedding.ConfigFromModel(model, appID, appSecret), s.pooler, s.ollamaService)
+	embedder, err := embedding.NewEmbedder(embedding.ConfigFromModel(model, model.Parameters.AppID, s.decryptAppSecret(model.Parameters.AppSecret)), s.pooler, s.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,
@@ -683,9 +602,7 @@ func (s *modelService) GetRerankModel(ctx context.Context, modelId string) (rera
 
 	logger.Infof(ctx, "Getting rerank model: %s, source: %s", model.Name, model.Source)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	reranker, err := rerank.NewReranker(rerank.ConfigFromModel(model, appID, appSecret))
+	reranker, err := rerank.NewReranker(rerank.ConfigFromModel(model, model.Parameters.AppID, s.decryptAppSecret(model.Parameters.AppSecret)))
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,
@@ -726,9 +643,7 @@ func (s *modelService) GetChatModel(ctx context.Context, modelId string) (chat.C
 
 	logger.Infof(ctx, "Getting chat model: %s, source: %s", model.Name, model.Source)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	chatModel, err := chat.NewChat(chat.ConfigFromModel(model, appID, appSecret), s.ollamaService)
+	chatModel, err := chat.NewChat(chat.ConfigFromModel(model, model.Parameters.AppID, s.decryptAppSecret(model.Parameters.AppSecret)), s.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,
@@ -763,9 +678,7 @@ func (s *modelService) GetVLMModel(ctx context.Context, modelId string) (vlm.VLM
 
 	logger.Infof(ctx, "Getting VLM model: %s, source: %s", model.Name, model.Source)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	vlmModel, err := vlm.NewVLM(vlm.ConfigFromModel(model, appID, appSecret), s.ollamaService)
+	vlmModel, err := vlm.NewVLM(vlm.ConfigFromModel(model, model.Parameters.AppID, s.decryptAppSecret(model.Parameters.AppSecret)), s.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,

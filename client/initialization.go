@@ -216,7 +216,9 @@ func (c *Client) CheckOllamaModels(ctx context.Context, models []string) (map[st
 	return result.Data, nil
 }
 
-// DownloadOllamaModel starts downloading an Ollama model
+// DownloadOllamaModel starts downloading an Ollama model.
+//
+// Deprecated: Register an installed model when using a Milku server.
 func (c *Client) DownloadOllamaModel(ctx context.Context, modelName string) (*DownloadTask, error) {
 	req := map[string]string{"model": modelName}
 	resp, err := c.doRequest(ctx, http.MethodPost, "/api/v1/initialization/ollama/models/download", req, nil)
@@ -233,7 +235,9 @@ func (c *Client) DownloadOllamaModel(ctx context.Context, modelName string) (*Do
 	return result.Data, nil
 }
 
-// GetOllamaDownloadProgress gets the download progress of an Ollama model
+// GetOllamaDownloadProgress gets the download progress of an Ollama model.
+//
+// Deprecated: Register an installed model when using a Milku server.
 func (c *Client) GetOllamaDownloadProgress(ctx context.Context, taskID string) (*DownloadTask, error) {
 	resp, err := c.doRequest(ctx, http.MethodGet, fmt.Sprintf("/api/v1/initialization/ollama/download/progress/%s", taskID), nil, nil)
 	if err != nil {
@@ -249,7 +253,9 @@ func (c *Client) GetOllamaDownloadProgress(ctx context.Context, taskID string) (
 	return result.Data, nil
 }
 
-// ListOllamaDownloadTasks lists all Ollama download tasks
+// ListOllamaDownloadTasks lists all Ollama download tasks.
+//
+// Deprecated: Register an installed model when using a Milku server.
 func (c *Client) ListOllamaDownloadTasks(ctx context.Context) ([]*DownloadTask, error) {
 	resp, err := c.doRequest(ctx, http.MethodGet, "/api/v1/initialization/ollama/download/tasks", nil, nil)
 	if err != nil {

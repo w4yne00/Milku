@@ -298,6 +298,7 @@ func (s *sessionService) selectChatModelID(
 
 	permissions := kbReadPermissions(ctx, s.kbShareService)
 	var firstKB *types.KnowledgeBase
+	var hasRetiredBinding bool
 	for _, kbID := range knowledgeBaseIDs {
 		kb, err := s.knowledgeBaseService.GetKnowledgeBaseByID(ctx, kbID)
 		if err != nil || kb == nil {
@@ -318,6 +319,7 @@ func (s *sessionService) selectChatModelID(
 		modelCtx := types.WithExecutionTenant(ctx, kb.TenantID)
 		model, err := s.modelService.GetModelByID(modelCtx, kb.SummaryModelID)
 		if model != nil && modelruntime.ValidateServiceProvider(model.Parameters.Provider, model.Parameters.BaseURL) != nil {
+			hasRetiredBinding = true
 			continue
 		}
 		if firstKB == nil {
@@ -329,6 +331,9 @@ func (s *sessionService) selectChatModelID(
 	}
 	if firstKB != nil && firstKB.SummaryModelID != "" {
 		return firstKB.SummaryModelID, firstKB.TenantID, nil
+	}
+	if hasRetiredBinding {
+		return "", 0, stderrors.New("Select an authorized chat model in the knowledge base settings")
 	}
 
 	models, err := s.modelService.ListModels(ctx)

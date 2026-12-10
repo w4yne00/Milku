@@ -157,7 +157,7 @@ type CopyModelRequest struct {
 // @Security     Bearer
 // @Security     ApiKeyAuth
 // @x-agent {"id":"model.copy","risk":"write","role":"admin","target":"model.get","label":"name"}
-// @x-agent-hint "Copies a workspace-owned model configuration under a required new display_name. Choose model_id from model.list; builtin models cannot be copied. The upstream model name, connection parameters and saved credentials are copied on the backend; never request or resend credentials. The copy is not the default and does not change agent or knowledge base bindings. Active local models are reused without downloading again; copying an unfinished or failed local model starts a background download, so read the returned model_id with model.get until its status is active or download_failed."
+// @x-agent-hint "Copies a workspace-owned model configuration under a required new display_name. Choose model_id from model.list; builtin models cannot be copied. The upstream model name, connection parameters and saved credentials are copied on the backend; never request or resend credentials. The copy is not the default and does not change agent or knowledge base bindings. Select an Ollama model installed on the configured service before copying it."
 // @Router       /models/{id}/copy [post]
 func (h *ModelHandler) CopyModel(c *gin.Context) {
 	ctx := c.Request.Context()

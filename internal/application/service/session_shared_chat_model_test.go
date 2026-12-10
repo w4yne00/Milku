@@ -209,3 +209,15 @@ func TestSharedKBRemoteModelPriority(t *testing.T) {
 	require.Equal(t, "owner-model", id)
 	require.Equal(t, uint64(1), tenant)
 }
+
+func TestRetiredKBChatModelDoesNotUseWorkspaceDefault(t *testing.T) {
+	ctx, svc, models := sharedChatFixture()
+	models.modelsByID["owner-model"].Parameters.Provider = "weknoracloud"
+	workspaceModel := models.modelsByID["caller-model"]
+	workspaceModel.Status = types.ModelStatusActive
+	models.availableModels = []*types.Model{workspaceModel}
+
+	id, _, err := svc.resolveChatModelID(ctx, &types.QARequest{}, []string{"shared"}, nil)
+	require.Empty(t, id)
+	require.ErrorContains(t, err, "knowledge base settings")
+}

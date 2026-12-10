@@ -35,8 +35,10 @@ func (s *stubCopyModelRepo) List(context.Context, uint64, types.ModelType, types
 	return s.listed, nil
 }
 
-func (s *stubCopyModelRepo) Update(context.Context, *types.Model) error {
+func (s *stubCopyModelRepo) Update(_ context.Context, model *types.Model) error {
 	s.updates++
+	saved := *model
+	s.source = &saved
 	return nil
 }
 

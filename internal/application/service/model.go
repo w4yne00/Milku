@@ -85,6 +85,9 @@ func (s *modelService) validateModelRegistration(ctx context.Context, model, pre
 			return apperrors.NewBadRequestError(err.Error())
 		}
 		model.Status = types.ModelStatusActive
+	} else if model.Source == types.ModelSourceRemote && !model.UsesOllama() &&
+		(model.Status == types.ModelStatusDownloading || model.Status == types.ModelStatusDownloadFailed) {
+		model.Status = types.ModelStatusActive
 	}
 	return nil
 }

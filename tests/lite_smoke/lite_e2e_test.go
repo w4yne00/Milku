@@ -25,7 +25,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const embeddingDims = 8
+const (
+	embeddingDims         = 8
+	smokeKnowledgePassage = "configures the zero-dependency Lite retrieval engine."
+)
 
 type syncBuffer struct {
 	mu  sync.Mutex
@@ -349,7 +352,7 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	docContent := strings.Join([]string{
 		"# Aurora Borealis Deployment Guide",
 		"",
-		"Codename **Helios-7492** configures the zero-dependency Lite retrieval engine.",
+		"Codename **Helios-7492** " + smokeKnowledgePassage,
 		"离线单二进制架构内置 SQLite 向量检索与 FTS5 双字分词全文索引，无需外部容器依赖。",
 	}, "\n")
 	knowledgeID := uploadMarkdownDocument(t, client, baseURL, token, kbID, "helios-guide.md", docContent)
@@ -538,6 +541,28 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	}
 }
 
+func TestSmokeModelOmitsKnowledgeAnswerWithoutRetrievedContext(t *testing.T) {
+	modelServer := startLoopbackOpenAIServer(t)
+	payload := `{
+		"model": "smoke-chat-v1",
+		"stream": true,
+		"messages": [{"role": "user", "content": "What codename configures the Lite retrieval engine?"}]
+	}`
+	req, err := http.NewRequestWithContext(
+		t.Context(), http.MethodPost, modelServer.URL+"/v1/chat/completions", strings.NewReader(payload),
+	)
+	require.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer sk-smoke-local")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := modelServer.Client().Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	reply, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	require.NotContains(t, string(reply), "Helios-7492")
+}
+
 func startLoopbackOpenAIServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -607,17 +632,17 @@ func startLoopbackOpenAIServer(t *testing.T) *httptest.Server {
 			return
 		}
 
-		reply := "Helios-7492 configures the zero-dependency WeKnora Lite retrieval engine."
-		parts := []string{"Helios-7492 ", "configures WeKnora Lite."}
+		parts := []string{"No matching document context."}
 		for _, m := range req.Messages {
 			text := fmt.Sprint(m.Content)
 			if m.Role == "user" && strings.Contains(text, "equipment inspection moved to Monday") {
-				reply = "Inspection: Monday at 09:30."
-				parts = []string{reply}
+				parts = []string{"Inspection: Monday at 09:30."}
 				break
 			}
-			if strings.Contains(text, "rewrite") || strings.Contains(text, "改写") {
-				reply = "What codename configures Helios-7492?"
+			if strings.Contains(text, smokeKnowledgePassage) {
+				parts = []string{"Helios-7492 ", "configures WeKnora Lite."}
+			} else if !req.Stream && (strings.Contains(text, "rewrite") || strings.Contains(text, "改写")) {
+				parts = []string{"What is the codename of the Lite retrieval engine?"}
 			}
 		}
 
@@ -631,7 +656,7 @@ func startLoopbackOpenAIServer(t *testing.T) *httptest.Server {
 				"choices": []map[string]any{{
 					"index":         0,
 					"finish_reason": "stop",
-					"message":       map[string]string{"role": "assistant", "content": reply},
+					"message":       map[string]string{"role": "assistant", "content": strings.Join(parts, "")},
 				}},
 			})
 			return

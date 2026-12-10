@@ -59,6 +59,34 @@ func TestUpdateRemoteModelToOllamaChecksInstallation(t *testing.T) {
 	require.Zero(t, repo.updates)
 }
 
+func TestUpdateLegacyOllamaModelToRemoteKeepsItsIDUsable(t *testing.T) {
+	for _, status := range []types.ModelStatus{types.ModelStatusDownloading, types.ModelStatusDownloadFailed} {
+		t.Run(string(status), func(t *testing.T) {
+			local := &types.Model{
+				ID:       "office",
+				TenantID: 7,
+				Name:     "office-chat",
+				Type:     types.ModelTypeKnowledgeQA,
+				Source:   types.ModelSourceLocal,
+				Status:   status,
+			}
+			repo := &stubCopyModelRepo{source: local}
+			models := NewModelService(repo, nil, nil, nil, nil, nil)
+			ctx := context.WithValue(t.Context(), types.TenantIDContextKey, local.TenantID)
+
+			remote := *local
+			remote.Source = types.ModelSourceRemote
+			remote.Parameters.BaseURL = "http://models.internal:8000/v1"
+			require.NoError(t, models.UpdateModel(ctx, &remote))
+
+			saved, err := models.GetModelByID(ctx, local.ID)
+			require.NoError(t, err)
+			require.Equal(t, types.ModelSourceRemote, saved.Source)
+			require.Equal(t, types.ModelStatusActive, saved.Status)
+		})
+	}
+}
+
 func TestListModelsOmitsRetiredCloudRows(t *testing.T) {
 	repo := &stubCopyModelRepo{listed: []*types.Model{
 		{ID: "legacy", Parameters: types.ModelParameters{Provider: "weknoracloud"}},

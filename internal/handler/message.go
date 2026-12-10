@@ -102,6 +102,9 @@ func (h *MessageHandler) attachPendingPrompts(ctx context.Context, sessionID str
 	ids := make([]string, 0, len(messages))
 	for _, m := range messages {
 		ids = append(ids, m.ID)
+		if retired && m.Role == "assistant" && !m.IsCompleted {
+			m.RunState, m.IsCompleted = types.MessageRunStateInterrupted, true
+		}
 	}
 	if h.CollaborationStatuses != nil {
 		if rows, err := h.CollaborationStatuses(ctx, sessionID, ids); err == nil {
@@ -139,9 +142,6 @@ func (h *MessageHandler) attachPendingPrompts(ctx context.Context, sessionID str
 	byMessage := make(map[string]*types.Message, len(messages))
 	for _, m := range messages {
 		m.PromptHistory, m.PendingPrompt = nil, nil
-		if retired && m.RunState == types.MessageRunStateAwaitingInput {
-			m.RunState, m.IsCompleted = "", true
-		}
 		byMessage[m.ID] = m
 	}
 	for _, p := range rows {

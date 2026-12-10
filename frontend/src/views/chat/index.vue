@@ -105,7 +105,7 @@
                     -->
                         <div v-for="(session, index) in messagesList"
                             :key="session.id || `${session.role}-${session.created_at}-${index}`" class="msg-item-wrapper"
-                            :class="{ 'is-steer-prefix': session.steerForked, 'is-empty-segment': session.role === 'assistant' && !shouldRenderAssistantMessage(session) }">
+                            :class="{ 'is-steer-prefix': session.steerForked, 'is-empty-segment': session.role === 'assistant' && session.run_state !== 'interrupted' && !shouldRenderAssistantMessage(session) }">
                             <MessageTimestamp v-if="shouldShowConversationTimestamp(messagesList, index)"
                                 :value="session.created_at" />
 
@@ -148,6 +148,9 @@
                                     @regenerate="loadFollowUpSuggestions(session, true, true)"
                                     @impression="(set) => recordSuggestionEvent(session, set, 'impression')"
                                     @dismiss="(set) => dismissSuggestions(session, set)" />
+                            </div>
+                            <div v-if="isAutomationSession && session.run_state === 'interrupted'" class="message-row">
+                                <t-tag theme="warning" variant="light">{{ t('agentStream.collaboration.status.interrupted') }}</t-tag>
                             </div>
                         </div>
                         <div v-if="showGlobalTypingIndicator" class="chat-global-wait" role="status"
@@ -210,7 +213,8 @@
             </div>
         </div>
         <div v-for="tab in childTabs.tabs.value" :key="tab.id" v-show="childTabs.activeId.value === tab.id" class="chat-child-detail" role="tabpanel" :aria-label="tab.task.displayName">
-            <ChildAgentStream :key="tab.task.sessionId + ':' + tab.task.runId" :task="tab.task" :active="childTabs.activeId.value === tab.id" />
+            <ChildAgentStream :key="tab.task.sessionId + ':' + tab.task.runId" :task="tab.task" :active="childTabs.activeId.value === tab.id"
+                :read-only="isAutomationSession" />
         </div>
     </div>
     <KnowledgeBaseEditorModal v-if="!embeddedMode" :visible="uiStore.showKBEditorModal" :mode="uiStore.kbEditorMode"
@@ -1124,6 +1128,10 @@ const {
     onAfterMsgList: async () => {
         const version = chatLoadVersion;
         activitySessionId.value = String(session_id.value);
+        if (isAutomationSession.value) {
+            sessionActivity.update(activitySessionId.value, false);
+            return;
+        }
         for (const message of messagesList) {
             if (message.role === 'assistant' && message.is_completed && message.suggestionSet === undefined) {
                 void loadFollowUpSuggestions(message, false);

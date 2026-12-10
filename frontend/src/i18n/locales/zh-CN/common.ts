@@ -661,6 +661,9 @@ export default {
     expandSidebar: '展开侧边栏',
     logoutSuccess: '已退出登录',
     myChats: '我的对话',
+    scheduledChatHistory: '定时任务历史',
+    noScheduledChatHistory: '暂无历史定时任务会话。',
+    scheduledChatHistoryLoadFailed: '无法加载定时任务历史。',
     apiChats: 'API 会话',
     noSessions: '暂无对话'
   }

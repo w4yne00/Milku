@@ -71,6 +71,9 @@ export default {
     expandSidebar: 'Expand Sidebar',
     logoutSuccess: 'Logged out successfully',
     myChats: 'My chats',
+    scheduledChatHistory: 'Scheduled task history',
+    noScheduledChatHistory: 'No past scheduled task conversations.',
+    scheduledChatHistoryLoadFailed: 'Could not load scheduled task history.',
     apiChats: 'API sessions',
     noSessions: 'No conversations yet'
   },

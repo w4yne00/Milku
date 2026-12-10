@@ -149,6 +149,12 @@ const router = createRouter({
           redirect: { path: "/platform/knowledge-bases", query: {}, hash: "" }
         },
         {
+          path: "scheduled-chat-history",
+          name: "scheduledChatHistory",
+          component: () => import("../views/chat/ScheduledChatHistory.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
           path: "agents",
           name: "agentList",
           component: () => import("../views/agent/AgentList.vue"),

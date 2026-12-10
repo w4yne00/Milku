@@ -661,6 +661,9 @@ export default {
     expandSidebar: '사이드바 펼치기',
     logoutSuccess: '로그아웃되었습니다',
     myChats: '내 대화',
+    scheduledChatHistory: '예약 작업 기록',
+    noScheduledChatHistory: '이전 예약 작업 대화가 없습니다.',
+    scheduledChatHistoryLoadFailed: '예약 작업 기록을 불러오지 못했습니다.',
     apiChats: 'API 세션',
     noSessions: '대화가 없습니다'
   }

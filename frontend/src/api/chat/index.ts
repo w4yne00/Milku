@@ -1,10 +1,11 @@
 import { get, post, put, del, postChat, getDown, postUpload } from "../../utils/request";
 
 export type SessionKind = '' | 'assistant';
+export type ListedSessionKind = SessionKind | 'automation';
 
 export interface SessionSummary {
   id: string;
-  kind: SessionKind;
+  kind: ListedSessionKind;
   title: string;
   created_at: string;
   updated_at: string;
@@ -44,7 +45,7 @@ export async function transcribeVoice(
   return postUpload("/api/v1/sessions/transcriptions", form, undefined, { timeout: 120000 });
 }
 
-export async function getSessionsList(page: number, page_size: number, source?: string, kind?: SessionKind) {
+export async function getSessionsList(page: number, page_size: number, source?: string, kind?: ListedSessionKind) {
   const params = new URLSearchParams({ page: String(page), page_size: String(page_size) });
   if (source) {
     params.set("source", source);

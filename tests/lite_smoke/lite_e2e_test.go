@@ -165,6 +165,11 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 			doJSON(t, client, route.method, baseURL+"/api/v1"+route.path, token, nil, http.StatusNotFound, nil)
 		}
 		doJSON(t, client, http.MethodGet, baseURL+"/api/v1/notifications", token, nil, http.StatusOK, nil)
+		var archive struct{ Total int }
+		doJSON(t, client, http.MethodGet, baseURL+"/api/v1/sessions?kind=automation", token, nil, http.StatusOK, &archive)
+		require.Zero(t, archive.Total)
+		doJSON(t, client, http.MethodPost, baseURL+"/api/v1/sessions", token,
+			map[string]string{"kind": "automation", "title": "Retired task"}, http.StatusBadRequest, nil)
 	})
 
 	t.Run("offline integrations with an authenticated workspace owner", func(t *testing.T) {
@@ -516,8 +521,12 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	moveAndVerify(kbID, moveDstKBID, "reuse_vectors", moveIDs)
 
 	t.Run("restored GitLab schedule runs while legacy Agent work stays idle", func(t *testing.T) {
-		sourceID, publishNextRevision := registerScheduledGitLabSource(t, client, baseURL, token, kbID)
+		firstSync := time.Now().Add(5 * time.Second).Truncate(time.Second)
+		nextSync := firstSync.Add(40 * time.Second)
+		schedule := fmt.Sprintf("%d,%d * * * * *", firstSync.Second(), nextSync.Second())
+		sourceID, publishNextRevision := registerScheduledGitLabSource(t, client, baseURL, token, kbID, schedule)
 		waitForScheduledGitLabContent(t, client, baseURL, token, kbID, "Atlas-4017")
+		waitForScheduledGitLabSync(t, client, baseURL, token, sourceID, nextSync.Add(-15*time.Second))
 		stopLiteServer(t)
 
 		verifyLegacyAutomation := seedLegacyAutomation(t, dbPath, loginResp.ActiveTenant.ID, loginResp.User.ID)

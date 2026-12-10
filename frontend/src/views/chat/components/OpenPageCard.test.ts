@@ -41,13 +41,12 @@ function setup(link: unknown, initialPath = '/platform/knowledge-bases') {
   return { state, pushed, drafts, router }
 }
 
-test('an automation link in chat history cannot open the retired page', () => {
+test('an automation link in chat history opens the knowledge base list', () => {
   const link = { display_type: 'open_page', page: 'automations', label: 'Automations', automation_id: 'weekly' }
-  const { state, pushed } = setup(link)
-  assert.equal(pageLink.isAssistantPageLink(link), false)
-  assert.equal(state.location.value, null)
+  const { state, router } = setup(link, '/platform/chat/history')
+  assert.equal(pageLink.isAssistantPageLink(link), true)
   state.activate()
-  assert.deepEqual(pushed, [])
+  assert.equal(router.currentRoute.value.fullPath, '/platform/knowledge-bases')
 })
 
 test('opening a new-model link hands its form to the page, then navigates', () => {

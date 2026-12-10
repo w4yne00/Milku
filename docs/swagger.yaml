@@ -25961,9 +25961,10 @@ paths:
         type: integer
         x-agent: true
         x-agent-maximum: "20"
-      - description: 会话类型：空值仅普通会话；assistant 仅当前用户的助手会话
+      - description: 会话类型：空值仅普通会话；assistant 为本人的助手会话；automation 为本人的历史定时任务会话
         enum:
         - assistant
+        - automation
         in: query
         name: kind
         type: string

@@ -82,14 +82,30 @@ func TestRetiredSessionRestoresOpenPromptAsClosedHistory(t *testing.T) {
 		},
 	}
 	ctx := types.WithCaller(types.WithPrincipal(context.Background(), caller), types.Caller{TenantID: 1})
-	m := &types.Message{ID: "m1", RunState: types.MessageRunStateAwaitingInput}
+	m := &types.Message{ID: "m1", Role: "assistant", RunState: types.MessageRunStateAwaitingInput}
 	h.attachPendingPrompts(ctx, "legacy-schedule", []*types.Message{m})
 	require.Nil(t, m.PendingPrompt)
 	require.True(t, m.IsCompleted)
-	require.Empty(t, m.RunState)
+	require.Equal(t, types.MessageRunStateInterrupted, m.RunState)
 	require.Len(t, m.PromptHistory, 1)
 	require.Equal(t, types.AgentPromptCanceled, m.PromptHistory[0].Status)
 	require.Equal(t, types.AgentPromptSuspended, prompt.Status)
+}
+
+func TestRetiredSessionCompletesInterruptedReplies(t *testing.T) {
+	h := &MessageHandler{
+		IsRetiredAutomationSession: func(_ context.Context, _ uint64, sessionID string) (bool, error) {
+			return sessionID == "retired", nil
+		},
+	}
+	interrupted := &types.Message{ID: "interrupted", Role: "assistant", Content: "Partial report"}
+	interactive := &types.Message{ID: "interactive", Role: "assistant"}
+	h.attachPendingPrompts(context.Background(), "retired", []*types.Message{interrupted})
+	h.attachPendingPrompts(context.Background(), "active", []*types.Message{interactive})
+	require.True(t, interrupted.IsCompleted)
+	require.Equal(t, types.MessageRunStateInterrupted, interrupted.RunState)
+	require.Equal(t, "Partial report", interrupted.Content)
+	require.False(t, interactive.IsCompleted)
 }
 
 func TestAttachResolvedApprovalHistory(t *testing.T) {

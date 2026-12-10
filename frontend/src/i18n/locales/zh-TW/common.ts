@@ -661,6 +661,9 @@ export default {
     expandSidebar: '展開側邊欄',
     logoutSuccess: '已登出',
     myChats: '我的對話',
+    scheduledChatHistory: '排程任務紀錄',
+    noScheduledChatHistory: '沒有歷史排程任務對話。',
+    scheduledChatHistoryLoadFailed: '無法載入排程任務紀錄。',
     apiChats: 'API 會話',
     noSessions: '暫無對話'
   }

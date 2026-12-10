@@ -661,6 +661,9 @@ export default {
     expandSidebar: 'Развернуть боковую панель',
     logoutSuccess: 'Вы вышли из системы',
     myChats: 'Мои чаты',
+    scheduledChatHistory: 'История запланированных задач',
+    noScheduledChatHistory: 'Нет прошлых чатов запланированных задач.',
+    scheduledChatHistoryLoadFailed: 'Не удалось загрузить историю запланированных задач.',
     apiChats: 'Сессии API',
     noSessions: 'Пока нет диалогов'
   }

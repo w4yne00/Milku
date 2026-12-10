@@ -13,6 +13,7 @@ const ROUTE_TITLE_KEYS: Record<string, string> = {
   knowledgeBaseDetail: 'menu.knowledgeBase',
   home: 'menu.knowledgeBase',
   artifactLibrary: 'menu.artifacts',
+  scheduledChatHistory: 'menu.scheduledChatHistory',
   agentList: 'menu.agents',
   toolbox: 'toolbox.title',
   globalCreatChat: 'menu.newChat',

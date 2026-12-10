@@ -71,6 +71,9 @@ export default {
     expandSidebar: 'サイドバーを展開',
     logoutSuccess: 'ログアウトしました',
     myChats: 'マイチャット',
+    scheduledChatHistory: 'スケジュール済みタスクの履歴',
+    noScheduledChatHistory: '過去のスケジュール済みタスクの会話はありません。',
+    scheduledChatHistoryLoadFailed: 'タスクの履歴を読み込めませんでした。',
     apiChats: 'APIセッション',
     noSessions: '会話はまだありません'
   },

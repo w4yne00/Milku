@@ -2,7 +2,7 @@
   <div ref="rootElement" class="agent-stream-display" :class="{ 'is-embedded': embeddedMode, 'is-rag-mode': ragMode, 'is-steer-prefix': session?.steerForked }">
 
     <t-drawer v-if="selectedChild && !childAgentTabs" attach="body" :close-btn="true" :z-index="2000" :visible="true" :header="selectedChild.displayName" size="min(680px, 95vw)" :footer="false" @close="selectedChildId = ''">
-      <ChildAgentStream :key="selectedChild.id + ':' + selectedChild.runId" :task="selectedChild" />
+      <ChildAgentStream :key="selectedChild.id + ':' + selectedChild.runId" :task="selectedChild" :read-only="promptDock?.readOnlyPrompts?.value" />
     </t-drawer>
 
     <!-- Collapsed intermediate steps (tree root) -->

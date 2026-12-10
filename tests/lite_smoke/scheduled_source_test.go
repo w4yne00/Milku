@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func registerScheduledGitLabSource(t *testing.T, client *http.Client, baseURL, token, kbID string) (string, func()) {
+func registerScheduledGitLabSource(t *testing.T, client *http.Client, baseURL, token, kbID, schedule string) (string, func()) {
 	t.Helper()
 	const sourceToken = "smoke-docs-reader"
 	var updated atomic.Bool
@@ -62,7 +62,7 @@ func registerScheduledGitLabSource(t *testing.T, client *http.Client, baseURL, t
 		"knowledge_base_id": kbID,
 		"type":              "gitlab",
 		"name":              "Authorized operations documents",
-		"sync_schedule":     "*/2 * * * * *",
+		"sync_schedule":     schedule,
 		"sync_mode":         "incremental",
 		"status":            "active",
 		"config": map[string]any{
@@ -74,6 +74,31 @@ func registerScheduledGitLabSource(t *testing.T, client *http.Client, baseURL, t
 	}, http.StatusCreated, &created)
 	require.NotEmpty(t, created.ID)
 	return created.ID, func() { updated.Store(true) }
+}
+
+func waitForScheduledGitLabSync(t *testing.T, client *http.Client, baseURL, token, sourceID string, shutdownBy time.Time) {
+	t.Helper()
+	endpoint := baseURL + "/api/v1/datasource/" + sourceID
+	// Leave the server's full shutdown window before the next scheduled call.
+	for time.Now().Before(shutdownBy) {
+		var logs []struct {
+			Status    string
+			StartedAt time.Time `json:"started_at"`
+		}
+		doJSON(t, client, http.MethodGet, endpoint+"/logs?limit=1", token, nil, http.StatusOK, &logs)
+		if len(logs) == 1 && logs[0].Status == "success" {
+			// The terminal log is written before the data source's cursor.
+			var source struct {
+				LastSyncAt *time.Time `json:"last_sync_at"`
+			}
+			doJSON(t, client, http.MethodGet, endpoint, token, nil, http.StatusOK, &source)
+			if source.LastSyncAt != nil && !source.LastSyncAt.Before(logs[0].StartedAt) && time.Now().Before(shutdownBy) {
+				return
+			}
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	t.Fatal("GitLab sync did not finish before the shutdown window")
 }
 
 func waitForScheduledGitLabContent(t *testing.T, client *http.Client, baseURL, token, kbID, marker string) {

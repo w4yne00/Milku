@@ -507,7 +507,6 @@ export default {
       loadFailed: 'Не удалось загрузить'
     },
     automationTask: 'Автоматизация',
-    automationOpen: 'Открыть автоматизацию «{name}»',
     moreActions: 'Другие действия с диалогом',
     toggleSandboxPanel: 'Терминал песочницы',
     copySessionId: 'Копировать ID сессии',

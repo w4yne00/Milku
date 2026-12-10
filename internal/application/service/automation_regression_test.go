@@ -19,7 +19,7 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-func TestAutomationDelegatedExecutionKeepsIdentity(t *testing.T) {
+func TestRetiredAutomationDelegationCannotExecute(t *testing.T) {
 	for _, inherited := range []bool{false, true} {
 		t.Run(fmt.Sprintf("inherited=%t", inherited), func(t *testing.T) {
 			svc, agents, _, ctx := collaborationService(t)
@@ -53,26 +53,21 @@ func TestAutomationDelegatedExecutionKeepsIdentity(t *testing.T) {
 			called := false
 			svc.Bind(
 				&collaborationSessions{
-					run: func(child context.Context, req *types.QARequest, bus *event.EventBus) error {
+					run: func(context.Context, *types.QARequest, *event.EventBus) error {
 						called = true
-						require.Equal(t, via, types.ActingViaFromContext(child))
-						require.Equal(t, types.RunModeDeferred, req.Mode)
-						require.False(t, req.Mode.Attended(), "ask_user must stay unavailable")
-						_, _, err := automationOwner(child)
-						require.Error(t, err, "delegation must not bypass the automation management guard")
-						return complete(child, bus, event.AgentCompleteData{FinalAnswer: "done"})
+						return nil
 					},
 				},
 			)
 			g, err := svc.Runtime.Store.Read(ctx, scope)
 			require.NoError(t, err)
-			// A scheduler starts from its own context, not the parent's request context.
+			// A restarted worker must classify the saved identity before running the child.
 			_, err = svc.run(
 				context.Background(),
 				collaboration.Work{Scope: scope, Member: *g.Members[0], Run: *g.Members[0].Runs[0]},
 			)
-			require.NoError(t, err)
-			require.True(t, called)
+			require.EqualError(t, err, "scheduled Agent runs are unavailable")
+			require.False(t, called)
 		})
 	}
 }

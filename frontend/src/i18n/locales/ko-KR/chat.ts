@@ -507,7 +507,6 @@ export default {
       loadFailed: '불러오지 못했습니다'
     },
     automationTask: '자동화',
-    automationOpen: '자동화 「{name}」 열기',
     moreActions: '대화 추가 작업',
     toggleSandboxPanel: '샌드박스 터미널',
     copySessionId: '세션 ID 복사',

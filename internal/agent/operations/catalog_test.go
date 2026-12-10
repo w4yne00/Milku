@@ -25,6 +25,16 @@ func TestBuiltinCatalogIsValid(t *testing.T) {
 	}
 }
 
+func TestBuiltinCatalogKeepsDataSourceSyncWithoutAutomations(t *testing.T) {
+	catalog := Builtin()
+	assert.Empty(t, catalog.Find("", "automation"))
+	_, ok := catalog.Get("automation.run_now")
+	assert.False(t, ok)
+	sync, ok := catalog.Get("data_source.sync")
+	require.True(t, ok)
+	assert.Equal(t, RiskDestructive, sync.Risk)
+}
+
 func readOp(id, route string, params ...Param) Operation {
 	return Operation{
 		ID: id, Summary: "s", Risk: RiskRead, Method: http.MethodGet, Route: route, Params: params,
@@ -43,6 +53,7 @@ func TestNewCatalogRejectsUnsafeDeclarations(t *testing.T) {
 		"storage backends":        readOp("x.get", "/api/v1/storage-backends"),
 		"web search credentials":  readOp("x.get", "/api/v1/web-search-providers/:id/credentials", kb),
 		"im channels":             readOp("x.get", "/api/v1/im-channels"),
+		"retired automations":     readOp("x.list", "/api/v1/automations"),
 		"agent approvals":         readOp("x.get", "/api/v1/agent/tool-approvals"),
 		"memory":                  readOp("x.get", "/api/v1/memory/items"),
 		"a new area":              readOp("x.get", "/api/v1/something-new"),

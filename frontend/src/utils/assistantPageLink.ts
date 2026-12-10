@@ -9,7 +9,7 @@ export interface AssistantPageLink {
   display_type: 'open_page'
   page:
     | 'knowledge_base' | 'wiki' | 'agent_editor' | 'settings_models' | 'mcp_services'
-    | 'settings' | 'toolbox' | 'agents' | 'knowledge_bases' | 'organizations' | 'automations'
+    | 'settings' | 'toolbox' | 'agents' | 'knowledge_bases' | 'organizations'
   label: string
   detail?: string
   note?: string
@@ -17,7 +17,6 @@ export interface AssistantPageLink {
   knowledge_id?: string
   wiki_slug?: string
   agent_id?: string
-  automation_id?: string
   section?: string
   /** A tab inside a settings section, e.g. system-global's users. */
   panel?: string
@@ -42,8 +41,9 @@ export interface PageLinkLocation {
 }
 
 export function isAssistantPageLink(value: unknown): value is AssistantPageLink {
-  const link = value as AssistantPageLink | null
-  return !!link && link.display_type === 'open_page' && typeof link.page === 'string' && typeof link.label === 'string'
+  const link = value as { display_type?: unknown; page?: unknown; label?: unknown } | null
+  return !!link && link.display_type === 'open_page' && typeof link.page === 'string'
+    && link.page !== 'automations' && typeof link.label === 'string'
 }
 
 /** Where the link goes, using the deep links the pages already read. */
@@ -96,13 +96,6 @@ export function pageLinkLocation(link: AssistantPageLink): PageLinkLocation | nu
       return { path: '/platform/knowledge-bases', query: {} }
     case 'organizations':
       return { path: '/platform/organizations', query: {} }
-    case 'automations':
-      return {
-        path: link.automation_id
-          ? `/platform/automations/${encodeURIComponent(link.automation_id)}`
-          : '/platform/automations',
-        query: {},
-      }
     default:
       return null
   }

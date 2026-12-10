@@ -602,7 +602,7 @@ export default {
     steps: {
       assistant: {
         title: '認識 Milku 助手',
-        desc: '可以詢問 Milku 的版本、功能與設定，也可以結合目前頁面，以你的身分建立智慧代理、設定定時任務或整理知識。'
+        desc: '可以詢問 Milku 的版本、功能與設定，也可以結合目前頁面，以你的身分建立智慧代理或整理知識。'
       },
       done: {
         title: '一切就緒',
@@ -639,7 +639,6 @@ export default {
     sessionUnread: '有新回覆',
     knowledgeBase: '知識庫',
     agents: '智慧代理',
-    automations: '自動化',
     artifacts: '產物',
     organizations: '共享空間',
     newChat: '新對話',

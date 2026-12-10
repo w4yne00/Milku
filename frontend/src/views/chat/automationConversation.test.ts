@@ -5,6 +5,7 @@ import test from 'node:test'
 import { compileTemplate } from '@vue/compiler-sfc'
 import * as vue from 'vue'
 import ts from 'typescript'
+import { isHostApprovalEvent, isModelReview } from './components/hostApproval'
 
 const source = readFileSync(new URL('./index.vue', import.meta.url), 'utf8')
 const start = source.indexOf('<div class="input-container"')
@@ -43,15 +44,16 @@ function render(kind: string | null, embeddedMode = false) {
   }, []))
 }
 
-test('automation conversations replace the composer with a notice but retain prompt responses', () => {
+test('retired automation conversations have a notice and no composer or approval controls', () => {
   const rendered = render('automation')
   assert.ok(rendered.some(node => node.props?.class === 'automation-session-notice'))
-  assert.ok(rendered.some(node => node.type === 'PendingPromptDock'))
+  assert.ok(!rendered.some(node => node.type === 'PendingPromptDock'))
   assert.ok(!rendered.some(node => node.type === 'InputField'))
 })
 
 test('normal and embedded conversations keep their composer, while unknown sessions wait for metadata', () => {
   assert.ok(render('chat').some(node => node.type === 'InputField'))
+  assert.ok(render('chat').some(node => node.type === 'PendingPromptDock'))
   assert.ok(render(null, true).some(node => node.type === 'InputField'))
   assert.ok(!render(null).some(node => node.type === 'InputField'))
 })
@@ -66,5 +68,42 @@ test('automation history does not offer fork or rewind actions that lead back to
     })
     assert.equal(actions.forkAffordanceOf('message').canFork, !automation)
     assert.equal(actions.canRewindMessage('message'), !automation)
+  }
+})
+
+const timelineSource = readFileSync(new URL('./components/AgentStreamDisplay.vue', import.meta.url), 'utf8')
+function timelineFilter(readOnly: boolean, deferToolApprovals = false) {
+  const start = timelineSource.indexOf('const approvalEvent =')
+  const end = timelineSource.indexOf('const showRequestInfo', start)
+  const filter = timelineSource.slice(start, end)
+  return runInNewContext(ts.transpileModule(filter + '\nhidePromptFromTimeline', {}).outputText, {
+    props: { deferToolApprovals },
+    usePromptDock: () => ({ readOnlyPrompts: vue.ref(readOnly) }),
+    isHostApprovalEvent, isModelReview,
+  }) as (event: Record<string, unknown>) => boolean
+}
+
+const inlinePrompts = [
+  { type: 'agent_prompt_required', kind: 'ask_user' },
+  { type: 'agent_prompt_required', kind: 'secure_form' },
+  { type: 'mcp_oauth_required' },
+  { type: 'tool_approval_required' },
+]
+
+test('retired automation timelines hide pending prompts and retain completed prompt records', () => {
+  const hidden = timelineFilter(true)
+  for (const prompt of inlinePrompts) {
+    assert.equal(hidden(prompt), true, JSON.stringify(prompt))
+    assert.equal(hidden({ ...prompt, resolved: true }), false, JSON.stringify(prompt))
+  }
+  assert.equal(hidden({ type: 'tool_call', tool_name: 'search_knowledge' }), false)
+})
+
+test('normal chat and embed keep their usual prompt locations', () => {
+  const hiddenInChat = timelineFilter(false, true)
+  const hiddenInEmbed = timelineFilter(false)
+  for (const prompt of inlinePrompts) {
+    assert.equal(hiddenInChat(prompt), prompt.type === 'tool_approval_required', JSON.stringify(prompt))
+    assert.equal(hiddenInEmbed(prompt), false, JSON.stringify(prompt))
   }
 })

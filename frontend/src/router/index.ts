@@ -146,9 +146,7 @@ const router = createRouter({
         },
         {
           path: "automations/:automationId?",
-          name: "automationList",
-          component: () => import("../views/automation/AutomationList.vue"),
-          meta: { requiresInit: true, requiresAuth: true }
+          redirect: { path: "/platform/knowledge-bases", query: {}, hash: "" }
         },
         {
           path: "agents",

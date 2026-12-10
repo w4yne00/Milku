@@ -507,7 +507,6 @@ export default {
       loadFailed: '加载失败'
     },
     automationTask: '自动化',
-    automationOpen: '打开自动化「{name}」',
     moreActions: '更多对话操作',
     toggleSandboxPanel: '沙箱终端',
     copySessionId: '复制会话 ID',

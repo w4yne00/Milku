@@ -69,6 +69,29 @@ func TestAttachPendingPrompts(t *testing.T) {
 	assert.Equal(t, 1, repo.calls, "completed messages also restore approval history")
 }
 
+func TestRetiredSessionRestoresOpenPromptAsClosedHistory(t *testing.T) {
+	caller := types.Principal{Type: types.PrincipalWebUser, ID: "u1"}
+	prompt := &types.AgentPrompt{
+		ID: "p1", SessionID: "legacy-schedule", AssistantMessageID: "m1", UserID: caller.StorageID(),
+		TenantID: 1, Kind: types.AgentPromptKindAskUser, Status: types.AgentPromptSuspended,
+	}
+	h := &MessageHandler{
+		Prompts: &sessionPromptRepo{rows: []*types.AgentPrompt{prompt}},
+		IsRetiredAutomationSession: func(_ context.Context, tenantID uint64, sessionID string) (bool, error) {
+			return tenantID == 1 && sessionID == "legacy-schedule", nil
+		},
+	}
+	ctx := types.WithCaller(types.WithPrincipal(context.Background(), caller), types.Caller{TenantID: 1})
+	m := &types.Message{ID: "m1", RunState: types.MessageRunStateAwaitingInput}
+	h.attachPendingPrompts(ctx, "legacy-schedule", []*types.Message{m})
+	require.Nil(t, m.PendingPrompt)
+	require.True(t, m.IsCompleted)
+	require.Empty(t, m.RunState)
+	require.Len(t, m.PromptHistory, 1)
+	require.Equal(t, types.AgentPromptCanceled, m.PromptHistory[0].Status)
+	require.Equal(t, types.AgentPromptSuspended, prompt.Status)
+}
+
 func TestAttachResolvedApprovalHistory(t *testing.T) {
 	caller := types.Principal{Type: "user", ID: "u1"}
 	repo := &sessionPromptRepo{rows: []*types.AgentPrompt{

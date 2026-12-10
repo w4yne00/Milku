@@ -41,9 +41,13 @@ function setup(link: unknown, initialPath = '/platform/knowledge-bases') {
   return { state, pushed, drafts, router }
 }
 
-test('an automation link uses the clock icon', () => {
-  const { state } = setup({ display_type: 'open_page', page: 'automations', label: 'Automations', detail: 'Remind me' })
-  assert.equal(state.icon.value, 'time')
+test('an automation link in chat history cannot open the retired page', () => {
+  const link = { display_type: 'open_page', page: 'automations', label: 'Automations', automation_id: 'weekly' }
+  const { state, pushed } = setup(link)
+  assert.equal(pageLink.isAssistantPageLink(link), false)
+  assert.equal(state.location.value, null)
+  state.activate()
+  assert.deepEqual(pushed, [])
 })
 
 test('opening a new-model link hands its form to the page, then navigates', () => {

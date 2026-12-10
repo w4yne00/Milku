@@ -602,7 +602,7 @@ export default {
     steps: {
       assistant: {
         title: 'Milku 어시스턴트를 만나보세요',
-        desc: 'Milku의 버전, 기능, 설정에 대해 질문할 수 있습니다. 현재 페이지를 바탕으로 사용자의 권한 내에서 에이전트를 만들고, 작업을 예약하고, 지식을 정리할 수도 있습니다.'
+        desc: 'Milku의 버전, 기능, 설정에 대해 질문할 수 있습니다. 현재 페이지를 바탕으로 사용자의 권한 내에서 에이전트를 만들고 지식을 정리할 수도 있습니다.'
       },
       done: {
         title: '준비 완료',
@@ -639,7 +639,6 @@ export default {
     sessionUnread: '새 답변',
     knowledgeBase: '지식베이스',
     agents: '에이전트',
-    automations: '자동화',
     artifacts: '산출물',
     organizations: '공유 공간',
     newChat: '새 대화',

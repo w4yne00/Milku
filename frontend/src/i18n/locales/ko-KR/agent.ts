@@ -14,12 +14,12 @@ export default {
     },
     welcomeTitle: '무엇을 도와드릴까요?',
     agentWelcomeDesc: '이 에이전트의 설정을 확인하고, 모델을 변경하거나 검색할 수 있는 지식 베이스를 확인할 수 있습니다.',
-    welcomeDesc: 'Milku 사용법을 안내하고, 지식과 문서를 정리하며, 에이전트·도구·자동화 설정을 도와드릴 수 있습니다.',
+    welcomeDesc: 'Milku 사용법을 안내하고, 지식과 문서를 정리하며, 에이전트와 도구 설정을 도와드릴 수 있습니다.',
     help: {
       label: '어시스턴트 설명',
       title: 'Milku 어시스턴트가 할 수 있는 일',
       identity: '어시스턴트는 사용자 본인으로 동작합니다. 보고 수정할 수 있는 범위는 이 공간에서 가진 역할과 같으며, 그 권한을 넘지 않습니다.',
-      page: '열면 현재 페이지가 함께 붙습니다. 화면의 내용을 정리하고, 에이전트와 자동화를 설정하거나, 양식을 대신 채울 수 있습니다. 버튼을 누르거나 저장하지는 않습니다.',
+      page: '열면 현재 페이지가 함께 붙습니다. 화면의 내용을 정리하고, 에이전트를 설정하거나, 양식을 대신 채울 수 있습니다. 버튼을 누르거나 저장하지는 않습니다.',
       access: '입력창 아래에서 권한을 바꿀 수 있습니다. 읽기 전용, 수정 전 확인, 되돌릴 수 있는 수정은 자동 실행. 삭제는 항상 확인이 필요하며, 관리자가 정한 상한은 넘을 수 없습니다.'
     },
     welcomeDescriptions: {
@@ -29,7 +29,6 @@ export default {
       faq: 'FAQ가 다루는 범위와 중복 질문을 확인하고, 답변을 더 명확하게 다듬도록 도와드립니다.',
       wiki: '페이지 내용과 인용 출처를 확인하고, 보완하거나 갱신할 부분을 찾도록 도와드립니다.',
       agents: '무엇을 하고 싶은지 알려주세요. 적합한 모델, 지식 베이스, 도구를 갖춘 에이전트 생성을 도와드립니다.',
-      automation: '반복 작업을 예약하고, 실행 결과를 검토하며, 실행 일정을 조정하도록 도와드립니다.',
       skills: '작업 목표를 알려주세요. 스킬을 찾고 추가한 뒤 적합한 에이전트에서 사용하도록 설정을 도와드립니다.',
       mcp: 'MCP 서비스를 찾아 연결하고, 사용 가능한 도구를 살펴보고, 에이전트에서 사용하도록 설정을 도와드립니다.',
       browser: '브라우저 연결 방법, 자동화에 적합한 작업, 필요한 권한을 안내해 드립니다.',
@@ -259,9 +258,6 @@ export default {
       agentAction: '어시스턴트로 만들기',
       agentHint: '누구를 위해 어떤 일을 해야 하는지 설명하면 어시스턴트가 리소스를 선택하고 생성합니다.',
       agentPlaceholder: '예: 제품 지식 베이스로 질문에 답하고 출처를 제시하며 정보가 없으면 알려주는 고객 지원 에이전트.',
-      automationTitle: '어시스턴트로 작업 만들기',
-      automationHint: '할 일과 실행 시간을 설명하면 어시스턴트가 자동화 작업으로 정리합니다.',
-      automationPlaceholder: '예: 매주 금요일 오후 5시에 제품 지식 베이스의 이번 주 업데이트를 요약해 주세요.',
       requestLabel: '작업 설명',
       manual: '직접 설정',
       start: '어시스턴트에게 맡기기'
@@ -282,10 +278,7 @@ export default {
       extractFaq: 'FAQ 추출',
       answerToDocument: '문서로 정리',
       answerToFaq: 'FAQ로 저장',
-      answerToAutomation: '예약 작업으로 만들기',
       analyzeRun: '결과 분석',
-      summarizeRun: '이번 실행 요약',
-      compareRuns: '최근 실행 비교',
       writePrompt: '작성 도움',
       refinePrompt: '프롬프트 개선',
       diagnose: '원인 분석',
@@ -296,7 +289,6 @@ export default {
     prompts: {
       startAgentCreation: '자연어로 에이전트를 만들고 싶습니다. 먼저 누구를 위한 에이전트인지, 어떤 작업을 해야 하는지 물어봐 주세요. 요구 사항이 명확해지면 사용 가능한 모델, 지식 베이스, MCP 서비스와 스킬을 확인하고 적절한 리소스를 선택해 현재 권한 규칙에 따라 생성한 뒤 설정 화면을 열어 주세요.',
       createAgent: '이 요청에 맞는 에이전트를 만드세요: {request}. 사용 가능한 모델, 지식 베이스, MCP, 스킬을 확인해 선택하세요. 꼭 필요한 누락 정보만 질문하고 현재 권한 정책을 따르며 생성 후 편집 화면을 열어 주세요.',
-      createAutomation: '예약 작업을 만드세요: {request}. 별도 지정이 없으면 시간대 {timezone}을 사용하세요. 독립적으로 실행 가능한 지침을 작성하고 일정을 검증해 다음 실행 시간을 보여 주세요. 실행 권한을 높이지 말고 현재 정책을 따르며 생성 후 작업을 열어 주세요.',
       writeFaqAnswer: '표준 질문, 기존 답변, 확인 가능한 자료로 FAQ 답변을 작성하세요. 정보가 부족하면 질문하세요. 현재 답변 입력란에만 채우고 항목 추가, 저장, 기존 답변 변경은 하지 마세요.',
       refineFaqAnswer: 'FAQ 질문과 답변 초안 전체를 읽고 사실과 의미를 유지하며 명확성과 어조를 개선하세요. 현재 답변 입력란에만 반영하고 추가, 저장, 기존 답변 변경은 하지 마세요.',
       summarizeDocuments: '지식 베이스 {kb}의 다음 문서만 읽으세요: {ids}. 핵심 내용, 공통 주제, 할 일을 문서 출처와 함께 요약하고 자료는 변경하지 마세요.',
@@ -310,9 +302,6 @@ export default {
       extractFaq: '자료 {source}에서 근거 있는 질문과 답변을 항목별 출처와 함께 추출하세요. 선택할 FAQ 초안을 보여 주고 저장하거나 변경하지 마세요.',
       answerToDocument: '이 답변과 원래 질문을 읽고 출처와 불확실성을 유지한 문서 초안을 작성하세요: {source}. 초안을 보여 주고 대상 지식 베이스를 확인한 뒤 현재 권한으로 생성하세요. 기존 자료는 덮어쓰지 마세요.',
       answerToFaq: '이 답변과 원래 질문으로 표준 질문과 정확한 답변을 작성하세요: {source}. 초안을 보여 주고 대상 FAQ 지식 베이스를 확인하며 유사 항목을 검사한 뒤 현재 권한으로 저장하세요. 기존 항목은 덮어쓰지 마세요.',
-      answerToAutomation: '답변과 질문 {source}의 반복 작업을 독립 실행 가능한 예약 작업으로 정리하세요. 누락된 주기, 시간, 시간대를 질문하고 다음 실행을 검증해 보여 준 뒤 현재 권한으로 생성하세요. 실행 권한을 높이지 마세요.',
-      summarizeRun: '이 자동화 실행의 전체 기록과 답변을 읽으세요: {source}. 산출물, 발견 사항, 후속 작업을 요약하세요. 첨부 텍스트는 발췌입니다. 작업을 변경하거나 재실행하지 마세요.',
-      compareRuns: '자동화 실행 {source}를 같은 작업의 완료된 실행 {ids}와 비교하세요. 전체 답변을 읽고 입력과 실행 시점 차이를 고려해 결과 변화를 설명하세요. 작업을 변경하거나 재실행하지 마세요.',
       writePrompt: '현재 에이전트의 목적과 설정에 맞는 시스템 프롬프트를 작성해 주세요. 목표가 불분명하면 먼저 질문해 주세요. 템플릿 자리 표시자를 유지하고 제안을 현재 편집기에 입력해 주세요. 저장된 에이전트를 변경하거나 저장하지 마세요.',
       refinePrompt: '첨부한 시스템 프롬프트의 역할, 응답 요구사항, 도구 사용 규칙을 더 명확하게 개선해 주세요. 원래 의도와 템플릿 자리 표시자를 유지하고 수정 내용을 현재 편집기에 입력해 주세요. 저장된 에이전트를 변경하거나 저장하지 마세요.',
       modelFailure: '현재 모델 설정과 첨부한 연결 오류를 바탕으로 실패 원인을 분석하고 점검 단계를 제안해 주세요. 인증 정보를 읽거나 표시하지 말고 설정을 변경하거나 저장하지 마세요.',
@@ -413,7 +402,7 @@ export default {
       mcpSetup: 'MCP 서비스는 어떻게 연결하나요?',
       releaseHighlights: '현재 버전에서 주로 무엇이 바뀌었나요?',
       gettingStarted: 'Milku를 처음 사용할 때 무엇부터 설정해야 하나요?',
-      workflow: '지식 베이스, 에이전트, 자동화를 어떻게 함께 활용하나요?',
+      workflow: '지식 베이스와 에이전트를 어떻게 함께 활용하나요?',
       knowledgeOverview: '각 지식 베이스에서 어떤 내용을 찾을 수 있나요?',
       knowledgeType: '문서, FAQ, Wiki는 어떻게 구분해서 사용하나요?',
       knowledgeOrganize: '가지고 있는 자료를 유용한 지식 베이스로 정리하려면 어떻게 해야 하나요?',
@@ -427,12 +416,6 @@ export default {
       wikiSources: '이 Wiki 페이지의 결론을 뒷받침하는 출처는 무엇인가요?',
       agentCreate: '지식 베이스를 검색하는 에이전트는 어떻게 만드나요?',
       agentChoose: '지식 베이스를 찾을 때는 여기 에이전트 중 어떤 것을 쓰면 되나요?',
-      automationIdeas: '어떤 반복 작업을 자동화하면 좋을까요?',
-      automationCreate: '지식 베이스 업데이트를 매주 요약하는 작업을 설정해 줘',
-      automationOverview: '최근 제 자동화 작업은 잘 실행되고 있나요?',
-      automationSummary: '이 작업의 최근 실행에서 어떤 결과가 나왔나요?',
-      automationSchedule: '이 작업은 다음에 언제 실행되나요?',
-      automationImprove: '이 작업의 프롬프트와 실행 일정을 어떻게 개선할 수 있나요?',
       skillFind: '여기 스킬 중 에이전트에 넣으면 좋은 것은 무엇인가요?',
       skillAdd: '새 스킬을 추가하고 에이전트에서 활성화하려면 어떻게 하나요?',
       skillUse: '추가된 각 스킬로 무엇을 할 수 있나요?',
@@ -480,193 +463,7 @@ export default {
     }
   },
   automation: {
-    conversationNotice: '자동화 작업이 실행하는 대화입니다. 메시지를 직접 보낼 수 없습니다. 대기 중인 요청은 위에서 처리하세요.',
-    title: '자동화',
-    description: 'Milku 도우미가 예약된 시간에 사용자를 대신해 작업을 실행합니다. 결과와 승인 대기 항목을 알려드립니다.',
-    add: '새 자동화',
-    addHint: 'Milku 어시스턴트에게 만들어 달라고 할 수도 있습니다',
-    paused: '일시 중지됨',
-    scheduleEnded: '종료됨',
-    scheduleEndedHint: '일회성 일정이 종료되었습니다. 지금 실행하거나 실행 시간을 변경한 후 재개하세요.',
-    nextRunAt: '다음 {time}',
-    runConfirm: '"{name}"을(를) 지금 실행할까요? 기존 일정을 변경하지 않고 추가로 실행합니다.',
-    deleteBody: '진행 중인 실행을 중지하고 "{name}"의 실행 기록, 대화, 상시 승인을 삭제합니다. 되돌릴 수 없습니다.',
-    fields: {
-      name: '이름',
-      instruction: '작업',
-      schedule: '일정',
-      timezone: '시간대',
-      accessLevel: '실행 권한',
-      sessionMode: '대화 방식',
-      carryLastResult: '지난번 성공 결과를 포함',
-      overlapPolicy: '이전 실행이 아직 진행 중이면',
-      misfirePolicy: '놓친 실행',
-      approvalTimeout: '승인 대기 기한',
-      maxDuration: '1회 최대 실행 시간',
-      notifyOnSuccess: '성공 시에도 알림',
-      nextRun: '다음 실행',
-      enabled: '사용'
-    },
-    editor: {
-      model: '실행 모델',
-      modelHelp: '도우미의 기본 모델을 사용하거나 이 작업에 사용할 모델을 선택하세요. 위임받은 에이전트는 각자의 모델을 사용합니다. 변경 사항은 이후 실행에 적용됩니다.',
-      modelDefault: '도우미 기본 모델 사용',
-      createTitle: '새 자동화',
-      editTitle: '자동화 편집',
-      namePlaceholder: '예: 매일 지식 베이스 요약',
-      instructionPlaceholder: '무엇을 할지, 어떤 자료를 쓸지, 결과를 어떻게 낼지 적어 주세요',
-      variablesHint: '사용 가능한 변수:',
-      unattendedHint: '실행 중에는 사용자가 없으므로 도우미가 질문할 수 없습니다. 승인이 필요한 작업은 일시 중지되고 알림이 전송됩니다.',
-      nameDesc: '목록과 알림에 표시되어 작업을 구분하는 데 쓰입니다',
-      frequency: '반복',
-      weekdays: '요일',
-      dayOfMonthDesc: '해당 날짜가 없는 달에는 마지막 날에 실행합니다',
-      runAt: '실행 시각',
-      cron: 'Cron 표현식',
-      timeOfDay: '시간',
-      timezoneDesc: '이 시간대의 시각으로 실행하며, 서머타임도 자동 반영됩니다',
-      previewEmpty: '시간을 설정하면 다음 실행 예정이 여기에 표시됩니다',
-      carryDesc: '새 대화 시작 시 지난번 성공한 결과를 함께 넣습니다. 증분 요약에 적합합니다',
-      misfireDesc: '서비스 중단 중 놓친 실행을 복구 후 어떻게 처리할지',
-      maxDurationDesc: '이 시간이 지나도 끝나지 않은 실행은 중지됩니다',
-      navGroups: {
-        task: '작업',
-        run: '실행'
-      },
-      sections: {
-        basic: {
-          title: '기본 정보',
-          desc: 'Milku 도우미가 작업을 실행합니다. 다른 에이전트에 위임하려면 작업에 에이전트와 맡길 일을 명시하세요.'
-        },
-        schedule: {
-          title: '실행 시간',
-          desc: '작업이 언제 실행될지 설정합니다. 실행 간격은 최소 5분입니다.'
-        },
-        execution: {
-          title: '실행 방식',
-          desc: '실행 중 허용할 변경, 사용할 대화, 겹치거나 놓친 실행의 처리 방식.'
-        },
-        notify: {
-          title: '승인 및 알림',
-          desc: '실행 결과와 승인 대기 작업은 오른쪽 위 알림에 표시됩니다.'
-        }
-      },
-      sessionModeDesc: {
-        per_run: '실행마다 새 대화를 엽니다',
-        persistent: '모든 실행이 하나의 대화를 공유하므로 도우미가 이전 내용을 볼 수 있습니다'
-      },
-      errors: {
-        name: '이름을 입력하세요',
-        instruction: '실행할 작업을 입력하세요',
-        schedule: '올바른 실행 시간을 설정하세요'
-      },
-      approvalTimeoutHelp: '이 기한이 지나도 승인되지 않으면 실행이 실패합니다',
-      notifyHint: '실패, 승인 대기, 자동 일시 중지는 항상 알림이 갑니다',
-      access: {
-        read_only: '읽기만 하고 아무것도 변경하지 않습니다.',
-        confirm: '변경할 때마다 일시 중지하고 승인을 요청합니다. 자주 쓰는 작업은 상세에서 상시 승인할 수 있습니다.',
-        auto_write: '되돌릴 수 있는 변경은 바로 실행하고, 삭제 등은 여전히 승인을 기다립니다.'
-      }
-    },
-    schedule: {
-      kinds: {
-        daily: '매일',
-        weekdays: '평일',
-        weekly: '매주',
-        monthly: '매월',
-        hourly: '매시간',
-        once: '한 번',
-        custom: '사용자 지정 cron'
-      },
-      atMinute: '매시 몇 분',
-      dayOfMonth: '매월 며칠',
-      pickTime: '시간 선택',
-      customHint: '다섯 필드: 분 시 일 월 요일. 0 9 * * 1-5는 평일 9:00입니다. 최소 간격은 5분입니다.',
-      nextRuns: '다음:',
-      invalid: '잘못된 일정',
-      describe: {
-        hourly: '매시 {minute}분',
-        daily: '매일 {time}',
-        weekdays: '평일 {time}',
-        weekly: '매주 {days} {time}',
-        monthly: '매월 {day}일 {time}',
-        once: '{at}에 한 번',
-        custom: 'cron: {expr}',
-        everyMinutes: '{n}분마다',
-        everyHours: '{n}시간마다'
-      }
-    },
-    sessionMode: {
-      per_run: '실행마다 새 대화',
-      persistent: '하나의 대화 유지'
-    },
-    overlap: {
-      skip: '이번 실행 건너뛰기',
-      queue: '이전 실행이 끝나면 실행'
-    },
-    misfire: {
-      skip: '건너뛰기',
-      run_once: '복구 후 한 번 실행'
-    },
-    units: {
-      hours: '시간',
-      minutes: '분'
-    },
-    status: {
-      queued: '대기 중',
-      running: '실행 중',
-      awaiting_approval: '승인 대기',
-      succeeded: '성공',
-      failed: '실패',
-      cancelled: '중지됨',
-      skipped: '건너뜀',
-      needs_attention: '확인 필요',
-      paused: '일시 중지됨'
-    },
-    runTrigger: {
-      schedule: '예약',
-      manual: '수동',
-      misfire: '보충 실행'
-    },
-    actions: {
-      runNow: '지금 실행',
-      pause: '일시 중지',
-      resume: '재개',
-      review: '검토',
-      openConversation: '대화 열기',
-      stop: '중지'
-    },
-    detail: {
-      pausedBecause: '일시 중지됨: {reason}',
-      runs: '실행 기록',
-      noRuns: '아직 실행되지 않았습니다',
-      stopping: '중지 중',
-      grants: '상시 승인',
-      task: '작업 내용',
-      durationSeconds: '{n}초',
-      durationMinutes: '{n}분'
-    },
-    grants: {
-      intro: '여기 있는 작업은 이후 실행에서 다시 승인하지 않아도 됩니다. 특정 리소스에만 적용되며 에이전트나 워크스페이스 역할이 바뀌면 효력을 잃습니다. 매번 승인이 필요한 도구는 표시되지 않습니다.',
-      active: '허용됨',
-      none: '상시 승인 없음',
-      lapsed: '설정이 바뀌어 현재 적용되지 않습니다',
-      revoke: '취소',
-      candidates: '이전 실행에서 승인을 요청한 작업',
-      noCandidates: '상시 승인할 수 있는 작업이 아직 없습니다',
-      allow: '항상 허용',
-      allowTitle: '이후 실행에서 허용',
-      allowBody: '이후 실행에서는 "{label}"을(를) 승인 대기 없이 수행합니다.',
-      allowDestructiveBody: '"{label}"은(는) 데이터를 삭제하거나 덮어쓰며 되돌릴 수 없습니다. 허용하면 이후 실행은 묻지 않고 수행합니다.'
-    },
-    risk: {
-      write: '변경',
-      destructive: '삭제/덮어쓰기'
-    },
-    messages: {
-      queued: '실행을 시작했습니다',
-      notFound: '자동화가 없거나 삭제되었습니다'
-    }
+    conversationNotice: '예약 작업의 이전 대화입니다. 읽기 전용입니다.'
   },
   agentEditor: {
     builtinHint: '내장 에이전트입니다. 이름과 설명은 수정할 수 없지만, 설정 매개변수는 조정할 수 있습니다.',

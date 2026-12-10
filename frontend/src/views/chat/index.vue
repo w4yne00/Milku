@@ -158,7 +158,7 @@
                 </div>
             </div>
             <div ref="composerElement" class="chat_composer">
-                <div v-if="composerApprovals.length" class="host-approval-pop">
+                <div v-if="!isAutomationSession && composerApprovals.length" class="host-approval-pop">
                     <HostApprovalCard v-for="approval in composerApprovals" :key="approval.pending_id"
                         :pending-id="approval.pending_id"
                         :host="approval.host || { reason: approval.kind === 'host_command' ? 'delete' : '' }"
@@ -175,7 +175,7 @@
                             <t-icon name="chevron-down" size="18px" />
                         </div>
                     </transition>
-                    <PendingPromptDock :embedded-mode="embeddedMode" />
+                    <PendingPromptDock v-if="!isAutomationSession" :embedded-mode="embeddedMode" />
                     <div v-if="isAutomationSession" class="automation-session-notice" role="note">
                         <t-icon name="time" size="14px" />
                         <span>{{ t('automation.conversationNotice') }}</span>
@@ -473,7 +473,7 @@ const created_at = ref('');
 const limit = ref(20);
 const messagesList = reactive([]);
 provide(childAgentTaskLookupKey, task => findChildAgentTask(messagesList, task));
-const promptDock = providePromptDock(messagesList);
+const promptDock = providePromptDock(messagesList, isAutomationSession);
 watch(promptDock.focusRequest, () => childTabs.select(''), { flush: 'sync' });
 watch(promptDock.prompts, prompts => { childTabs.attention.value = prompts.length > 0; }, { immediate: true });
 

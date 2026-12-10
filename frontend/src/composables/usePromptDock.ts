@@ -63,6 +63,7 @@ export function pendingPrompts(messages: ChatRow[]): PromptEvent[] {
 }
 
 export interface PromptDock {
+  readOnlyPrompts?: Readonly<Ref<boolean>>
   prompts: ComputedRef<PromptEvent[]>
   activeId: Ref<string>
   collapsed: Ref<boolean>
@@ -75,12 +76,13 @@ export interface PromptDock {
 const promptDockKey: InjectionKey<PromptDock> = Symbol('promptDock')
 
 /** Called by a chat view; its timeline cards and its dock share the result. */
-export function providePromptDock(messages: ChatRow[]): PromptDock {
-  const prompts = computed(() => pendingPrompts(messages))
+export function providePromptDock(messages: ChatRow[], readOnlyPrompts?: Readonly<Ref<boolean>>): PromptDock {
+  const prompts = computed(() => readOnlyPrompts?.value ? [] : pendingPrompts(messages))
   const activeId = ref('')
   const collapsed = ref(false)
   const focusRequest = ref(0)
   const dock: PromptDock = {
+    readOnlyPrompts,
     prompts,
     activeId,
     collapsed,

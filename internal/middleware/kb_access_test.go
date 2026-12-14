@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -22,6 +23,15 @@ type stubKBLookup struct {
 	getErr error
 }
 
+type stubChunkLookup struct {
+	chunk *types.Chunk
+	err   error
+}
+
+func (s *stubChunkLookup) GetChunkByIDOnly(context.Context, string) (*types.Chunk, error) {
+	return s.chunk, s.err
+}
+
 func (s *stubKBLookup) GetKnowledgeBaseByID(_ context.Context, id string) (*types.KnowledgeBase, error) {
 	if s.getErr != nil {
 		return nil, s.getErr
@@ -30,6 +40,32 @@ func (s *stubKBLookup) GetKnowledgeBaseByID(_ context.Context, id string) (*type
 		return kb, nil
 	}
 	return nil, apprepo.ErrKnowledgeBaseNotFound
+}
+
+func TestKBIDFromChunkIDParamResolvesTheParentKnowledgeBase(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	c.Params = gin.Params{{Key: "id", Value: "chunk-1"}}
+
+	kbID, err := KBIDFromChunkIDParam("id", &stubChunkLookup{
+		chunk: &types.Chunk{ID: "chunk-1", KnowledgeBaseID: "kb-7"},
+	})(c)
+	require.NoError(t, err)
+	require.Equal(t, "kb-7", kbID)
+}
+
+func TestKBIDFromChunkIDParamHidesMissingChunks(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	c.Params = gin.Params{{Key: "id", Value: "chunk-1"}}
+
+	_, err := KBIDFromChunkIDParam("id", &stubChunkLookup{
+		err: apprepo.ErrChunkNotFound,
+	})(c)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "Chunk not found")
 }
 
 // stubKBShareForGuard implements just the methods the guard touches —

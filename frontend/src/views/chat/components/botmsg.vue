@@ -46,6 +46,10 @@
         </div>
         <!-- 非 Agent 模式下才显示传统的 markdown 渲染 -->
         <div ref="parentMd" v-if="!session.hideContent && !session.isAgentMode">
+            <div v-if="session.is_fallback" class="evidence-notice" role="note">
+                <ChatActionIcon name="info-circle" />
+                <span>{{ $t('chat.fallbackHint') }}</span>
+            </div>
             <!-- 直接渲染完整内容，避免切分导致的问题，样式与 thinking 一致 -->
             <!-- 只有当有实际内容时才显示包围框 -->
             <div class="content-wrapper" v-if="hasActualContent">
@@ -106,12 +110,6 @@
                     </t-button>
                     <span v-if="hasArtifacts" class="answer-toolbar__artifact-count" aria-hidden="true">{{ artifactCount }}</span>
                 </span>
-                <!-- Fallback 提示图标 -->
-                <t-tooltip v-if="session.is_fallback" :content="$t('chat.fallbackHint')" placement="top">
-                    <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
-                        <ChatActionIcon name="info-circle" />
-                    </t-button>
-                </t-tooltip>
                 <!-- 输出被单次上限截断的提示 -->
                 <t-tooltip v-if="session.truncated" :content="$t('chat.truncatedHint')" placement="top">
                     <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
@@ -587,6 +585,26 @@ onBeforeUnmount(() => {
 // 内容包装器 - 与 Agent 模式的 answer 样式一致
 .content-wrapper {
     padding: 2px 0;
+}
+
+.evidence-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 4px 0 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--td-component-stroke);
+    border-radius: var(--app-radius-md);
+    background: var(--td-bg-color-secondarycontainer);
+    color: var(--td-text-color-secondary);
+    font-size: var(--app-text-sm);
+    line-height: 1.5;
+
+    :deep(svg) {
+        flex: none;
+        margin-top: 1px;
+        color: var(--td-warning-color);
+    }
 }
 
 .markdown-content {

@@ -3,6 +3,14 @@ import type { SourceLocator } from './sourceLocator'
 
 export type ReferenceItemKind = 'web' | 'document' | 'tool'
 
+export type ReferenceLocation = {
+  page?: number
+  slide?: number
+  section?: number
+  title?: string
+  chapter?: string
+}
+
 export type KnowledgeReferenceLike = {
   id?: string
   chunk_ids?: string[]
@@ -20,6 +28,8 @@ export type KnowledgeReferenceLike = {
   source_locators?: SourceLocator[]
   /** After merging a document's chunks: the first one with positions. */
   source_chunk_id?: string
+  /** The chunk's Markdown heading breadcrumb, when the parser recorded one. */
+  context_header?: string
 }
 
 export type ReferenceListItem = {
@@ -39,6 +49,8 @@ export type ReferenceListItem = {
   sourceChunkId?: string
   knowledgeId?: string
   knowledgeBaseId?: string
+  /** Only the source position actually supplied by the parser. */
+  location?: ReferenceLocation
   content?: string
 }
 
@@ -93,6 +105,14 @@ function truncateText(text: string, maxLen: number): string {
   const normalized = formatReferenceSnippet(text)
   if (normalized.length <= maxLen) return normalized
   return `${normalized.slice(0, maxLen)}…`
+}
+
+function formatContextHeader(value: string | undefined): string {
+  return String(value || '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*#{1,6}\s*/, '').trim())
+    .filter(Boolean)
+    .join(' › ')
 }
 
 export function formatReferenceSnippet(text: string | undefined): string {
@@ -179,6 +199,15 @@ function buildDocumentItem(item: KnowledgeReferenceLike, index: number): Referen
     item.knowledge_id ||
     [item.knowledge_base_id, item.knowledge_title || item.knowledge_filename].filter(Boolean).join(':') ||
     chunkId || `doc-${index}`
+  const locator = item.source_locators?.find((value) => value.page || value.slide || value.section)
+  const chapter = formatContextHeader(item.context_header)
+  const location = locator || chapter ? {
+    ...(locator?.page ? { page: locator.page } : {}),
+    ...(locator?.slide ? { slide: locator.slide } : {}),
+    ...(locator?.section ? { section: locator.section } : {}),
+    ...(locator?.title ? { title: locator.title } : {}),
+    ...(chapter ? { chapter } : {}),
+  } : undefined
   return {
     key: `doc:${documentKey}`,
     kind: 'document',
@@ -190,6 +219,7 @@ function buildDocumentItem(item: KnowledgeReferenceLike, index: number): Referen
     sourceChunkId: item.source_chunk_id,
     knowledgeId: item.knowledge_id,
     knowledgeBaseId: item.knowledge_base_id,
+    ...(location && Object.keys(location).length ? { location } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
     snippet: truncateText(item.content || '', 220) || undefined,
     content: item.content,
@@ -242,6 +272,8 @@ export function mergeDocumentReferences(refs: KnowledgeReferenceLike[]): Knowled
     }
 
     if (!existing.source_chunk_id && located) existing.source_chunk_id = located
+    if (located && !existing.source_locators?.length) existing.source_locators = item.source_locators
+    if (!existing.context_header && item.context_header) existing.context_header = item.context_header
     if (!existing.knowledge_id && item.knowledge_id) existing.knowledge_id = item.knowledge_id
     if (!existing.knowledge_title && item.knowledge_title) existing.knowledge_title = item.knowledge_title
     if (!existing.knowledge_filename && item.knowledge_filename) existing.knowledge_filename = item.knowledge_filename
@@ -358,6 +390,7 @@ export type ReferenceSourceTarget = {
   /** The chunk's own text; absent when only its document is known. */
   content?: string
   locators?: SourceLocator[]
+  contextHeader?: string
   anchorText?: string
 }
 
@@ -389,6 +422,7 @@ export function resolveReferenceSource(
     fileName: ref.knowledge_filename,
     knowledgeSource: ref.knowledge_source,
     chunkType: ref.chunk_type,
+    contextHeader: ref.context_header,
     // A grouped match belongs to another chunk of the same document.
     content: exact ? exact.content : undefined,
     locators: exact ? exact.source_locators : undefined,

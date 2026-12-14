@@ -63,6 +63,43 @@ test('buildReferenceList opens a document at its first chunk with positions', ()
   assert.equal(item.sourceChunkId, 'ocr-1')
 })
 
+test('grouped document references expose the cited page without inventing a location', () => {
+  const [item] = buildReferenceList([
+    { id: 'summary', knowledge_id: 'k1', knowledge_title: 'Scan', chunk_type: 'summary', content: 'Summary' },
+    { id: 'ocr-7', knowledge_id: 'k1', knowledge_title: 'Scan', content: 'Page 7 evidence', source_locators: [{ type: 'pdf', page: 7 }] },
+  ])
+
+  assert.deepEqual(item.location, { page: 7 })
+})
+
+test('document references expose a real heading breadcrumb as their chapter', () => {
+  const [item] = buildReferenceList([
+    {
+      id: 'policy-chunk',
+      knowledge_id: 'policy',
+      knowledge_title: '退款制度',
+      content: '七日内可申请退款',
+      context_header: '# 退款政策\n## 申请条件',
+    },
+  ])
+
+  assert.deepEqual(item.location, { chapter: '退款政策 › 申请条件' })
+})
+
+test('document references leave location empty when the source has none', () => {
+  const [item] = buildReferenceList([
+    {
+      id: 'legacy-chunk',
+      knowledge_id: 'legacy',
+      knowledge_title: '旧文档',
+      content: '没有位置元数据',
+      context_header: '# ',
+    },
+  ])
+
+  assert.equal(item.location, undefined)
+})
+
 test('buildReferenceSections keeps tool results in their own section', () => {
   const sections = buildReferenceSections([
     {

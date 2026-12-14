@@ -506,6 +506,10 @@
             <!-- Answer Event -->
             <div v-else-if="event.type === 'answer' && (event.done || (event.content && event.content.trim()))"
               class="answer-event">
+              <div v-if="event.is_fallback" class="evidence-notice" role="note">
+                <ChatActionIcon name="info-circle" />
+                <span>{{ $t('chat.fallbackHint') }}</span>
+              </div>
               <div v-if="event.content && event.content.trim()" class="answer-content markdown-content">
                 <div v-stable-html="renderAnswerContent(event === activeAnswerEventRef ? typedAnswer : event.content)">
                 </div>
@@ -566,11 +570,6 @@
                   </t-button>
                   <span v-if="hasArtifacts" class="answer-toolbar__artifact-count" aria-hidden="true">{{ artifactCount }}</span>
                 </span>
-                <t-tooltip v-if="!embeddedMode && event.is_fallback" :content="$t('chat.fallbackHint')" placement="top">
-                  <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
-                    <ChatActionIcon name="info-circle" />
-                  </t-button>
-                </t-tooltip>
                 <t-tooltip v-if="!embeddedMode && event.truncated" :content="$t('chat.truncatedHint')" placement="top">
                   <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
                     <ChatActionIcon name="info-circle" />
@@ -3696,6 +3695,26 @@ const handleAddToKnowledge = (answerEvent: any) => {
 .answer-event {
   animation: fadeInUp 0.25s ease-out;
   min-height: 20px;
+
+  .evidence-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 2px 0 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--td-component-stroke);
+    border-radius: var(--app-radius-md);
+    background: var(--td-bg-color-secondarycontainer);
+    color: var(--td-text-color-secondary);
+    font-size: var(--app-text-sm);
+    line-height: 1.5;
+
+    :deep(svg) {
+      flex: none;
+      margin-top: 1px;
+      color: var(--td-warning-color);
+    }
+  }
 
   .fallback-icon-btn {
     color: var(--td-text-color-disabled) !important;

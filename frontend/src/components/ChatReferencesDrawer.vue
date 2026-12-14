@@ -133,6 +133,9 @@
                         @click.stop
                         @keydown.stop
                       >{{ t('knowledgeBase.urlSource') }}</a>
+                      <p v-if="locationLabel(item)" class="reference-item__location">
+                        {{ locationLabel(item) }}
+                      </p>
                       <p v-if="item.snippet && !expandedKeys.has(item.key)" class="reference-item__snippet">
                         {{ formatReferenceSnippet(item.snippet) }}
                       </p>
@@ -286,6 +289,7 @@ function openItemSource(item: ReferenceListItem) {
     knowledgeBaseId: item.knowledgeBaseId,
     title: item.title,
     fileName: item.fileName,
+    contextHeader: item.location?.chapter,
   })
 }
 
@@ -396,6 +400,16 @@ function getDocumentHref(item: ReferenceListItem) {
     path: `/platform/knowledge-bases/${item.knowledgeBaseId}`,
     query,
   }).href
+}
+
+function locationLabel(item: ReferenceListItem) {
+  const location = item.location
+  if (!location) return ''
+  const parts: string[] = []
+  if (location.page) parts.push(t('chat.referencePageLabel', { page: location.page }))
+  if (location.chapter) parts.push(location.chapter)
+  else if (location.title) parts.push(location.title)
+  return parts.join(' · ')
 }
 
 function shouldShowItemTitle(item: ReferenceListItem) {
@@ -746,6 +760,13 @@ watch(visible, (open) => {
 
 .reference-item__open:hover {
   color: var(--td-text-color-primary);
+}
+
+.reference-item__location {
+  margin: 4px 0 0;
+  font-size: var(--app-text-sm);
+  line-height: 1.4;
+  color: var(--td-text-color-secondary);
 }
 
 .reference-item__snippet {

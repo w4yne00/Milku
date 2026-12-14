@@ -33604,6 +33604,10 @@
                     "x-agent": true,
                     "x-agent-max-runes": "600"
                 },
+                "context_header": {
+                    "description": "ContextHeader is the chunk's heading breadcrumb, part of what was\nembedded (Chunk.EmbeddingContent) but not of Content. Citations use it\nto label the available chapter when the parser supplied one.",
+                    "type": "string"
+                },
                 "end_at": {
                     "description": "End at",
                     "type": "integer"

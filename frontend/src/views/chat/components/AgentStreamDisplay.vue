@@ -830,7 +830,7 @@ import { getAttachmentParsingSummaryHtml } from '@/utils/attachmentParsingDispla
 import { useChatCitationPopover } from '@/composables/useChatCitationPopover';
 import { useChatReferencesDrawer } from '@/composables/useChatReferencesDrawer';
 import {
-  mergeDocumentReferences,
+  mergeCitationReferences,
   shouldShowNoEvidenceNotice,
   type KnowledgeReferenceLike,
   type ReferenceHighlightTarget,
@@ -1661,7 +1661,7 @@ function getToolReferenceItems(event: any): KnowledgeReferenceLike[] {
   if (toolName === 'search_knowledge' || toolName === 'knowledge_search') {
     const results = Array.isArray(toolData.results) ? toolData.results : [];
     const fallbackKnowledgeBaseId = getToolKnowledgeBaseId(toolData);
-    return mergeDocumentReferences(results
+    return mergeCitationReferences(results
       .filter((item: any) => item?.chunk_id || item?.knowledge_id)
       .map((item: any, index: number) => ({
         id: item.chunk_id || `${item.knowledge_id}-${item.result_index ?? index + 1}`,
@@ -1692,7 +1692,7 @@ function getToolReferenceItems(event: any): KnowledgeReferenceLike[] {
     }
 
     const knowledgeResults = Array.isArray(toolData.knowledge_results) ? toolData.knowledge_results : [];
-    return mergeDocumentReferences(knowledgeResults
+    return mergeCitationReferences(knowledgeResults
       .filter((item: any) => item?.knowledge_id)
       .map((item: any, index: number) => ({
         id: item.knowledge_id,

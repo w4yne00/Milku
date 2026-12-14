@@ -1,5 +1,5 @@
 import type { KnowledgeChunksListData } from '../types/tool-results'
-import { mergeDocumentReferences, type KnowledgeReferenceLike } from './referenceSources'
+import { mergeCitationReferences, type KnowledgeReferenceLike } from './referenceSources'
 
 /** Read results retain citation IDs even when SSE/history omits chunk bodies. */
 export function readDocumentReferences(
@@ -11,7 +11,7 @@ export function readDocumentReferences(
   const title = data.faq_question || data.knowledge_title || data.document?.title || knowledgeId || fallbackTitle
   const fileName = data.document?.file_name
   if (data.chunks?.length) {
-    return mergeDocumentReferences(data.chunks.map((item, index) => ({
+    return mergeCitationReferences(data.chunks.map((item, index) => ({
       id: item.chunk_id || item.id || knowledgeId,
       knowledge_id: item.knowledge_id || knowledgeId,
       knowledge_title: title,

@@ -3,19 +3,21 @@ import assert from 'node:assert/strict'
 import { findSourceFragments } from './fragmentedSource'
 import { resolvePdfSource } from './pdfSourceLocate'
 import { sourceImageContext, sourceQuoteText } from './sourceLocator'
-import { mergeDocumentReferences, resolveReferenceSource } from './referenceSources'
+import { mergeCitationReferences, resolveReferenceSource } from './referenceSources'
 import { preprocessCitationTags } from './citationMarkdown'
 
-test('Agent grouping retains every cited chunk identity and resolves the exact document', () => {
-  const refs = mergeDocumentReferences([
+test('Agent citations keep every chunk and resolve their own evidence', () => {
+  const refs = mergeCitationReferences([
     { id: 'first', knowledge_id: 'doc', knowledge_title: '微信&企微.docx', content: 'first evidence' },
     { id: 'second', knowledge_id: 'doc', knowledge_title: '微信&企微.docx', content: 'second evidence' },
   ])
-  assert.deepEqual(refs[0]?.chunk_ids, ['first', 'second'])
+  assert.equal(refs.length, 2)
+  assert.deepEqual(refs[0]?.chunk_ids, ['first'])
+  assert.deepEqual(refs[1]?.chunk_ids, ['second'])
   const source = resolveReferenceSource(refs, { chunkId: 'second', openSource: true })
   assert.equal(source?.knowledgeId, 'doc')
   assert.equal(source?.chunkId, 'second')
-  assert.equal(source?.content, undefined, 'grouped content must be fetched for the cited chunk')
+  assert.equal(source?.content, 'second evidence')
 })
 
 test('encoded citation titles are decoded once before HTML escaping', () => {

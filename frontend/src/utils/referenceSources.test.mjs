@@ -33,7 +33,7 @@ test('buildReferenceList separates web and document references', () => {
   assert.equal(items[1].kind, 'document')
 })
 
-test('buildReferenceList aggregates chunks from the same document', () => {
+test('buildReferenceList keeps distinct citations from the same document separate', () => {
   const items = buildReferenceList([
     {
       id: 'chunk-1',
@@ -49,11 +49,12 @@ test('buildReferenceList aggregates chunks from the same document', () => {
     },
   ])
 
-  assert.equal(items.length, 1)
-  assert.equal(items[0].key, 'doc:doc-1')
-  assert.deepEqual(items[0].chunkIds, ['chunk-1', 'chunk-2'])
+  assert.equal(items.length, 2)
+  assert.deepEqual(items[0].chunkIds, ['chunk-1'])
   assert.match(items[0].content || '', /refund rules/)
-  assert.match(items[0].content || '', /shipping rules/)
+  assert.doesNotMatch(items[0].content || '', /shipping rules/)
+  assert.deepEqual(items[1].chunkIds, ['chunk-2'])
+  assert.match(items[1].content || '', /shipping rules/)
 })
 
 test('buildReferenceList keeps a summary separate from positioned evidence', () => {
@@ -147,6 +148,31 @@ test('document references keep each page attached to its own snippet', () => {
   assert.doesNotMatch(items[1].content || '', /Second-page evidence/)
 })
 
+test('same-page chunks still open their own source and snippet', () => {
+  const items = buildReferenceList([
+    {
+      id: 'chunk-1',
+      knowledge_id: 'policy',
+      knowledge_title: 'Policy',
+      content: 'First passage',
+      source_locators: [{ type: 'pdf', page: 2 }],
+    },
+    {
+      id: 'chunk-2',
+      knowledge_id: 'policy',
+      knowledge_title: 'Policy',
+      content: 'Second passage',
+      source_locators: [{ type: 'pdf', page: 2 }],
+    },
+  ])
+
+  assert.equal(items.length, 2)
+  assert.equal(items[0].chunkId, 'chunk-1')
+  assert.match(items[0].content || '', /First passage/)
+  assert.equal(items[1].chunkId, 'chunk-2')
+  assert.match(items[1].content || '', /Second passage/)
+})
+
 test('buildReferenceSections keeps tool results in their own section', () => {
   const sections = buildReferenceSections([
     {
@@ -190,7 +216,7 @@ test('resolveReferenceHighlightKey matches any chunk merged into a document item
 
   assert.equal(
     resolveReferenceHighlightKey(refs, { chunkId: 'chunk-2' }),
-    'doc:doc-1',
+    'doc:doc-1:chunk-1',
   )
 })
 
@@ -210,7 +236,7 @@ test('resolveReferenceHighlightKey falls back to document title and knowledge ba
       documentTitle: 'Claude Sonnet 5.md',
       knowledgeBaseId: 'kb-1',
     }),
-    'doc:doc-1',
+    'doc:doc-1:available-chunk',
   )
 })
 

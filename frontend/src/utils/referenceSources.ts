@@ -201,10 +201,14 @@ function buildDocumentItem(
     [item.knowledge_base_id, item.knowledge_title || item.knowledge_filename].filter(Boolean).join(':') ||
     chunkId || `doc-${index}`
   const locations = item.locations?.length ? item.locations : referenceLocations(item)
+  const citationKey =
+    item.id ||
+    item.source_chunk_id ||
+    item.chunk_ids?.join(',') ||
+    chunkId ||
+    String(index)
   return {
-    key: locations.length
-      ? `doc:${documentKey}:${referenceLocationKey(locations)}`
-      : `doc:${documentKey}`,
+    key: `doc:${documentKey}:${citationKey}`,
     kind: 'document',
     fileName: item.knowledge_filename,
     index,
@@ -261,13 +265,16 @@ function getDocumentGroupKey(item: KnowledgeReferenceLike, index: number): strin
   )
 }
 
-function referenceLocationKey(locations: ReferenceLocation[]): string {
-  return locations
-    .map((location) => `${location.page || ''}:${location.title || ''}:${location.chapter || ''}`)
-    .join('|')
+function getCitationGroupKey(item: KnowledgeReferenceLike, index: number): string {
+  const citationKey =
+    item.id ||
+    item.source_chunk_id ||
+    item.chunk_ids?.join(',') ||
+    `ref-${index}`
+  return `${getDocumentGroupKey(item, index)}::${citationKey}`
 }
 
-export function mergeDocumentReferences(
+export function mergeCitationReferences(
   refs: KnowledgeReferenceLike[],
 ): Array<KnowledgeReferenceLike & { locations?: ReferenceLocation[] }> {
   const groups = new Map<string, KnowledgeReferenceLike & {
@@ -277,7 +284,7 @@ export function mergeDocumentReferences(
 
   refs.forEach((item, index) => {
     const locations = referenceLocations(item)
-    const key = `${getDocumentGroupKey(item, index)}::${referenceLocationKey(locations) || 'unlocated'}`
+    const key = getCitationGroupKey(item, index)
     const content = String(item.content || '').trim()
     const chunkIds = Array.from(new Set([...(item.chunk_ids || []), ...(item.id && item.id !== item.knowledge_id ? [item.id] : [])]))
     const located = item.id && item.source_locators?.length ? item.id : undefined
@@ -374,7 +381,7 @@ export function buildReferenceSections(
     if (built) webItems.push(built)
   }
 
-  for (const item of mergeDocumentReferences(documentReferences)) {
+  for (const item of mergeCitationReferences(documentReferences)) {
     docItems.push(buildDocumentItem(item, ++docIndex))
   }
 

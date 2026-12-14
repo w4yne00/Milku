@@ -46,6 +46,10 @@
         </div>
         <!-- 非 Agent 模式下才显示传统的 markdown 渲染 -->
         <div ref="parentMd" v-if="!session.hideContent && !session.isAgentMode">
+            <div v-if="shouldShowNoEvidenceNotice(answerFullyRendered, session.knowledge_references)" class="evidence-notice" role="note">
+                <ChatActionIcon name="info-circle" />
+                <span>{{ $t('chat.noEvidenceHint') }}</span>
+            </div>
             <!-- 直接渲染完整内容，避免切分导致的问题，样式与 thinking 一致 -->
             <!-- 只有当有实际内容时才显示包围框 -->
             <div class="content-wrapper" v-if="hasActualContent">
@@ -106,12 +110,6 @@
                     </t-button>
                     <span v-if="hasArtifacts" class="answer-toolbar__artifact-count" aria-hidden="true">{{ artifactCount }}</span>
                 </span>
-                <!-- Fallback 提示图标 -->
-                <t-tooltip v-if="session.is_fallback" :content="$t('chat.fallbackHint')" placement="top">
-                    <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
-                        <ChatActionIcon name="info-circle" />
-                    </t-button>
-                </t-tooltip>
                 <!-- 输出被单次上限截断的提示 -->
                 <t-tooltip v-if="session.truncated" :content="$t('chat.truncatedHint')" placement="top">
                     <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
@@ -193,6 +191,7 @@ import {
 } from '@/utils/mermaidShared';
 import { refreshMarkdownEnhancements } from '@/utils/markdownEnhancements';
 import { useChatCitationPopover } from '@/composables/useChatCitationPopover';
+import { shouldShowNoEvidenceNotice } from '@/utils/referenceSources';
 import { useTypewriter } from '@/composables/useTypewriter';
 import { vStableHtml } from '@/directives/stableHtml';
 import { SKILL_ICON } from '@/types/mention';

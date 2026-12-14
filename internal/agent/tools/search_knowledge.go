@@ -1154,6 +1154,9 @@ func (t *SearchKnowledgeTool) formatOutput(
 			if len(result.SourceLocators) > 0 {
 				row["source_locators"] = result.SourceLocators
 			}
+			if result.ContextHeader != "" {
+				row["context_header"] = result.ContextHeader
+			}
 		}
 		formattedResults = append(formattedResults, row)
 	}

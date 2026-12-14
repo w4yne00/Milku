@@ -222,8 +222,9 @@ type SearchResult struct {
 	// rows were disabled.
 	SkipGeneratedQuestions bool `json:"-" gorm:"-"`
 	// ContextHeader is the chunk's heading breadcrumb, part of what was
-	// embedded (Chunk.EmbeddingContent) but not of Content. Internal only.
-	ContextHeader string `json:"-"`
+	// embedded (Chunk.EmbeddingContent) but not of Content. Citations use it
+	// to label the available chapter when the parser supplied one.
+	ContextHeader string `json:"context_header,omitempty"`
 
 	// MatchedContent is the actual content that was matched in vector search
 	// For FAQ: this is the matched question text (standard or similar question)

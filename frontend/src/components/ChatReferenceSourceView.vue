@@ -7,6 +7,9 @@
         <p v-if="kbName" class="reference-source__kb" :title="kbName">
           <t-icon name="folder" size="14px" />{{ kbName }}
         </p>
+        <p v-if="target.contextHeader" class="reference-source__section" :title="target.contextHeader">
+          <t-icon name="view-list" size="14px" />{{ target.contextHeader }}
+        </p>
         <p v-if="statusText" class="reference-source__status" :class="`is-${status}`">{{ statusText }}</p>
       </div>
       <div ref="toolbarSlot" class="reference-source__toolbar" />
@@ -392,15 +395,16 @@ watch(
   white-space: nowrap;
 }
 
-.reference-source__kb {
+.reference-source__kb,
+.reference-source__section {
   display: flex;
   align-items: center;
   gap: 4px;
   margin: 2px 0 0;
+  overflow: hidden;
   font-size: var(--app-text-sm);
   line-height: 1.4;
   color: var(--td-text-color-secondary);
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 

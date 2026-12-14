@@ -61,7 +61,7 @@ import { formatLocalizedList } from '@/utils/format-list';
 import { SKILL_ICON, type MentionItem, type MentionItemType, type MentionRequestItem } from '@/types/mention';
 import { toolboxLocation } from '@/config/toolbox';
 import { supportedLevels, levelLabelKey, levelFromLegacy, clampLevel, type ReasoningLevel } from '@/utils/reasoningEffort';
-import { customAgentStreamMode } from '@/utils/agent-mode';
+import { builtinAgentModeLabelKey, customAgentStreamMode } from '@/utils/agent-mode';
 import { isVoiceInputSupported, useVoiceInput, type VoiceInputError } from '@/composables/useVoiceInput';
 import { createHoldToTalk, voiceHotkeyLabel } from '@/utils/voiceHotkey';
 
@@ -197,6 +197,10 @@ const selectedAgent = computed(() => {
     is_builtin: true,
     config: { agent_mode: 'quick-answer' as const }
   } as CustomAgent;
+});
+const selectedAgentModeLabel = computed(() => {
+  const labelKey = builtinAgentModeLabelKey(selectedAgentId.value);
+  return labelKey ? t(labelKey) : selectedAgent.value.name;
 });
 const selectedSharedAgent = computed(() => {
   const sourceTenantId = settingsStore.selectedAgentSourceTenantId;
@@ -2624,12 +2628,12 @@ const handleSelectAgent = async (agent: CustomAgent, sourceTenantId?: string) =>
 
   showAgentModeSelector.value = false;
 
-  // Only the two "mode-entry" built-ins are re-branded as "Normal / Agent Mode"
+  // Only the two "mode-entry" built-ins are re-branded as "Knowledge Q&A / General Agent"
   // in the dropdown — the switched-on/off toasts only make sense for them.
   // Other built-ins (wiki researcher, data analyst, etc.) share `is_builtin`
   // but should fall back to the generic agentSelected toast like custom agents,
   // otherwise selecting e.g. the Wiki Questioner incorrectly says
-  // "Switched to Intelligent Reasoning".
+  // "Switched to General Agent".
   const isModeBuiltin =
     agent.id === BUILTIN_QUICK_ANSWER_ID || agent.id === BUILTIN_SMART_REASONING_ID;
   const message = isModeBuiltin
@@ -3064,7 +3068,7 @@ defineExpose({
             'is-custom': isCustomAgent
           }" @click.stop="toggleAgentModeSelector">
             <span class="agent-mode-text">
-              {{ selectedAgent.name || (isAgentEnabled ? $t('input.agentMode') : $t('input.normalMode')) }}
+              {{ selectedAgentModeLabel }}
             </span>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" class="dropdown-arrow"
               :class="{ 'rotate': showAgentModeSelector }">

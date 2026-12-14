@@ -143,3 +143,14 @@ test('citation header shows the source knowledge base name', async t => {
   await flush()
   assert.ok(!nodeText(f2.root).includes('测试知识库'), 'no KB id, no provenance line')
 })
+
+test('citation header shows the available chapter without inventing one', async t => {
+  const chapterTarget = { ...target, knowledgeBaseId: 'kb-77', contextHeader: '退款政策 › 申请条件' }
+  const f = await fixture({ target: chapterTarget }); t.after(f.dispose)
+  await flush()
+  assert.ok(nodeText(f.root).includes('退款政策 › 申请条件'))
+
+  const f2 = await fixture(); t.after(f2.dispose)
+  await flush()
+  assert.ok(!nodeText(f2.root).includes('退款政策'))
+})

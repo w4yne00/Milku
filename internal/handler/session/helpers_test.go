@@ -80,6 +80,7 @@ func TestSearchResultFromMap_RoundTrip(t *testing.T) {
 		KnowledgeChannel:        "api",
 		KnowledgeDescription:    "desc",
 		KnowledgeCustomMetadata: "course_url: https://example.com/course\nlesson_url: https://example.com/lesson",
+		ContextHeader:           "# 退款政策\n## 申请条件",
 		MatchedContent:          "matched question",
 		KnowledgeBaseID:         "kb-1",
 		Metadata:                map[string]string{"page": "3"},
@@ -116,6 +117,7 @@ func TestSearchResultFromMap_RoundTrip(t *testing.T) {
 	assert.Equal(t, original.KnowledgeDescription, got.KnowledgeDescription)
 	assert.Equal(t, original.KnowledgeChannel, got.KnowledgeChannel)
 	assert.Equal(t, original.KnowledgeCustomMetadata, got.KnowledgeCustomMetadata)
+	assert.Equal(t, original.ContextHeader, got.ContextHeader)
 	assert.Equal(t, original.MatchedContent, got.MatchedContent)
 	assert.Equal(t, original.KnowledgeBaseID, got.KnowledgeBaseID)
 	assert.Equal(t, original.Metadata, got.Metadata)

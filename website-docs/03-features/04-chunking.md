@@ -268,7 +268,7 @@ func (c *Chunk) EmbeddingContent() string {
 设计要点：
 
 - **只影响 embedding，不影响原文**：`processChunks` 组装索引内容为 `知识标题 + "\n" + chunk.EmbeddingContent()`，向量携带章节语境；而 Content 保持原文逐字切片，`StartAt/EndAt` 偏移不变式成立；
-- **持久化到 `chunks.context_header` 列**（migration `000078`）。早期版本是内存字段（`gorm:"-"`），索引完成即丢弃；引入分块手工编辑后，重新索引单个分块时必须复现同样的索引输入，因此改为落库。`json:"-"` 保持不变，接口响应里仍不返回；
+- **持久化到 `chunks.context_header` 列**（migration `000078`）。早期版本是内存字段（`gorm:"-"`），索引完成即丢弃；引入分块手工编辑后，重新索引单个分块时必须复现同样的索引输入，因此改为落库。分块接口的 `Chunk` 响应仍不返回该字段；检索引用会以 `SearchResult.context_header` 返回标题面包屑，供工作台展示可用章节；
 - 父子分块时 `mergeBreadcrumbs`（`strategy.go`）合并父/子面包屑并去掉首行重复，子块获得比父块更细的路径。
 
 ### 父子分块（Parent-Child / 多粒度） {#_5-父子分块-parent-child-多粒度}

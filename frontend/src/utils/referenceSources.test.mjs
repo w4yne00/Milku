@@ -6,6 +6,8 @@ import {
   getDomainFromUrl,
   normalizeReferenceUrl,
   resolveReferenceHighlightKey,
+  resolveReferenceSource,
+  shouldShowNoEvidenceNotice,
 } from './referenceSources.ts'
 
 test('buildReferenceList separates web and document references', () => {
@@ -31,7 +33,7 @@ test('buildReferenceList separates web and document references', () => {
   assert.equal(items[1].kind, 'document')
 })
 
-test('buildReferenceList aggregates chunks from the same document', () => {
+test('buildReferenceList keeps distinct citations from the same document separate', () => {
   const items = buildReferenceList([
     {
       id: 'chunk-1',
@@ -47,20 +49,128 @@ test('buildReferenceList aggregates chunks from the same document', () => {
     },
   ])
 
-  assert.equal(items.length, 1)
-  assert.equal(items[0].key, 'doc:doc-1')
-  assert.deepEqual(items[0].chunkIds, ['chunk-1', 'chunk-2'])
+  assert.equal(items.length, 2)
+  assert.deepEqual(items[0].chunkIds, ['chunk-1'])
   assert.match(items[0].content || '', /refund rules/)
-  assert.match(items[0].content || '', /shipping rules/)
+  assert.doesNotMatch(items[0].content || '', /shipping rules/)
+  assert.deepEqual(items[1].chunkIds, ['chunk-2'])
+  assert.match(items[1].content || '', /shipping rules/)
 })
 
-test('buildReferenceList opens a document at its first chunk with positions', () => {
-  const [item] = buildReferenceList([
+test('buildReferenceList keeps a summary separate from positioned evidence', () => {
+  const items = buildReferenceList([
     { id: 'summary', knowledge_id: 'k1', knowledge_title: 'Scan', chunk_type: 'summary', content: 'Summary' },
     { id: 'ocr-1', knowledge_id: 'k1', knowledge_title: 'Scan', chunk_type: 'image_ocr', content: 'Page 1', source_locators: [{ type: 'pdf', page: 1 }] },
   ])
-  assert.equal(item.chunkId, 'summary')
-  assert.equal(item.sourceChunkId, 'ocr-1')
+  assert.equal(items.length, 2)
+  assert.equal(items[0].chunkId, 'summary')
+  assert.equal(items[0].locations, undefined)
+  assert.deepEqual(items[1].locations, [{ page: 1 }])
+})
+
+test('positioned document references expose only their own page', () => {
+  const items = buildReferenceList([
+    { id: 'summary', knowledge_id: 'k1', knowledge_title: 'Scan', chunk_type: 'summary', content: 'Summary' },
+    { id: 'ocr-7', knowledge_id: 'k1', knowledge_title: 'Scan', content: 'Page 7 evidence', source_locators: [{ type: 'pdf', page: 7 }] },
+  ])
+
+  const item = items.find((candidate) => candidate.locations?.length)
+  assert.deepEqual(item.locations, [{ page: 7 }])
+})
+
+test('document references expose a real heading breadcrumb as their chapter', () => {
+  const [item] = buildReferenceList([
+    {
+      id: 'policy-chunk',
+      knowledge_id: 'policy',
+      knowledge_title: '退款制度',
+      content: '七日内可申请退款',
+      context_header: '# 退款政策\n## 申请条件',
+    },
+  ])
+
+  assert.deepEqual(item.locations, [{ chapter: '退款政策 › 申请条件' }])
+})
+
+test('document references leave location empty when the source has none', () => {
+  const [item] = buildReferenceList([
+    {
+      id: 'legacy-chunk',
+      knowledge_id: 'legacy',
+      knowledge_title: '旧文档',
+      content: '没有位置元数据',
+      context_header: '# ',
+    },
+  ])
+
+  assert.equal(item.locations, undefined)
+})
+
+test('opening a citation formats its chapter instead of exposing Markdown headings', () => {
+  const refs = [{
+    id: 'policy-chunk',
+    knowledge_id: 'policy',
+    knowledge_title: '退款制度',
+    content: '七日内可申请退款',
+    context_header: '# 退款政策\n## 申请条件',
+  }]
+
+  assert.equal(
+    resolveReferenceSource(refs, { chunkId: 'policy-chunk', openSource: true })?.contextHeader,
+    '退款政策 › 申请条件',
+  )
+})
+
+test('document references keep each page attached to its own snippet', () => {
+  const items = buildReferenceList([
+    {
+      id: 'page-2',
+      knowledge_id: 'policy',
+      knowledge_title: 'Policy',
+      content: 'Second-page evidence',
+      source_locators: [{ type: 'pdf', page: 2 }],
+    },
+    {
+      id: 'page-9',
+      knowledge_id: 'policy',
+      knowledge_title: 'Policy',
+      content: 'Ninth-page evidence',
+      source_locators: [{ type: 'pdf', page: 9 }],
+    },
+  ])
+
+  assert.equal(items.length, 2)
+  assert.deepEqual(items[0].locations, [{ page: 2 }])
+  assert.match(items[0].content || '', /Second-page evidence/)
+  assert.doesNotMatch(items[0].content || '', /Ninth-page evidence/)
+  assert.deepEqual(items[1].locations, [{ page: 9 }])
+  assert.match(items[1].content || '', /Ninth-page evidence/)
+  assert.doesNotMatch(items[1].content || '', /Second-page evidence/)
+})
+
+test('same-page chunks still open their own source and snippet', () => {
+  const items = buildReferenceList([
+    {
+      id: 'chunk-1',
+      knowledge_id: 'policy',
+      knowledge_title: 'Policy',
+      content: 'First passage',
+      source_locators: [{ type: 'pdf', page: 2 }],
+    },
+    {
+      id: 'chunk-2',
+      knowledge_id: 'policy',
+      knowledge_title: 'Policy',
+      content: 'Second passage',
+      source_locators: [{ type: 'pdf', page: 2 }],
+    },
+  ])
+
+  assert.equal(items.length, 2)
+  assert.equal(items[0].chunkId, 'chunk-1')
+  assert.match(items[0].content || '', /First passage/)
+  assert.equal(items[1].chunkId, 'chunk-2')
+  assert.match(items[1].content || '', /Second passage/)
 })
 
 test('buildReferenceSections keeps tool results in their own section', () => {
@@ -106,7 +216,7 @@ test('resolveReferenceHighlightKey matches any chunk merged into a document item
 
   assert.equal(
     resolveReferenceHighlightKey(refs, { chunkId: 'chunk-2' }),
-    'doc:doc-1',
+    'doc:doc-1:chunk-1',
   )
 })
 
@@ -126,7 +236,7 @@ test('resolveReferenceHighlightKey falls back to document title and knowledge ba
       documentTitle: 'Claude Sonnet 5.md',
       knowledgeBaseId: 'kb-1',
     }),
-    'doc:doc-1',
+    'doc:doc-1:available-chunk',
   )
 })
 
@@ -192,4 +302,11 @@ test('document reference carries its stored original URL', () => {
   const url = 'https://confluence.example.test/wiki/viewpage.action?pageId=127'
   const refs = [{ id: 'chunk-1', knowledge_id: 'doc-1', knowledge_title: 'Runbook', metadata: { source_url: url } }]
   assert.equal(buildReferenceList(refs)[0]?.sourceUrl, url)
+})
+
+test('completed answers without any references show the no-evidence notice', () => {
+  assert.equal(shouldShowNoEvidenceNotice(true, []), true)
+  assert.equal(shouldShowNoEvidenceNotice(true, undefined), true)
+  assert.equal(shouldShowNoEvidenceNotice(false, []), false)
+  assert.equal(shouldShowNoEvidenceNotice(true, [{ id: 'chunk-1' }]), false)
 })

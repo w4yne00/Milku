@@ -327,7 +327,7 @@ if eff.ChunkingConfig.EnableParentChild {
 `processChunks` 是核心装配函数：
 
 1. **父块**（父子分块模式）：为每个 parent 建 `ChunkTypeParentText` 记录，串好 `PreChunkID/NextChunkID` 链表；父块**只入 DB、不进向量索引**（检索命中子块后回捞父块内容）。
-2. **文本块**：每个 `ParsedChunk` 建 `ChunkTypeText` 记录，携带 `StartAt/EndAt`（原文 rune 偏移，可用于还原/高亮）与 `ContextHeader`（标题面包屑，存入 `chunks.context_header`，接口响应不返回）；父子模式下写 `ParentChunkID`。分块前，各解析引擎输出的内联 HTML 表格统一转换为 Markdown 表格（`NormalizeHTMLTables`）。
+2. **文本块**：每个 `ParsedChunk` 建 `ChunkTypeText` 记录，携带 `StartAt/EndAt`（原文 rune 偏移，可用于还原/高亮）与 `ContextHeader`（标题面包屑，存入 `chunks.context_header`，分块接口不返回，检索引用通过 `SearchResult.context_header` 提供给工作台章节标签）；父子模式下写 `ParentChunkID`。分块前，各解析引擎输出的内联 HTML 表格统一转换为 Markdown 表格（`NormalizeHTMLTables`）。
 3. `chunkService.CreateChunks(ctx, insertChunks)` 批量写库；失败则 `ParseStatus=failed` + `failStage(StageChunking)`。
 4. **向量化与索引**（`kb.NeedsEmbeddingModel()` 时）。Embedding 模型或知识库绑定的向量存储无法解析时（模型被删、凭据失效等），本次尝试直接失败并在 `error_message` 记录原因，不会停留在 `processing`：
 

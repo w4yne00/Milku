@@ -50,7 +50,10 @@ test('full tool results preserve chunk identities even without body text', () =>
     { chunk_id: 'first-chunk', content: 'First passage' },
     { chunk_id: 'cited-chunk' },
   ] }, '', 'Read document')
-  assert.deepEqual(buildReferenceList(refs)[0]!.chunkIds, ['first-chunk', 'cited-chunk'])
+  const items = buildReferenceList(refs)
+  assert.equal(items.length, 2)
+  assert.deepEqual(items[0]!.chunkIds, ['first-chunk'])
+  assert.deepEqual(items[1]!.chunkIds, ['cited-chunk'])
   assert.equal(resolveReferenceSource(refs, citation)!.chunkId, 'cited-chunk')
 })
 

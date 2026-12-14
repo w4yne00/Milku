@@ -89,6 +89,26 @@
   }
 }
 
+.evidence-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--td-component-stroke);
+  border-radius: var(--app-radius-md);
+  background: var(--td-bg-color-secondarycontainer);
+  color: var(--td-text-color-secondary);
+  font-size: var(--app-text-sm);
+  line-height: 1.5;
+
+  :deep(svg) {
+    flex: none;
+    margin-top: 1px;
+    color: var(--td-warning-color);
+  }
+}
+
 .answer-toolbar--persistent,
 .bot_msg:hover :deep(.answer-toolbar),
 .bot_msg:focus-within :deep(.answer-toolbar),

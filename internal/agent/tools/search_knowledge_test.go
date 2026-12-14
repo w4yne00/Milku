@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -255,6 +256,45 @@ func TestFormatOutputRowsCarryHandlesAndSnippets(t *testing.T) {
 	}
 	if strings.Contains(res.Output, "already_seen") || strings.Contains(res.Output, "retrieval_statistics") {
 		t.Fatalf("legacy annotations must be gone: %s", res.Output)
+	}
+}
+
+func TestSearchKnowledgeCitationPositionsSurviveClientAndHistory(t *testing.T) {
+	for _, located := range []bool{false, true} {
+		t.Run(fmt.Sprintf("located=%v", located), func(t *testing.T) {
+			result := &types.SearchResult{
+				ID: "chunk-1", KnowledgeID: "doc-1", ChunkType: "text", Content: "Cited passage",
+			}
+			if located {
+				result.ContextHeader = "# Refund policy\n## Eligibility"
+				result.SourceLocators = types.SourceLocators{{Type: types.SourceLocatorPDF, Page: 7}}
+			}
+			toolResult := (&SearchKnowledgeTool{}).formatOutput(context.Background(), []*searchResultWithMeta{
+				{SearchResult: result, KnowledgeBaseID: "kb-1"},
+			}, []string{"kb-1"}, "refund", SearchModeHybrid)
+			steps := []types.AgentStep{{ToolCalls: []types.ToolCall{{
+				Name: ToolSearchKnowledge, Result: toolResult,
+			}}}}
+			stored := SanitizeAgentStepsForStorage(steps)[0].ToolCalls[0].Result
+			for name, data := range map[string]map[string]interface{}{
+				"live":    SanitizeToolResultForClient(ToolSearchKnowledge, toolResult),
+				"history": stored.Data,
+			} {
+				row := data["results"].([]map[string]interface{})[0]
+				if located {
+					if row["context_header"] != result.ContextHeader ||
+						!reflect.DeepEqual(row["source_locators"], result.SourceLocators) {
+						t.Fatalf("%s lost citation positions: %#v", name, row)
+					}
+				} else {
+					for _, key := range []string{"context_header", "source_locators"} {
+						if _, exists := row[key]; exists {
+							t.Fatalf("%s invented %s: %#v", name, key, row)
+						}
+					}
+				}
+			}
+		})
 	}
 }
 

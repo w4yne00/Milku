@@ -506,6 +506,10 @@
             <!-- Answer Event -->
             <div v-else-if="event.type === 'answer' && (event.done || (event.content && event.content.trim()))"
               class="answer-event">
+              <div v-if="shouldShowNoEvidenceNotice(Boolean(event.done), getReferencesForDrawer())" class="evidence-notice" role="note">
+                <ChatActionIcon name="info-circle" />
+                <span>{{ $t('chat.noEvidenceHint') }}</span>
+              </div>
               <div v-if="event.content && event.content.trim()" class="answer-content markdown-content">
                 <div v-stable-html="renderAnswerContent(event === activeAnswerEventRef ? typedAnswer : event.content)">
                 </div>
@@ -566,11 +570,6 @@
                   </t-button>
                   <span v-if="hasArtifacts" class="answer-toolbar__artifact-count" aria-hidden="true">{{ artifactCount }}</span>
                 </span>
-                <t-tooltip v-if="!embeddedMode && event.is_fallback" :content="$t('chat.fallbackHint')" placement="top">
-                  <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
-                    <ChatActionIcon name="info-circle" />
-                  </t-button>
-                </t-tooltip>
                 <t-tooltip v-if="!embeddedMode && event.truncated" :content="$t('chat.truncatedHint')" placement="top">
                   <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
                     <ChatActionIcon name="info-circle" />
@@ -830,7 +829,12 @@ import { getKnowledgeChunksSummaryHtml } from '@/utils/knowledgeChunksDisplay';
 import { getAttachmentParsingSummaryHtml } from '@/utils/attachmentParsingDisplay';
 import { useChatCitationPopover } from '@/composables/useChatCitationPopover';
 import { useChatReferencesDrawer } from '@/composables/useChatReferencesDrawer';
-import { mergeDocumentReferences, type KnowledgeReferenceLike, type ReferenceHighlightTarget } from '@/utils/referenceSources';
+import {
+  mergeCitationReferences,
+  shouldShowNoEvidenceNotice,
+  type KnowledgeReferenceLike,
+  type ReferenceHighlightTarget,
+} from '@/utils/referenceSources';
 import { resolveCitationChunkId } from '@/utils/citationMarkdown';
 import { citationAnchorText } from '@/utils/citationAnchor';
 import { getWikiPage, type WikiPage } from '@/api/wiki';
@@ -1657,15 +1661,18 @@ function getToolReferenceItems(event: any): KnowledgeReferenceLike[] {
   if (toolName === 'search_knowledge' || toolName === 'knowledge_search') {
     const results = Array.isArray(toolData.results) ? toolData.results : [];
     const fallbackKnowledgeBaseId = getToolKnowledgeBaseId(toolData);
-    return mergeDocumentReferences(results
+    return mergeCitationReferences(results
       .filter((item: any) => item?.chunk_id || item?.knowledge_id)
       .map((item: any, index: number) => ({
         id: item.chunk_id || `${item.knowledge_id}-${item.result_index ?? index + 1}`,
         knowledge_id: item.knowledge_id,
         knowledge_title: item.faq_standard_question || item.knowledge_title,
+        knowledge_filename: item.knowledge_filename,
         knowledge_base_id: item.knowledge_base_id || fallbackKnowledgeBaseId,
         chunk_index: item.result_index ?? index + 1,
         chunk_type: item.chunk_type,
+        source_locators: item.source_locators,
+        context_header: item.context_header,
         content: item.content || '',
       })));
   }
@@ -1688,7 +1695,7 @@ function getToolReferenceItems(event: any): KnowledgeReferenceLike[] {
     }
 
     const knowledgeResults = Array.isArray(toolData.knowledge_results) ? toolData.knowledge_results : [];
-    return mergeDocumentReferences(knowledgeResults
+    return mergeCitationReferences(knowledgeResults
       .filter((item: any) => item?.knowledge_id)
       .map((item: any, index: number) => ({
         id: item.knowledge_id,

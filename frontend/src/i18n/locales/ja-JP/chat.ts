@@ -429,7 +429,7 @@ export default {
     questionMinimapAriaLabel: '質問一覧',
     questionMinimapAttachmentPlaceholder: '（添付ファイル）',
     referenceChunkCount: '{count}件のチャンク',
-    fallbackHint: 'この回答にはナレッジベースの根拠がありません。ナレッジベースの出典として扱わないでください。',
+    noEvidenceHint: 'この回答には確認できる引用元がありません。',
     truncatedHint: 'モデルの1回あたりの出力上限で回答が途中で打ち切られました。上記は打ち切り前に生成された内容です。',
     branchFromHere: 'ここから新しい会話を開始',
     branchFromReply: 'この回答から分岐する',

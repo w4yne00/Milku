@@ -207,7 +207,7 @@ export default {
     questionMinimapAriaLabel: '提問目錄',
     questionMinimapAttachmentPlaceholder: '（附件）',
     referenceChunkCount: '{count}個片段',
-    fallbackHint: '本次回答未提供知識庫依據，請勿將其視為知識庫出處。',
+    noEvidenceHint: '本次回答未提供可用於核對的引用來源。',
     truncatedHint: '回答在模型單次輸出上限處被截斷，以上為截斷前已生成的內容',
     branchFromHere: '從這裡分支出新對話',
     branchFromReply: '從這則回答繼續分支',

@@ -1,7 +1,7 @@
 import {
   BUILTIN_QUICK_ANSWER_ID,
   BUILTIN_SMART_REASONING_ID,
-} from '@/api/agent'
+} from '../api/agent/ids'
 
 /** Whether the selected agent id is the builtin quick-answer (RAG) mode. */
 export function isQuickAnswerAgentId(agentId: string | null | undefined): boolean {
@@ -37,6 +37,15 @@ export function customAgentStreamMode(
   if (id === BUILTIN_QUICK_ANSWER_ID || id === BUILTIN_SMART_REASONING_ID) return null
   if (!config) return null
   return config.agent_mode === 'smart-reasoning'
+}
+
+/** Builtin mode-entry agents use Milku's workbench labels instead of API names. */
+export function builtinAgentModeLabelKey(
+  agentId: string | null | undefined,
+): 'input.normalMode' | 'input.agentMode' | null {
+  if (agentId === BUILTIN_QUICK_ANSWER_ID) return 'input.normalMode'
+  if (agentId === BUILTIN_SMART_REASONING_ID) return 'input.agentMode'
+  return null
 }
 
 /** Reconcile builtin agent id with isAgentEnabled after localStorage reload. */

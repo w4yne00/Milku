@@ -46,9 +46,9 @@
         </div>
         <!-- 非 Agent 模式下才显示传统的 markdown 渲染 -->
         <div ref="parentMd" v-if="!session.hideContent && !session.isAgentMode">
-            <div v-if="session.is_fallback && !session.knowledge_references?.length" class="evidence-notice" role="note">
+            <div v-if="shouldShowNoEvidenceNotice(answerFullyRendered, session.knowledge_references)" class="evidence-notice" role="note">
                 <ChatActionIcon name="info-circle" />
-                <span>{{ $t('chat.fallbackHint') }}</span>
+                <span>{{ $t('chat.noEvidenceHint') }}</span>
             </div>
             <!-- 直接渲染完整内容，避免切分导致的问题，样式与 thinking 一致 -->
             <!-- 只有当有实际内容时才显示包围框 -->
@@ -191,6 +191,7 @@ import {
 } from '@/utils/mermaidShared';
 import { refreshMarkdownEnhancements } from '@/utils/markdownEnhancements';
 import { useChatCitationPopover } from '@/composables/useChatCitationPopover';
+import { shouldShowNoEvidenceNotice } from '@/utils/referenceSources';
 import { useTypewriter } from '@/composables/useTypewriter';
 import { vStableHtml } from '@/directives/stableHtml';
 import { SKILL_ICON } from '@/types/mention';

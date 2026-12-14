@@ -202,7 +202,9 @@ function buildDocumentItem(
     chunkId || `doc-${index}`
   const locations = item.locations?.length ? item.locations : referenceLocations(item)
   return {
-    key: `doc:${documentKey}`,
+    key: locations.length
+      ? `doc:${documentKey}:${referenceLocationKey(locations)}`
+      : `doc:${documentKey}`,
     kind: 'document',
     fileName: item.knowledge_filename,
     index,
@@ -259,6 +261,12 @@ function getDocumentGroupKey(item: KnowledgeReferenceLike, index: number): strin
   )
 }
 
+function referenceLocationKey(locations: ReferenceLocation[]): string {
+  return locations
+    .map((location) => `${location.page || ''}:${location.title || ''}:${location.chapter || ''}`)
+    .join('|')
+}
+
 export function mergeDocumentReferences(
   refs: KnowledgeReferenceLike[],
 ): Array<KnowledgeReferenceLike & { locations?: ReferenceLocation[] }> {
@@ -268,11 +276,11 @@ export function mergeDocumentReferences(
   }>()
 
   refs.forEach((item, index) => {
-    const key = getDocumentGroupKey(item, index)
+    const locations = referenceLocations(item)
+    const key = `${getDocumentGroupKey(item, index)}::${referenceLocationKey(locations) || 'unlocated'}`
     const content = String(item.content || '').trim()
     const chunkIds = Array.from(new Set([...(item.chunk_ids || []), ...(item.id && item.id !== item.knowledge_id ? [item.id] : [])]))
     const located = item.id && item.source_locators?.length ? item.id : undefined
-    const locations = referenceLocations(item)
     const existing = groups.get(key)
 
     if (!existing) {
@@ -385,6 +393,13 @@ export function buildReferenceList(
   refs: KnowledgeReferenceLike[] | null | undefined,
 ): ReferenceListItem[] {
   return buildReferenceSections(refs).flatMap((section) => section.items)
+}
+
+export function shouldShowNoEvidenceNotice(
+  completed: boolean,
+  refs: KnowledgeReferenceLike[] | null | undefined,
+): boolean {
+  return Boolean(completed) && (!Array.isArray(refs) || refs.length === 0)
 }
 
 export type ReferenceHighlightTarget = {

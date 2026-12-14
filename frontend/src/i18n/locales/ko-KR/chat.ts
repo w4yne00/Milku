@@ -207,7 +207,7 @@ export default {
     questionMinimapAriaLabel: '질문 목차',
     questionMinimapAttachmentPlaceholder: '(첨부)',
     referenceChunkCount: '{count}개 청크',
-    fallbackHint: '이 답변에는 지식 베이스 근거가 없습니다. 지식 베이스 출처로 간주하지 마세요.',
+    noEvidenceHint: '이 답변에는 확인할 수 있는 인용 출처가 없습니다.',
     truncatedHint: '모델의 응답당 출력 한도에서 답변이 잘렸습니다. 위 내용은 잘리기 전까지 생성된 부분입니다.',
     branchFromHere: '여기서 새 대화 시작',
     branchFromReply: '이 답변에서 분기하기',

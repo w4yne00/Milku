@@ -506,9 +506,9 @@
             <!-- Answer Event -->
             <div v-else-if="event.type === 'answer' && (event.done || (event.content && event.content.trim()))"
               class="answer-event">
-              <div v-if="event.is_fallback && !session?.knowledge_references?.length" class="evidence-notice" role="note">
+              <div v-if="shouldShowNoEvidenceNotice(Boolean(event.done), session?.knowledge_references)" class="evidence-notice" role="note">
                 <ChatActionIcon name="info-circle" />
-                <span>{{ $t('chat.fallbackHint') }}</span>
+                <span>{{ $t('chat.noEvidenceHint') }}</span>
               </div>
               <div v-if="event.content && event.content.trim()" class="answer-content markdown-content">
                 <div v-stable-html="renderAnswerContent(event === activeAnswerEventRef ? typedAnswer : event.content)">
@@ -829,7 +829,12 @@ import { getKnowledgeChunksSummaryHtml } from '@/utils/knowledgeChunksDisplay';
 import { getAttachmentParsingSummaryHtml } from '@/utils/attachmentParsingDisplay';
 import { useChatCitationPopover } from '@/composables/useChatCitationPopover';
 import { useChatReferencesDrawer } from '@/composables/useChatReferencesDrawer';
-import { mergeDocumentReferences, type KnowledgeReferenceLike, type ReferenceHighlightTarget } from '@/utils/referenceSources';
+import {
+  mergeDocumentReferences,
+  shouldShowNoEvidenceNotice,
+  type KnowledgeReferenceLike,
+  type ReferenceHighlightTarget,
+} from '@/utils/referenceSources';
 import { resolveCitationChunkId } from '@/utils/citationMarkdown';
 import { citationAnchorText } from '@/utils/citationAnchor';
 import { getWikiPage, type WikiPage } from '@/api/wiki';

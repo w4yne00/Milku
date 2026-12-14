@@ -429,7 +429,7 @@ export default {
     questionMinimapAriaLabel: 'Question outline',
     questionMinimapAttachmentPlaceholder: '(Attachment)',
     referenceChunkCount: '{count} chunk(s)',
-    fallbackHint: 'This response provides no knowledge-base evidence. Do not treat it as a knowledge-base source.',
+    noEvidenceHint: 'This response provides no citable source for verification.',
     truncatedHint: 'This answer was cut off at the per-response output limit. Above is what the model produced before the cut.',
     branchFromHere: 'Start a new conversation from here',
     branchFromReply: 'Branch from this reply',

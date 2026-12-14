@@ -1,5 +1,8 @@
 import { get, post, put, del } from "../../utils/request";
 import type { AssistantAccessLevel } from "../assistant";
+import { BUILTIN_QUICK_ANSWER_ID, BUILTIN_SMART_REASONING_ID } from "./ids";
+
+export { BUILTIN_QUICK_ANSWER_ID, BUILTIN_SMART_REASONING_ID } from "./ids";
 
 // 智能体配置
 // 智能推理下的智能体类型预设 ID
@@ -179,8 +182,6 @@ export interface UpdateAgentRequest {
 }
 
 // 内置智能体 ID（常用的保留常量，便于代码引用）
-export const BUILTIN_QUICK_ANSWER_ID = 'builtin-quick-answer';
-export const BUILTIN_SMART_REASONING_ID = 'builtin-smart-reasoning';
 export const BUILTIN_WEKNORA_ASSISTANT_ID = 'builtin-weknora-assistant';
 
 // AgentMode 常量

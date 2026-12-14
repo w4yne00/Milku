@@ -207,7 +207,7 @@ export default {
     questionMinimapAriaLabel: 'Содержание вопросов',
     questionMinimapAttachmentPlaceholder: '(Вложение)',
     referenceChunkCount: '{count} фрагмент(ов)',
-    fallbackHint: 'В этом ответе нет подтверждений из базы знаний. Не считайте его источником из базы знаний.',
+    noEvidenceHint: 'В этом ответе нет источника, который можно проверить.',
     truncatedHint: 'Ответ обрезан на лимите вывода модели за один ответ. Выше — то, что было создано до обрыва.',
     branchFromHere: 'Начать новый разговор отсюда',
     branchFromReply: 'Создать ветку от этого ответа',

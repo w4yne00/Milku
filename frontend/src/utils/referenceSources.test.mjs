@@ -7,6 +7,7 @@ import {
   normalizeReferenceUrl,
   resolveReferenceHighlightKey,
   resolveReferenceSource,
+  shouldShowNoEvidenceNotice,
 } from './referenceSources.ts'
 
 test('buildReferenceList separates web and document references', () => {
@@ -55,21 +56,24 @@ test('buildReferenceList aggregates chunks from the same document', () => {
   assert.match(items[0].content || '', /shipping rules/)
 })
 
-test('buildReferenceList opens a document at its first chunk with positions', () => {
-  const [item] = buildReferenceList([
+test('buildReferenceList keeps a summary separate from positioned evidence', () => {
+  const items = buildReferenceList([
     { id: 'summary', knowledge_id: 'k1', knowledge_title: 'Scan', chunk_type: 'summary', content: 'Summary' },
     { id: 'ocr-1', knowledge_id: 'k1', knowledge_title: 'Scan', chunk_type: 'image_ocr', content: 'Page 1', source_locators: [{ type: 'pdf', page: 1 }] },
   ])
-  assert.equal(item.chunkId, 'summary')
-  assert.equal(item.sourceChunkId, 'ocr-1')
+  assert.equal(items.length, 2)
+  assert.equal(items[0].chunkId, 'summary')
+  assert.equal(items[0].locations, undefined)
+  assert.deepEqual(items[1].locations, [{ page: 1 }])
 })
 
-test('grouped document references expose the cited page without inventing a location', () => {
-  const [item] = buildReferenceList([
+test('positioned document references expose only their own page', () => {
+  const items = buildReferenceList([
     { id: 'summary', knowledge_id: 'k1', knowledge_title: 'Scan', chunk_type: 'summary', content: 'Summary' },
     { id: 'ocr-7', knowledge_id: 'k1', knowledge_title: 'Scan', content: 'Page 7 evidence', source_locators: [{ type: 'pdf', page: 7 }] },
   ])
 
+  const item = items.find((candidate) => candidate.locations?.length)
   assert.deepEqual(item.locations, [{ page: 7 }])
 })
 
@@ -116,8 +120,8 @@ test('opening a citation formats its chapter instead of exposing Markdown headin
   )
 })
 
-test('grouped document references keep every cited page separate from its snippet', () => {
-  const [item] = buildReferenceList([
+test('document references keep each page attached to its own snippet', () => {
+  const items = buildReferenceList([
     {
       id: 'page-2',
       knowledge_id: 'policy',
@@ -134,9 +138,13 @@ test('grouped document references keep every cited page separate from its snippe
     },
   ])
 
-  assert.deepEqual(item.locations, [{ page: 2 }, { page: 9 }])
-  assert.match(item.content || '', /Second-page evidence/)
-  assert.match(item.content || '', /Ninth-page evidence/)
+  assert.equal(items.length, 2)
+  assert.deepEqual(items[0].locations, [{ page: 2 }])
+  assert.match(items[0].content || '', /Second-page evidence/)
+  assert.doesNotMatch(items[0].content || '', /Ninth-page evidence/)
+  assert.deepEqual(items[1].locations, [{ page: 9 }])
+  assert.match(items[1].content || '', /Ninth-page evidence/)
+  assert.doesNotMatch(items[1].content || '', /Second-page evidence/)
 })
 
 test('buildReferenceSections keeps tool results in their own section', () => {
@@ -268,4 +276,11 @@ test('document reference carries its stored original URL', () => {
   const url = 'https://confluence.example.test/wiki/viewpage.action?pageId=127'
   const refs = [{ id: 'chunk-1', knowledge_id: 'doc-1', knowledge_title: 'Runbook', metadata: { source_url: url } }]
   assert.equal(buildReferenceList(refs)[0]?.sourceUrl, url)
+})
+
+test('completed answers without any references show the no-evidence notice', () => {
+  assert.equal(shouldShowNoEvidenceNotice(true, []), true)
+  assert.equal(shouldShowNoEvidenceNotice(true, undefined), true)
+  assert.equal(shouldShowNoEvidenceNotice(false, []), false)
+  assert.equal(shouldShowNoEvidenceNotice(true, [{ id: 'chunk-1' }]), false)
 })

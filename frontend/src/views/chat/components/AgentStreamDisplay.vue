@@ -506,7 +506,7 @@
             <!-- Answer Event -->
             <div v-else-if="event.type === 'answer' && (event.done || (event.content && event.content.trim()))"
               class="answer-event">
-              <div v-if="shouldShowNoEvidenceNotice(Boolean(event.done), session?.knowledge_references)" class="evidence-notice" role="note">
+              <div v-if="shouldShowNoEvidenceNotice(Boolean(event.done), getReferencesForDrawer())" class="evidence-notice" role="note">
                 <ChatActionIcon name="info-circle" />
                 <span>{{ $t('chat.noEvidenceHint') }}</span>
               </div>
@@ -1667,9 +1667,12 @@ function getToolReferenceItems(event: any): KnowledgeReferenceLike[] {
         id: item.chunk_id || `${item.knowledge_id}-${item.result_index ?? index + 1}`,
         knowledge_id: item.knowledge_id,
         knowledge_title: item.faq_standard_question || item.knowledge_title,
+        knowledge_filename: item.knowledge_filename,
         knowledge_base_id: item.knowledge_base_id || fallbackKnowledgeBaseId,
         chunk_index: item.result_index ?? index + 1,
         chunk_type: item.chunk_type,
+        source_locators: item.source_locators,
+        context_header: item.context_header,
         content: item.content || '',
       })));
   }

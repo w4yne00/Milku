@@ -1,7 +1,6 @@
 package service
 
 import (
-	"context"
 	"fmt"
 	"testing"
 	"time"
@@ -17,16 +16,16 @@ func TestNotificationHistoryCursorAndOwnerIsolation(t *testing.T) {
 	for i := 0; i < 25; i++ {
 		svc.Notify(f.ctx, &types.Notification{
 			ID: fmt.Sprintf("n-%02d", i), TenantID: automationTenant, UserID: "u",
-			Kind: types.NotificationAutomationSucceeded, Title: "done", CreatedAt: f.now,
+			Kind: "system.notice", Title: "done", CreatedAt: f.now,
 		})
 	}
 	svc.Notify(f.ctx, &types.Notification{
 		TenantID: automationTenant, UserID: "other",
-		Kind: types.NotificationAutomationFailed, Title: "private", CreatedAt: f.now,
+		Kind: "system.notice", Title: "private", CreatedAt: f.now,
 	})
 	svc.Notify(f.ctx, &types.Notification{
 		TenantID: automationTenant + 1, UserID: "u",
-		Kind: types.NotificationAutomationFailed, Title: "other tenant", CreatedAt: f.now,
+		Kind: "system.notice", Title: "other tenant", CreatedAt: f.now,
 	})
 	page, err := svc.List(f.ctx, 20, false, "")
 	require.NoError(t, err)
@@ -37,7 +36,7 @@ func TestNotificationHistoryCursorAndOwnerIsolation(t *testing.T) {
 	// A new arrival and a deleted boundary row must not shift the second page.
 	svc.Notify(f.ctx, &types.Notification{
 		TenantID: automationTenant, UserID: "u",
-		Kind: types.NotificationAutomationSucceeded, Title: "new", CreatedAt: f.now.Add(time.Minute),
+		Kind: "system.notice", Title: "new", CreatedAt: f.now.Add(time.Minute),
 	})
 	require.NoError(t, f.db.Delete(&types.Notification{}, "id = ?", page.Items[19].ID).Error)
 	next, err := svc.List(f.ctx, 20, false, page.NextCursor)
@@ -50,10 +49,9 @@ func TestNotificationHistoryCursorAndOwnerIsolation(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestNotificationPendingUsesLivePromptsNotReadHistory(t *testing.T) {
+func TestNotificationsHideLegacyAutomationEventsAndPrompts(t *testing.T) {
 	f := newAutomationFixture(t)
 	svc := NewNotificationService(f.db)
-	svc.now = func() time.Time { return f.now }
 	a := f.create(t, types.AutomationPatch{})
 	prompt := &types.AgentPrompt{
 		ID: "prompt", TenantID: automationTenant, UserID: automationGrantUser("u"),
@@ -61,78 +59,26 @@ func TestNotificationPendingUsesLivePromptsNotReadHistory(t *testing.T) {
 		Status: types.AgentPromptSuspended, CreatedAt: f.now,
 	}
 	require.NoError(t, f.db.Create(prompt).Error)
-	run := &types.AutomationRun{
+	require.NoError(t, f.db.Create(&types.AutomationRun{
 		ID: "run", AutomationID: a.ID, TenantID: automationTenant, SessionID: "chat", PendingPromptID: prompt.ID,
 		Status: types.AutomationRunAwaitingApproval, ScheduledAt: f.now, UpdatedAt: f.now,
+	}).Error)
+	for _, row := range []*types.Notification{
+		{ID: "notice", Kind: "system.notice"},
+		{ID: "automation", Kind: types.NotificationAutomationSucceeded, SourceType: "automation"},
+		{ID: "legacy", Kind: types.NotificationAutomationAwaitingApproval},
+	} {
+		row.TenantID, row.UserID, row.CreatedAt = automationTenant, "u", f.now
+		svc.Notify(f.ctx, row)
 	}
-	require.NoError(t, f.db.Create(run).Error)
-	// Pending remains visible even without a notification, and beyond 20 results.
-	for i := 0; i < 30; i++ {
-		svc.Notify(f.ctx, &types.Notification{
-			TenantID: automationTenant, UserID: "u",
-			Kind: types.NotificationAutomationSucceeded, Title: "done", CreatedAt: f.now.Add(time.Minute),
-		})
-	}
+
 	page, err := svc.List(f.ctx, 20, false, "")
 	require.NoError(t, err)
-	require.Len(t, page.Pending, 1)
-	require.Equal(t, prompt.ID, page.Pending[0].ID)
-	require.Equal(t, "/platform/chat/chat", page.Pending[0].Link)
-	require.EqualValues(t, 30, page.Unread)
-	approval := &types.Notification{
-		TenantID: automationTenant, UserID: "u",
-		Kind: types.NotificationAutomationAwaitingApproval, Title: "approval", ReadAt: &f.now,
-	}
-	svc.Notify(f.ctx, approval)
-	require.NoError(t, svc.MarkRead(f.ctx, nil))
-	require.NoError(t, svc.ClearRead(f.ctx))
-	page, err = svc.List(f.ctx, 20, false, "")
-	require.NoError(t, err)
-	require.Empty(t, page.Items)
-	require.Zero(t, page.Unread)
-	require.Len(t, page.Pending, 1, "mark all read and clear history must never dismiss a pending prompt")
-	require.NoError(t, f.db.First(&types.Notification{}, "id = ?", approval.ID).Error)
-
-	other := types.WithCaller(context.Background(), types.Caller{TenantID: automationTenant, UserID: "other"})
-	otherPage, err := svc.List(other, 20, false, "")
-	require.NoError(t, err)
-	require.Empty(t, otherPage.Pending)
-	other = types.WithCaller(context.Background(), types.Caller{TenantID: automationTenant + 1, UserID: "u"})
-	otherPage, err = svc.List(other, 20, false, "")
-	require.NoError(t, err)
-	require.Empty(t, otherPage.Pending)
-
-	assertPending := func(want int) {
-		t.Helper()
-		page, err := svc.List(f.ctx, 20, false, "")
-		require.NoError(t, err)
-		require.Len(t, page.Pending, want)
-	}
-	for _, status := range []string{
-		types.AgentPromptAnswered, types.AgentPromptExecuting, types.AgentPromptDone,
-		types.AgentPromptCanceled, types.AgentPromptExpired, types.AgentPromptSuperseded,
-	} {
-		require.NoError(t, f.db.Model(prompt).Update("status", status).Error)
-		assertPending(0)
-	}
-	require.NoError(t, f.db.Model(prompt).Update("status", types.AgentPromptSuspended).Error)
-	assertPending(1)
-	require.NoError(t, f.db.Model(prompt).Update("expires_at", f.now).Error)
-	assertPending(0)
-	require.NoError(t, f.db.Model(prompt).Update("expires_at", nil).Error)
-	require.NoError(t, f.db.Model(run).Update("cancel_requested", true).Error)
-	assertPending(0)
-	require.NoError(t, f.db.Model(run).Update("cancel_requested", false).Error)
-	require.NoError(t, f.db.Model(run).Update("status", types.AutomationRunSucceeded).Error)
-	assertPending(0)
-	require.NoError(t, f.db.Model(run).Update("status", types.AutomationRunAwaitingApproval).Error)
-	timedOutAt := f.now.Add(-time.Duration(a.ApprovalTimeoutMinutes) * time.Minute)
-	require.NoError(t, f.db.Model(run).Update("updated_at", timedOutAt).Error)
-	assertPending(0)
-	require.NoError(t, f.db.Model(run).Update("updated_at", f.now).Error)
-	assertPending(1)
-	require.NoError(t, f.db.Delete(a).Error)
-	assertPending(0)
+	require.Len(t, page.Items, 1)
+	require.Equal(t, "notice", page.Items[0].ID)
+	require.EqualValues(t, 1, page.Unread)
+	require.NotNil(t, page.Pending)
+	require.Empty(t, page.Pending)
 }
 
 func TestNotificationClearReadOnlyTouchesCallersReadHistory(t *testing.T) {
@@ -146,7 +92,7 @@ func TestNotificationClearReadOnlyTouchesCallersReadHistory(t *testing.T) {
 		{ID: "other-tenant", TenantID: automationTenant + 1, UserID: "u", ReadAt: &f.now},
 	}
 	for _, row := range rows {
-		row.Kind = types.NotificationAutomationSucceeded
+		row.Kind = "system.notice"
 		svc.Notify(f.ctx, row)
 	}
 	require.NoError(t, svc.ClearRead(f.ctx))
@@ -162,4 +108,22 @@ func TestNotificationClearReadOnlyTouchesCallersReadHistory(t *testing.T) {
 	require.Empty(t, page.Items)
 	require.EqualValues(t, 1, page.ReadCount)
 	require.Zero(t, page.Unread)
+}
+
+func TestNotificationRetentionKeepsRecentRecords(t *testing.T) {
+	f := newAutomationFixture(t)
+	svc := NewNotificationService(f.db)
+	svc.now = func() time.Time { return f.now }
+	for _, row := range []*types.Notification{
+		{ID: "expired", CreatedAt: f.now.Add(-31 * 24 * time.Hour)},
+		{ID: "recent", CreatedAt: f.now.Add(-29 * 24 * time.Hour)},
+	} {
+		row.TenantID, row.UserID, row.Kind = automationTenant, "u", "system.notice"
+		svc.Notify(f.ctx, row)
+	}
+	require.NoError(t, svc.Prune(f.ctx))
+	page, err := svc.List(f.ctx, 20, false, "")
+	require.NoError(t, err)
+	require.Len(t, page.Items, 1)
+	require.Equal(t, "recent", page.Items[0].ID)
 }

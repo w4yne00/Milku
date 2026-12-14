@@ -50,9 +50,10 @@ async function flushUntil(predicate: () => boolean) {
   assert.ok(predicate(), 'expected async subscription transition')
 }
 
-test('open suspended child resumes GET subscription and live timeline after parent approval', async () => {
-  const props = vue.reactive({ task: { sessionId: 'child-session', status: 'waiting' }, active: true })
+async function verifyChildViewer(readOnly: boolean) {
+  const props = vue.reactive({ task: { sessionId: 'child-session', status: 'waiting' }, active: true, readOnly })
   const requests: any[] = []
+  let polls = 0
   let deliver: (chunk: any) => void = () => {}
   let finish: () => void = () => {}
   let mounted: () => Promise<void> = async () => {}
@@ -73,7 +74,7 @@ test('open suspended child resumes GET subscription and live timeline after pare
   const scope = vue.effectScope()
   scope.run(() => vm.runInNewContext(childCode, {
     exports: childExports, console, defineProps: () => props,
-    setTimeout: () => 1, clearTimeout() {},
+    setTimeout: () => ++polls, clearTimeout() {},
     require: (id: string) => {
       if (id === 'vue') return { ...vue, onMounted: (fn: typeof mounted) => { mounted = fn }, onUnmounted: (fn: typeof unmounted) => { unmounted = fn } }
       if (id === '@/composables/useChatScrollFollow') {
@@ -102,6 +103,15 @@ test('open suspended child resumes GET subscription and live timeline after pare
   await mounted()
   assert.equal(requests.length, 0, 'approval wait should not keep replaying the suspended stream')
   assert.equal(childExports.state.messages[0].is_completed, true, 'history is settled for presentation')
+  if (readOnly) {
+    assert.equal(polls, 0)
+    props.task.status = 'running'
+    await vue.nextTick()
+    assert.deepEqual(requests, [])
+    unmounted()
+    scope.stop()
+    return
+  }
   props.task.status = 'running'
   await flushUntil(() => requests.length === 1)
   assert.equal(requests[0].method, 'GET')
@@ -139,4 +149,8 @@ test('open suspended child resumes GET subscription and live timeline after pare
   const before = visible.value
   deliver({ response_type: 'thinking', id: 'child-run', content: 'late', done: false, data: { event_id: 't2' } })
   assert.equal(visible.value, before, 'late stream frames cannot update a closed viewer')
-})
+}
+
+test('open suspended child resumes GET subscription and live timeline after parent approval', () => verifyChildViewer(false))
+
+test('a retired child transcript skips stream attachment and background polling', () => verifyChildViewer(true))

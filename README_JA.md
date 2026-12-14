@@ -171,6 +171,8 @@ docker compose up -d    # 新しいイメージでコンテナを再作成
 
 ### v0.9.0 <sub>· 2026-10-29 · [リリースノート](https://weknora.weixin.qq.com/docs/07-releases/v0.9.0)</sub>
 
+> Milku は対話型エージェント、実行時の承認、データソースの定期同期を提供します。以下の上流リリースノートにあるエージェントのスケジュール実行は Milku で終了しました。
+
 - **[WeKnora アシスタント](https://weknora.weixin.qq.com/docs/07-releases/v0.9.0#assistant)**: WeKnora のバージョン更新、機能や設定について回答。表示中のページをもとに、現在のユーザーの権限でエージェント作成、タスクの定期実行、ナレッジ整理や設定変更を支援。
 - **[マルチエージェント連携](https://weknora.weixin.qq.com/docs/07-releases/v0.9.0#collaboration)**: タスクを分担し、進捗を確認して結果をまとめます。
 - **[自動化](https://weknora.weixin.qq.com/docs/07-releases/v0.9.0#automations)**: 一回限り・定期実行の計画、実行履歴、結果と承認通知。

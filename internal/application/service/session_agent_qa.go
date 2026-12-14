@@ -50,6 +50,10 @@ func (s *sessionService) AgentQA(
 	eventBus *event.EventBus,
 ) error {
 	sessionID := req.Session.ID
+	if req.Session.Kind == types.SessionKindAutomation ||
+		strings.HasPrefix(types.ActingViaFromContext(ctx), types.AutomationActingVia("")) {
+		return errors.New("scheduled Agent runs are unavailable")
+	}
 	if req.Session.Kind == types.SessionKindAgentDelegated {
 		b := collaboration.FromContext(ctx)
 		if b == nil || b.Child == nil || b.Child.Member.SessionID != sessionID {

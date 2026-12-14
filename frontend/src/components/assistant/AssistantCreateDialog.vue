@@ -4,7 +4,7 @@
     <template #header>
       <div class="assistant-create__heading">
         <ResourceIcon type="assistant" :size="18" class="assistant-create__icon" aria-hidden="true" />
-        <span>{{ t(`assistant.create.${kind}Title`) }}</span>
+        <span>{{ t('assistant.create.agentTitle') }}</span>
         <button type="button" class="assistant-create__close" :aria-label="t('common.close')" @click="visible = false">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -13,11 +13,11 @@
       </div>
     </template>
     <div class="assistant-create">
-      <p class="assistant-create__hint">{{ t(`assistant.create.${kind}Hint`) }}</p>
+      <p class="assistant-create__hint">{{ t('assistant.create.agentHint') }}</p>
       <label class="assistant-create__field">
         <span class="assistant-create__label">{{ t('assistant.create.requestLabel') }}</span>
         <t-textarea v-model="description"
-          :placeholder="t(`assistant.create.${kind}Placeholder`)" :autosize="{ minRows: 4, maxRows: 8 }"
+          :placeholder="t('assistant.create.agentPlaceholder')" :autosize="{ minRows: 4, maxRows: 8 }"
           :maxlength="2000" autofocus />
       </label>
     </div>
@@ -39,7 +39,6 @@ import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
 
-const props = defineProps<{ kind: 'agent' | 'automation' }>()
 const visible = defineModel<boolean>('visible', { default: false })
 const emit = defineEmits<{ manual: [] }>()
 const { t } = useI18n()
@@ -56,9 +55,7 @@ function manual() {
 async function create() {
   if (!description.value.trim() || submitting.value) return
   submitting.value = true
-  const query = t(`assistant.prompts.create${props.kind === 'agent' ? 'Agent' : 'Automation'}`, {
-    request: description.value.trim(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  })
+  const query = t('assistant.prompts.createAgent', { request: description.value.trim() })
   visible.value = false
   await nextTick()
   assistant.setPageSelection(null)

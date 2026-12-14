@@ -37,12 +37,12 @@ export default {
     },
     welcomeTitle: '何をお手伝いしましょうか？',
     agentWelcomeDesc: 'このエージェントの設定を確認したり、モデルを変更したり、検索可能なナレッジベースを確認できます。',
-    welcomeDesc: 'Milku の使い方、ナレッジやドキュメントの整理、エージェント・ツール・自動化の設定をお手伝いします。',
+    welcomeDesc: 'Milku の使い方、ナレッジやドキュメントの整理、エージェントやツールの設定をお手伝いします。',
     help: {
       label: 'アシスタントの説明',
       title: 'Milku アシスタントにできること',
       identity: 'アシスタントはあなた自身として動きます。見たり変更したりできる範囲は、このスペースでのあなたの役割までです。',
-      page: '開くと現在のページが付きます。画面の内容を整理したり、エージェントや自動化を設定したり、フォームに記入したりできます。ボタンを押したり保存したりはしません。',
+      page: '開くと現在のページが付きます。画面の内容を整理したり、エージェントを設定したり、フォームに記入したりできます。ボタンを押したり保存したりはしません。',
       access: '入力欄の下で権限を切り替えられます。閲覧のみ、変更前に確認、回復できる変更は自動実行。削除は必ず確認が必要で、管理者が定めた上限は超えられません。'
     },
     welcomeDescriptions: {
@@ -52,7 +52,6 @@ export default {
       faq: 'FAQ の網羅性や質問の重複を確認し、回答をより分かりやすくするお手伝いをします。',
       wiki: 'ページの要点や引用元を確認し、補足や更新が必要な箇所を見つけるお手伝いをします。',
       agents: '実現したいことを教えてください。適切なモデル、ナレッジベース、ツールを備えたエージェントの作成をお手伝いします。',
-      automation: '繰り返しの作業を定期タスクにしたり、実行結果の確認やスケジュールの調整をお手伝いしたりできます。',
       skills: 'タスクの目的を教えてください。スキルを探して追加し、適切なエージェントで使えるよう設定するお手伝いをします。',
       mcp: 'MCP サービスの検索と接続、利用できるツールの確認、エージェントでの利用設定をお手伝いします。',
       browser: 'ブラウザの接続方法、自動化に適したタスク、必要な権限をご案内します。',
@@ -282,9 +281,6 @@ export default {
       agentAction: 'アシスタントで作成',
       agentHint: '利用者と目的を説明してください。アシスタントがリソースを選び、作成します。',
       agentPlaceholder: '例：製品ナレッジベースから質問に回答し、出典を示し、不明な点は説明するサポート担当。',
-      automationTitle: 'アシスタントでタスクを作成',
-      automationHint: '実行する内容と日時を入力すると、アシスタントが自動化タスクにまとめます。',
-      automationPlaceholder: '例：毎週金曜日の午後5時に、製品ナレッジベースの今週の更新をまとめる。',
       requestLabel: 'タスクの説明',
       manual: '手動で設定',
       start: 'アシスタントに依頼'
@@ -305,10 +301,7 @@ export default {
       extractFaq: 'FAQ を抽出',
       answerToDocument: '文書にまとめる',
       answerToFaq: 'FAQ として保存',
-      answerToAutomation: '定期タスクにする',
       analyzeRun: '結果を分析',
-      summarizeRun: '今回の結果を要約',
-      compareRuns: '最近の実行と比較',
       writePrompt: '作成を手伝う',
       refinePrompt: 'プロンプトを改善',
       diagnose: '原因を分析',
@@ -319,7 +312,6 @@ export default {
     prompts: {
       startAgentCreation: '自然言語でエージェントを作成したいです。まず対象ユーザーと実行したいタスクを質問してください。要件が明確になったら、利用可能なモデル、ナレッジベース、MCP サービス、スキルを確認して適切なリソースを選び、現在の権限に従って作成し、設定画面を開いてください。',
       createAgent: '次の要望でエージェントを作成してください：{request}。利用可能なモデル、ナレッジベース、MCP、スキルを確認して選び、必要な不足情報だけを質問してください。現在の権限に従い、作成後に編集画面を開いてください。',
-      createAutomation: '定期タスクを作成してください：{request}。指定がなければタイムゾーンは {timezone}。単独実行できる指示にまとめ、日時を検証し次回の実行時刻を示してください。権限を引き上げず現在の規則に従い、作成後にタスクを開いてください。',
       writeFaqAnswer: '標準質問、既存の回答、確認できる資料から FAQ の回答を作成してください。不足する事実は質問し、推測しないでください。現在の回答欄だけに入力し、追加、保存、既存回答の変更はしないでください。',
       refineFaqAnswer: 'FAQ の質問と回答草稿の全文を読み、事実と意味を保って表現を改善してください。現在の回答欄だけに戻し、追加、保存、既存回答の変更はしないでください。',
       summarizeDocuments: 'ナレッジベース {kb} の次の文書だけを読んでください：{ids}。要点、共通テーマ、対応事項を出典付きでまとめ、資料は変更しないでください。',
@@ -333,9 +325,6 @@ export default {
       extractFaq: '資料 {source} から根拠のある質問と回答を抽出し、項目ごとに出典を示してください。選択用の FAQ 草稿を提示し、保存や変更はしないでください。',
       answerToDocument: '回答と元の質問 {source} を読み、出典と不確実性を保った文書草稿を作成してください。草稿を示して保存先のナレッジベースを確認し、現在の権限で新規作成してください。既存資料は上書きしないでください。',
       answerToFaq: '回答と元の質問 {source} から標準質問と正確な回答を作成してください。草稿を示し、保存先 FAQ ナレッジベースを確認し、類似項目を調べて現在の権限で保存してください。既存項目は上書きしないでください。',
-      answerToAutomation: '回答と質問 {source} の反復作業を独立実行できる定期タスクにまとめてください。不足する頻度、時刻、タイムゾーンを確認し、実行予定を検証・表示して現在の権限で作成してください。実行権限は引き上げないでください。',
-      summarizeRun: '次の自動化実行の全記録と回答を読んでください：{source}。成果、発見、対応事項をまとめてください。添付文は抜粋です。タスクの変更や再実行はしないでください。',
-      compareRuns: '自動化実行 {source} と、同じタスクの完了済み実行 {ids} を比較してください。回答全文を読み、入力や実行時刻の違いを考慮して結果の変化を説明してください。変更や再実行はしないでください。',
       writePrompt: '現在のエージェントの目的と設定に基づいてシステムプロンプトを作成してください。目的が不明な場合は先に質問してください。テンプレートのプレースホルダーを保持し、現在のエディターに提案を入力してください。保存済みのエージェントを変更・保存しないでください。',
       refinePrompt: '添付のシステムプロンプトの役割、回答要件、ツールの使用ルールを明確にしてください。元の意図とテンプレートのプレースホルダーを保持し、修正を現在のエディターに入力してください。保存済みのエージェントを変更・保存しないでください。',
       modelFailure: '現在のモデル設定と添付の接続エラーを基に原因を分析し、確認手順を提案してください。認証情報の読み取りや表示、設定の変更や保存は行わないでください。',
@@ -436,7 +425,7 @@ export default {
       mcpSetup: 'MCP サービスを接続するには？',
       releaseHighlights: '現在のバージョンでは主に何が変わりましたか？',
       gettingStarted: 'Milku を初めて使う場合、何から設定すればよいですか？',
-      workflow: 'ナレッジベース、エージェント、自動化はどう組み合わせて使えますか？',
+      workflow: 'ナレッジベースとエージェントはどう組み合わせて使えますか？',
       knowledgeOverview: 'それぞれのナレッジベースでどんな情報を探せますか？',
       knowledgeType: 'ドキュメント、FAQ、Wiki はどう使い分ければよいですか？',
       knowledgeOrganize: '手元の資料を使いやすいナレッジベースに整理するには？',
@@ -450,12 +439,6 @@ export default {
       wikiSources: 'この Wiki ページの結論を裏付ける情報源は何ですか？',
       agentCreate: 'ナレッジベースを検索できるエージェントはどう作りますか？',
       agentChoose: 'ナレッジベースを調べるなら、ここのどのエージェントを使えばよいですか？',
-      automationIdeas: '繰り返し行う作業のうち、何を自動化できますか？',
-      automationCreate: 'ナレッジベースの更新を毎週まとめるタスクを設定して',
-      automationOverview: '最近の自動化タスクはどのように実行されていますか？',
-      automationSummary: 'このタスクの直近の実行で何が生成されましたか？',
-      automationSchedule: 'このタスクは次にいつ実行されますか？',
-      automationImprove: 'このタスクのプロンプトと実行スケジュールをどう改善できますか？',
       skillFind: 'ここのスキルのうち、エージェントに追加する価値があるものは？',
       skillAdd: '新しいスキルを追加してエージェントで有効にするには？',
       skillUse: '追加済みの各スキルで何ができますか？',
@@ -480,193 +463,7 @@ export default {
     }
   },
   automation: {
-    conversationNotice: 'この会話は自動化タスクが実行します。手動でメッセージは送信できません。保留中のリクエストは上で対応してください。',
-    title: 'オートメーション',
-    description: 'Milku アシスタントがあなたに代わって定期的にタスクを実行します。結果と承認待ちの操作を通知します。',
-    add: '新規オートメーション',
-    addHint: 'Milku アシスタントに作成を頼むこともできます',
-    paused: '一時停止中',
-    scheduleEnded: '終了',
-    scheduleEndedHint: 'この一回限りのスケジュールは終了しました。今すぐ実行するか、実行日時を変更してから再開してください。',
-    nextRunAt: '次回 {time}',
-    runConfirm: '「{name}」を今すぐ実行しますか？スケジュールを変更せずに追加で実行します。',
-    deleteBody: '実行中の処理を停止し、「{name}」の実行履歴・会話・継続承認を削除します。元に戻せません。',
-    fields: {
-      name: '名前',
-      instruction: 'タスク',
-      schedule: 'スケジュール',
-      timezone: 'タイムゾーン',
-      accessLevel: '実行権限',
-      sessionMode: '会話の形式',
-      carryLastResult: '前回成功した結果を引き継ぐ',
-      overlapPolicy: '前回の実行が続いている場合',
-      misfirePolicy: '実行されなかった回',
-      approvalTimeout: '承認の待機期限',
-      maxDuration: '1 回の最大実行時間',
-      notifyOnSuccess: '成功時も通知',
-      nextRun: '次回実行',
-      enabled: '有効'
-    },
-    editor: {
-      model: '実行モデル',
-      modelHelp: 'アシスタントの既定モデルを使うか、このタスク用に指定します。委任先のエージェントはそれぞれのモデルを使います。変更は次回以降の実行に適用されます。',
-      modelDefault: 'アシスタントの既定モデル',
-      createTitle: '新規オートメーション',
-      editTitle: 'オートメーションを編集',
-      namePlaceholder: '例：毎日のナレッジベース要約',
-      instructionPlaceholder: '何をするか、どの資料を使うか、結果をどう出すかを書いてください',
-      variablesHint: '使える変数：',
-      unattendedHint: '実行中は誰も見ていないため、アシスタントは質問できません。承認が必要な操作は一時停止して通知します。',
-      nameDesc: '一覧と通知に表示され、タスクを見分けるのに使います',
-      frequency: '繰り返し',
-      weekdays: '曜日',
-      dayOfMonthDesc: 'その日がない月は月末に実行します',
-      runAt: '実行日時',
-      cron: 'Cron 式',
-      timeOfDay: '時刻',
-      timezoneDesc: 'このタイムゾーンの時刻で実行します。夏時間も自動で考慮します',
-      previewEmpty: '時刻を設定すると、この先の実行予定がここに表示されます',
-      carryDesc: '新しい会話の冒頭に前回成功した結果を添えます。差分の要約に便利です',
-      misfireDesc: 'サービス停止中に逃した実行を、復旧後にどう扱うか',
-      maxDurationDesc: 'この時間を過ぎても終わらない実行は停止します',
-      navGroups: {
-        task: 'タスク',
-        run: '実行'
-      },
-      sections: {
-        basic: {
-          title: '基本情報',
-          desc: 'Milku アシスタントがタスクを実行します。他のエージェントに委任する場合は、タスクに委任先と作業内容を記載してください。'
-        },
-        schedule: {
-          title: '実行スケジュール',
-          desc: 'タスクを実行するタイミング。実行間隔は 5 分以上です。'
-        },
-        execution: {
-          title: '実行方法',
-          desc: '実行時に許可する変更、使う会話、重複や実行漏れ時の扱い。'
-        },
-        notify: {
-          title: '承認と通知',
-          desc: '実行結果と承認待ちの操作は右上の通知に表示されます。'
-        }
-      },
-      sessionModeDesc: {
-        per_run: '実行ごとに新しい会話を開きます',
-        persistent: 'すべての実行で同じ会話を使い、アシスタントが過去の内容を参照できます'
-      },
-      errors: {
-        name: '名前を入力してください',
-        instruction: '実行するタスクを入力してください',
-        schedule: '有効なスケジュールを設定してください'
-      },
-      approvalTimeoutHelp: 'この期限を過ぎても未承認の実行は失敗になります',
-      notifyHint: '失敗・承認待ち・自動停止は常に通知されます',
-      access: {
-        read_only: '閲覧のみで、何も変更しません。',
-        confirm: '変更のたびに一時停止して承認を求めます。よく使う操作は詳細で継続承認にできます。',
-        auto_write: '元に戻せる変更はそのまま実行し、削除などは引き続き承認を待ちます。'
-      }
-    },
-    schedule: {
-      kinds: {
-        daily: '毎日',
-        weekdays: '平日',
-        weekly: '毎週',
-        monthly: '毎月',
-        hourly: '毎時',
-        once: '1 回のみ',
-        custom: 'カスタム cron'
-      },
-      atMinute: '毎時の何分',
-      dayOfMonth: '毎月の日付',
-      pickTime: '日時を選択',
-      customHint: '5 項目：分 時 日 月 曜日。0 9 * * 1-5 は平日 9:00。最短間隔は 5 分です。',
-      nextRuns: '次回：',
-      invalid: 'スケジュールが不正です',
-      describe: {
-        hourly: '毎時 {minute} 分',
-        daily: '毎日 {time}',
-        weekdays: '平日 {time}',
-        weekly: '毎週 {days} {time}',
-        monthly: '毎月 {day} 日 {time}',
-        once: '{at} に 1 回',
-        custom: 'cron：{expr}',
-        everyMinutes: '{n} 分ごと',
-        everyHours: '{n} 時間ごと'
-      }
-    },
-    sessionMode: {
-      per_run: '毎回新しい会話',
-      persistent: '同じ会話を継続'
-    },
-    overlap: {
-      skip: '今回はスキップ',
-      queue: '前回の終了後に実行'
-    },
-    misfire: {
-      skip: 'スキップ',
-      run_once: '復旧後に 1 回実行'
-    },
-    units: {
-      hours: '時間',
-      minutes: '分'
-    },
-    status: {
-      queued: '待機中',
-      running: '実行中',
-      awaiting_approval: '承認待ち',
-      succeeded: '成功',
-      failed: '失敗',
-      cancelled: '停止済み',
-      skipped: 'スキップ',
-      needs_attention: '要確認',
-      paused: '一時停止中'
-    },
-    runTrigger: {
-      schedule: 'スケジュール',
-      manual: '手動',
-      misfire: '補完実行'
-    },
-    actions: {
-      runNow: '今すぐ実行',
-      pause: '一時停止',
-      resume: '再開',
-      review: '承認する',
-      openConversation: '会話を開く',
-      stop: '停止'
-    },
-    detail: {
-      pausedBecause: '一時停止中：{reason}',
-      runs: '実行履歴',
-      noRuns: 'まだ実行されていません',
-      stopping: '停止中',
-      grants: '継続承認',
-      task: 'タスク内容',
-      durationSeconds: '{n} 秒',
-      durationMinutes: '{n} 分'
-    },
-    grants: {
-      intro: 'ここにある操作は以降の実行で再承認不要です。特定のリソースに限られ、エージェントやワークスペースでのロールが変わると無効になります。毎回承認が必要なツールは表示されません。',
-      active: '承認済み',
-      none: '継続承認はありません',
-      lapsed: '設定が変わったため、現在は無効です',
-      revoke: '取り消す',
-      candidates: '過去の実行で承認を求めた操作',
-      noCandidates: '継続承認にできる操作はまだありません',
-      allow: '今後は常に許可',
-      allowTitle: '以降の実行で許可',
-      allowBody: '以降の実行では「{label}」を承認待ちなしで行います。',
-      allowDestructiveBody: '「{label}」はデータを削除または上書きし、元に戻せません。許可すると、以降の実行は確認なしで行います。'
-    },
-    risk: {
-      write: '変更',
-      destructive: '削除/上書き'
-    },
-    messages: {
-      queued: '実行を開始しました',
-      notFound: 'オートメーションは存在しないか削除されました'
-    }
+    conversationNotice: '定期タスクの過去の会話です。閲覧のみ可能です。'
   },
   agent: {
     taskLabel: 'タスク:',

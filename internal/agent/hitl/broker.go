@@ -122,9 +122,10 @@ type ResolveRequest struct {
 
 // Broker raises, awaits and resolves prompts.
 type Broker struct {
-	store       Store
-	suspensions SuspensionStore
-	rdb         *redis.Client
+	store        Store
+	suspensions  SuspensionStore
+	rdb          *redis.Client
+	resolveGuard func(context.Context, *types.AgentPrompt) error
 
 	mu         sync.Mutex
 	waiters    map[string]chan struct{}
@@ -174,6 +175,11 @@ func WithSuspensionStore(s SuspensionStore) Option {
 			b.suspensions = s
 		}
 	}
+}
+
+// WithResolveGuard checks an authorized prompt before its answer is recorded.
+func WithResolveGuard(guard func(context.Context, *types.AgentPrompt) error) Option {
+	return func(b *Broker) { b.resolveGuard = guard }
 }
 
 // WithSuspendExpiry sets how long a suspended prompt stays answerable; zero
@@ -560,6 +566,11 @@ func (b *Broker) Resolve(ctx context.Context, req ResolveRequest) (Resolution, e
 	}
 	if !row.IsOpen() {
 		return Resolution{}, ErrAlreadyResolved
+	}
+	if b.resolveGuard != nil {
+		if err := b.resolveGuard(ctx, row); err != nil {
+			return Resolution{}, err
+		}
 	}
 
 	b.mu.Lock()

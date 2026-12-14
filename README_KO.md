@@ -181,6 +181,8 @@ docker compose up -d    # 새 이미지로 컨테이너 재생성
 
 ### v0.9.0 <sub>· 2026-10-29 · [릴리스 노트](https://weknora.weixin.qq.com/docs/07-releases/v0.9.0)</sub>
 
+> Milku는 대화형 에이전트, 실행 승인과 데이터 소스 정기 동기화를 제공합니다. 아래 업스트림 릴리스 노트에 나오는 에이전트 작업 예약은 Milku에서 종료되었습니다.
+
 - **[WeKnora 도우미](https://weknora.weixin.qq.com/docs/07-releases/v0.9.0#assistant)**: WeKnora의 버전 업데이트, 기능과 설정에 관한 질문에 답하고, 현재 페이지를 바탕으로 사용자 본인의 권한으로 에이전트 생성, 작업 예약, 지식과 설정 관리를 수행합니다.
 - **[멀티 에이전트 협업](https://weknora.weixin.qq.com/docs/07-releases/v0.9.0#collaboration)**: 작업을 나누어 진행 상황을 확인하고 결과를 모읍니다.
 - **[자동화](https://weknora.weixin.qq.com/docs/07-releases/v0.9.0#automations)**: 일회성 및 정기 실행, 실행 기록, 결과와 승인 알림.

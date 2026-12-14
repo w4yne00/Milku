@@ -43,7 +43,7 @@ for (const shot of ['release-v091-voice', 'release-v091-dictation', 'release-v09
 }
 for (const { id, guides, images } of [
   { id: 'work-assistant', guides: ['26-weknora-assistant.html', '26-weknora-assistant.html#collaboration'], images: ['assistant-overview', 'assistant-release-guide', 'agent-collaboration'] },
-  { id: 'automations', guides: ['27-automations.html', '28-agent-permissions.html'], images: ['automation-conversation', 'automation-setup', 'assistant-permissions'] },
+  { id: 'automations', guides: ['28-agent-permissions.html'], images: ['assistant-permissions'] },
 ]) {
   const section = html.match(new RegExp(`<section id="${id}"[\\s\\S]*?</section>`))?.[0];
   assert.ok(section && !release.includes(`id="${id}"`), `Missing independent product section: ${id}`);

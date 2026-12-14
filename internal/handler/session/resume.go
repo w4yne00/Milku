@@ -175,6 +175,9 @@ func (h *Handler) buildResumeRequest(
 	if err != nil || session == nil {
 		return nil, state, fmt.Errorf("load session: %v", err)
 	}
+	if session.Kind == types.SessionKindAutomation {
+		return nil, state, fmt.Errorf("scheduled Agent runs are unavailable")
+	}
 	if session.Kind == types.SessionKindAgentDelegated {
 		return nil, state, fmt.Errorf("delegated prompts must resume through the scheduler")
 	}

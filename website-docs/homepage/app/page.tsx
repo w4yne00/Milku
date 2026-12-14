@@ -23,7 +23,7 @@ const modes = [
   { icon: "agent", label: "Agent", title: "用知识和工具完成任务", description: "按需阅读附件中的正文与图片，检索知识，调用 MCP 工具与技能。在沙箱或本机浏览器中执行任务，对话中可追加要求、分叉或回滚。", tags: ["附件按需读取", "多步推理", "技能与沙箱", "本机浏览器", "MCP 工具", "长期记忆"], link: "03-features/07-agent", related: [
     { label: "附件与对话", href: guide("03-features/18-chat-experience") },
     { label: "工作助手与多智能体协作", href: "#work-assistant" },
-    { label: "自动化与执行审批", href: "#automations" },
+    { label: "执行权限与审批", href: "#automations" },
   ] },
   { icon: "wiki", label: "Wiki", title: "把文档整理成 Wiki", description: "从原始文档生成相互链接的 Wiki 页面与知识图谱，支持浏览、编辑和版本回滚。", tags: ["自动组织", "知识图谱", "版本回滚"], link: "03-features/14-wiki", related: [] },
 ];
@@ -87,18 +87,10 @@ const assistantSlides = [
     link: guide("03-features/26-weknora-assistant") + "#collaboration",
   },
 ].map(withAvailability);
-const automationSlides = [
-  {
-    name: "自动化", icon: "history", title: "让任务按计划运行",
-    description: "告诉助手「每周一汇总活动资料」，或在表单里设定时间、时区和重复频率。任务按创建者的权限运行，每次的结果都能从运行记录里找到。",
-    shots: [
-      { label: "对话设置", icon: "agent", image: "automation-conversation", alt: "在对话中安排自动化任务并核对执行计划" },
-      { label: "手动设置", icon: "history", image: "automation-setup", alt: "自动化表单中的重复频率、时区及后续运行时间" },
-    ], link: guide("03-features/27-automations"),
-  },
+const approvalSlides = [
   {
     name: "执行权限与审批", icon: "shield", title: "修改前看清操作，再决定是否批准",
-    description: "在允许的范围内选择只读、修改前确认或自动执行。删除等高影响操作始终需要批准。定时任务遇到审批会暂停，等你处理。",
+    description: "在允许的范围内选择只读、修改前确认或自动执行。删除等高影响操作始终需要批准。",
     image: "assistant-permissions", alt: "审批卡片展示将要修改的文档和新标题，等待用户决定",
     link: guide("03-features/28-agent-permissions"),
   },
@@ -175,8 +167,8 @@ export default function Home() {
         <ProductGallery id="assistant-gallery" label="工作助手与多智能体协作" slides={assistantSlides} layout="compact" />
       </div></section>
       <section id="automations" className={`${s.chapter} ${s.chapterTint}`} data-tone="subtle" aria-labelledby="automations-title"><div className={s.shell}>
-        <div className={s.sectionHeading}><ChapterHeading id="automations-title" label="AUTOMATION &amp; APPROVALS">自动化任务与执行审批</ChapterHeading><a className={s.textLink} href={guide("03-features/27-automations")}>自动化指南 <Icon name="arrow" /></a></div>
-        <ProductGallery id="automation-gallery" label="自动化任务与执行审批" slides={automationSlides} layout="compact" />
+        <div className={s.sectionHeading}><ChapterHeading id="automations-title" label="APPROVALS">执行权限与审批</ChapterHeading><a className={s.textLink} href={guide("03-features/28-agent-permissions")}>审批指南 <Icon name="arrow" /></a></div>
+        <ProductGallery id="automation-gallery" label="执行权限与审批" slides={approvalSlides} layout="compact" />
       </div></section>
       <section id="agent-workflow" className={`${s.chapter}`} data-tone="base" aria-labelledby="agent-workflow-title"><div className={s.shell}>
         <div className={s.sectionHeading}><ChapterHeading id="agent-workflow-title" label="YOUR LOCAL BROWSER">让智能体操作你自己的浏览器</ChapterHeading><a className={s.textLink} href={guide("05-clients/09-local-browser")}>连接本机浏览器 <Icon name="arrow" /></a></div>

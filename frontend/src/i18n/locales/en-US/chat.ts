@@ -183,7 +183,6 @@ export default {
       loadFailed: 'Failed to load'
     },
     automationTask: 'Automation',
-    automationOpen: 'Open automation "{name}"',
     moreActions: 'More conversation actions',
     toggleSandboxPanel: 'Sandbox terminal',
     copySessionId: 'Copy Session ID',

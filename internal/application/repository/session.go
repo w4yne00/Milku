@@ -187,11 +187,14 @@ func (r *sessionRepository) QueryPaged(
 	if q.Kind == types.SessionKindAssistant {
 		orderClause = "s.updated_at DESC"
 	}
+	if q.Kind == types.SessionKindAutomation {
+		orderClause = "s.updated_at DESC, s.id DESC"
+	}
 
 	// Base filter shared by count and list queries.
 	applyBase := func(db *gorm.DB) *gorm.DB {
 		db = db.Where("s.tenant_id = ? AND s.deleted_at IS NULL AND s.kind = ?", q.TenantID, q.Kind)
-		if q.Kind == types.SessionKindAssistant {
+		if q.Kind == types.SessionKindAssistant || q.Kind == types.SessionKindAutomation {
 			db = db.Where("s.user_id = ? AND s.user_id <> ''", q.UserID)
 		} else if q.UserID != "" {
 			db = db.Where("(s.user_id = ? OR s.user_id IS NULL OR s.user_id = '')", q.UserID)

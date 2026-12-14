@@ -258,6 +258,43 @@ func TestGetOwnedSessionDeniesAdminOnAPIKeySessions(t *testing.T) {
 	require.ErrorIs(t, err, apperrors.ErrSessionNotFound)
 }
 
+func TestListRetiredAutomationSessionsOnlyReturnsOwnersHistory(t *testing.T) {
+	svc, db := newTestSessionService(t)
+	require.NoError(t, db.AutoMigrate(&testListSessionsIMChannelSession{}))
+	sessions := []types.Session{
+		{TenantID: 1, UserID: "alice", Kind: types.SessionKindAutomation, Title: "Weekly report"},
+		{TenantID: 1, UserID: "bob", Kind: types.SessionKindAutomation},
+		{TenantID: 1, Kind: types.SessionKindAutomation},
+		{TenantID: 2, UserID: "alice", Kind: types.SessionKindAutomation},
+		{TenantID: 1, UserID: "alice"},
+	}
+	require.NoError(t, db.Create(&sessions).Error)
+	admin := context.WithValue(testSessionScopeContext(1, "alice"), types.TenantRoleContextKey, types.TenantRoleAdmin)
+	result, err := svc.ListSessions(admin, &types.SessionListQuery{Kind: types.SessionKindAutomation, Page: 1, PageSize: 1})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, result.Total)
+	items := result.Data.([]*types.SessionListItem)
+	require.Len(t, items, 1)
+	require.Equal(t, sessions[0].ID, items[0].ID)
+
+	result, err = svc.ListSessions(testSessionScopeContext(1, ""), &types.SessionListQuery{Kind: types.SessionKindAutomation})
+	require.NoError(t, err)
+	require.Zero(t, result.Total)
+
+	loaded, err := svc.GetSession(admin, sessions[0].ID)
+	require.NoError(t, err)
+	require.Equal(t, sessions[0].ID, loaded.ID)
+	for _, hidden := range sessions[1:4] {
+		_, err := svc.GetSession(admin, hidden.ID)
+		require.ErrorIs(t, err, apperrors.ErrSessionNotFound)
+	}
+	_, err = svc.GetSession(testSessionScopeContext(1, ""), sessions[0].ID)
+	require.ErrorIs(t, err, apperrors.ErrSessionNotFound)
+	messages := &messageService{sessionRepo: svc.sessionRepo}
+	_, err = messages.GetRecentMessagesBySession(admin, sessions[2].ID, 1)
+	require.ErrorIs(t, err, apperrors.ErrSessionNotFound)
+}
+
 func TestListSessionsAPISourceRequiresAdminAndReturnsAllKeys(t *testing.T) {
 	svc, db := newTestSessionService(t)
 	require.NoError(t, db.AutoMigrate(&testListSessionsIMChannelSession{}))

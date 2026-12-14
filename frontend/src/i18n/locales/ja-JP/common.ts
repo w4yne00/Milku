@@ -49,7 +49,6 @@ export default {
     sessionUnread: '新しい回答',
     knowledgeBase: 'ナレッジベース',
     agents: 'エージェント',
-    automations: 'オートメーション',
     artifacts: '成果物',
     organizations: '共有スペース',
     newChat: '新しいチャット',
@@ -72,6 +71,9 @@ export default {
     expandSidebar: 'サイドバーを展開',
     logoutSuccess: 'ログアウトしました',
     myChats: 'マイチャット',
+    scheduledChatHistory: 'スケジュール済みタスクの履歴',
+    noScheduledChatHistory: '過去のスケジュール済みタスクの会話はありません。',
+    scheduledChatHistoryLoadFailed: 'タスクの履歴を読み込めませんでした。',
     apiChats: 'APIセッション',
     noSessions: '会話はまだありません'
   },
@@ -90,7 +92,7 @@ export default {
     steps: {
       assistant: {
         title: 'Milku アシスタントのご紹介',
-        desc: 'Milku のバージョン、機能、設定について質問できます。現在のページをもとに、あなたの権限でエージェントの作成、定期タスクの設定、ナレッジの整理も行えます。'
+        desc: 'Milku のバージョン、機能、設定について質問できます。現在のページをもとに、あなたの権限でエージェントの作成やナレッジの整理も行えます。'
       },
       welcome: {
         title: 'Milkuへようこそ',

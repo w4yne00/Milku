@@ -602,7 +602,7 @@ export default {
     steps: {
       assistant: {
         title: '认识 Milku 助手',
-        desc: '可以问 Milku 的版本、功能和配置，也可以结合当前页面，以你的身份创建智能体、设置定时任务或整理知识。'
+        desc: '可以问 Milku 的版本、功能和配置，也可以结合当前页面，以你的身份创建智能体或整理知识。'
       },
       done: {
         title: '一切就绪',
@@ -639,7 +639,6 @@ export default {
     sessionUnread: '有新回复',
     knowledgeBase: '知识库',
     agents: '智能体',
-    automations: '自动化',
     artifacts: '产物',
     organizations: '共享空间',
     newChat: '新对话',
@@ -662,6 +661,9 @@ export default {
     expandSidebar: '展开侧边栏',
     logoutSuccess: '已退出登录',
     myChats: '我的对话',
+    scheduledChatHistory: '定时任务历史',
+    noScheduledChatHistory: '暂无历史定时任务会话。',
+    scheduledChatHistoryLoadFailed: '无法加载定时任务历史。',
     apiChats: 'API 会话',
     noSessions: '暂无对话'
   }

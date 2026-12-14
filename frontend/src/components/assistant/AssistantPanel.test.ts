@@ -205,8 +205,6 @@ test('welcome descriptions and questions change with pages and toolbox tabs with
       ['artifactLibrary', {}, 'artifacts', ['artifactRecent', 'artifactSources', 'artifactCreate']],
       ['agentList', {}, 'agents', ['agents', 'agentCreate', 'agentChoose']],
       ['organizationList', {}, 'organizations', ['organizationShared', 'organizationJoin', 'organizationCreate']],
-      ['automationList', {}, 'automation', ['automationIdeas', 'automationCreate', 'automationOverview']],
-      ['automationList', { automationId: 'weekly' }, 'automation', ['automationSummary', 'automationSchedule', 'automationImprove']],
       ['toolbox', { section: 'skills' }, 'skills', ['skillFind', 'skillAdd', 'skillUse']],
       ['toolbox', { section: 'mcp' }, 'mcp', ['mcpFind', 'mcpSetup', 'mcpExamples']],
       ['toolbox', { section: 'browserconnection' }, 'browser', ['browserConnect', 'browserTasks', 'browserReconnect']],
@@ -215,11 +213,21 @@ test('welcome descriptions and questions change with pages and toolbox tabs with
     for (const [name, params, intro, expected] of pages) {
       f.route.name = name
       f.route.params = params
-      f.assistant.setPageTitle(`${name}/${params.section || params.automationId || ''}`)
+      f.assistant.setPageTitle(`${name}/${params.section || ''}`)
       await flush()
       assert.deepEqual(questions(), expected, `questions for ${name}/${JSON.stringify(params)}`)
       assert.equal(description(), `assistant.welcomeDescriptions.${intro}`)
     }
+    f.route.name = 'automationList'
+    f.route.params = { automationId: 'weekly' }
+    f.assistant.setPageTitle('Old automation')
+    await flush()
+    assert.deepEqual(questions(), general, 'retired automation pages offer no task or schedule actions')
+    assert.equal(description(), 'assistant.welcomeDesc')
+    f.route.name = 'chat'
+    f.route.params = {}
+    f.assistant.setPageTitle('Chat')
+    await flush()
     f.assistant.dismissPageContext()
     await flush()
     assert.deepEqual(questions(), general, 'dismissed page context does not influence suggestions')

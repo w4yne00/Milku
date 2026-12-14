@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Tencent/WeKnora/internal/agent/approval"
+	"github.com/Tencent/WeKnora/internal/agent/hitl"
 	"github.com/Tencent/WeKnora/internal/config"
 	"github.com/Tencent/WeKnora/internal/errors"
 	"github.com/Tencent/WeKnora/internal/event"
@@ -87,4 +88,31 @@ func TestResolveAgentPrompt(t *testing.T) {
 
 	_, c = postAgentPrompt(h, id, `{"kind":"ask_user","response":{"text":"blue"}}`, owner)
 	assert.Equal(t, http.StatusBadRequest, appErrorCode(t, c), "a prompt is answered once")
+}
+
+func TestResolveAgentPromptRejectsRetiredSessionBeforeRecording(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	broker := hitl.NewBroker(nil, nil, hitl.WithResolveGuard(func(_ context.Context, prompt *types.AgentPrompt) error {
+		if prompt.SessionID == "legacy-schedule" {
+			return hitl.ErrPromptNotFound
+		}
+		return nil
+	}))
+	resumer := &recordingResumer{}
+	h := &MCPServiceHandler{toolApprovalGate: approval.NewGate(&config.Config{}, nil, broker), runResumer: resumer}
+	owner := types.Principal{Type: types.PrincipalWebUser, ID: "owner"}
+	ctx := context.Background()
+	const promptID = "legacy-question"
+	require.NoError(t, broker.Store().Create(ctx, &types.AgentPrompt{
+		ID: promptID, TenantID: 1, UserID: owner.StorageID(), SessionID: "legacy-schedule",
+		Kind: types.AgentPromptKindAskUser, Status: types.AgentPromptSuspended,
+		Request: types.JSON(`{"question":"Proceed with the task?"}`),
+	}))
+	_, c := postAgentPrompt(h, promptID, `{"kind":"ask_user","response":{"text":"yes"}}`, owner)
+	require.Equal(t, http.StatusNotFound, appErrorCode(t, c))
+	require.Empty(t, resumer.prompts)
+	stored, err := broker.Store().Get(ctx, promptID)
+	require.NoError(t, err)
+	require.Equal(t, types.AgentPromptSuspended, stored.Status)
+	require.Empty(t, stored.Response)
 }

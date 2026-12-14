@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Tencent/WeKnora/internal/agent/collaboration"
 	"github.com/Tencent/WeKnora/internal/agent/hitl"
 	"github.com/Tencent/WeKnora/internal/agent/policy"
 	"github.com/Tencent/WeKnora/internal/automation"
@@ -19,6 +20,37 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
+
+func IsRetiredAutomationSession(ctx context.Context, db *gorm.DB, tenantID uint64, sessionID string) (bool, error) {
+	var session types.Session
+	err := db.WithContext(ctx).Unscoped().Select("kind", "user_id").
+		Where("id = ? AND tenant_id = ?", sessionID, tenantID).Find(&session).Error
+	if err != nil || session.Kind != types.SessionKindAgentDelegated {
+		return session.Kind == types.SessionKindAutomation, err
+	}
+
+	// Delegated approvals belong to the child transcript. The persisted group identifies its originating session.
+	parents := db.Unscoped().Model(&types.Session{}).Select("id").
+		Where("tenant_id = ? AND kind = ?", tenantID, types.SessionKindAutomation)
+	var groups []string
+	if err := db.WithContext(ctx).Model(&collaboration.Record{}).
+		Where("tenant_id = ? AND user_id = ? AND session_id IN (?)", tenantID, session.UserID, parents).
+		Pluck("data", &groups).Error; err != nil {
+		return false, err
+	}
+	for _, saved := range groups {
+		var group collaboration.Group
+		if err := json.Unmarshal([]byte(saved), &group); err != nil {
+			return false, err
+		}
+		for _, member := range group.Members {
+			if member != nil && member.SessionID == sessionID {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
 
 // AutomationConfig bounds the scheduler and the automations it runs.
 type AutomationConfig struct {

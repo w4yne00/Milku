@@ -117,7 +117,7 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import MyInvitationsDialog from '@/components/MyInvitationsDialog.vue'
 import { notificationPreview } from '@/utils/notificationPreview'
-import { clearReadNotifications, listNotifications, markNotificationsRead, type AppNotification, type NotificationPage, type PendingNotification } from '@/api/automation'
+import { clearReadNotifications, listNotifications, markNotificationsRead, type AppNotification, type NotificationPage, type PendingNotification } from '@/api/notifications'
 
 const POLL_MS = 60_000
 const authStore = useAuthStore()
@@ -333,6 +333,7 @@ const bannerTime = (iso: string) => {
 }
 const openInvitations = () => { panelVisible.value = false; dialogVisible.value = true }
 function navigate(link: string) {
+  if (/^\/platform\/automations(?:[/?#]|$)/.test(link)) return
   panelVisible.value = false
   if (link.startsWith('/') && !link.startsWith('//')) void router.push(link)
 }

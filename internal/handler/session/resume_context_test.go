@@ -125,10 +125,13 @@ type resumeMessageRepo struct {
 	messages *resumeMessages
 }
 
-type resumeSessionService struct{ interfaces.SessionService }
+type resumeSessionService struct {
+	interfaces.SessionService
+	kind string
+}
 
-func (*resumeSessionService) GetSession(_ context.Context, id string) (*types.Session, error) {
-	return &types.Session{ID: id, TenantID: 1}, nil
+func (s *resumeSessionService) GetSession(_ context.Context, id string) (*types.Session, error) {
+	return &types.Session{ID: id, TenantID: 1, Kind: s.kind}, nil
 }
 
 func (r *resumeMessageRepo) GetMessage(ctx context.Context, sessionID, id string) (*types.Message, error) {
@@ -140,6 +143,15 @@ func (r *resumeMessageRepo) UpdateMessage(ctx context.Context, m *types.Message)
 }
 
 func TestBuildResumeRequestKeepsTurnAndRestoresLegacySteering(t *testing.T) {
+	testBuildResumeRequestWithSteering(t, "")
+}
+
+func TestBuildResumeRequestRejectsLegacyAutomation(t *testing.T) {
+	testBuildResumeRequestWithSteering(t, types.SessionKindAutomation)
+}
+
+func testBuildResumeRequestWithSteering(t *testing.T, sessionKind string) {
+	t.Helper()
 	c, ctx := newResolveAgentTestContext(1)
 	messages := &resumeMessages{rows: map[string]*types.Message{
 		"m": {ID: "m", SessionID: "sess-1", RequestID: "original-turn", RunState: types.MessageRunStateAwaitingInput},
@@ -158,12 +170,18 @@ func TestBuildResumeRequestKeepsTurnAndRestoresLegacySteering(t *testing.T) {
 	}))
 	h := &Handler{
 		promptBroker: b, messageService: messages, streamManager: stream.NewMemoryStreamManager(),
-		sessionService:     &resumeSessionService{},
+		sessionService:     &resumeSessionService{kind: sessionKind},
 		customAgentService: &resolveOwnAgentStub{agent: &types.CustomAgent{ID: "a"}},
 	}
 	req, _, err := h.buildResumeRequest(ctx, c, &types.AgentPrompt{
 		ID: "p", SessionID: "sess-1", AssistantMessageID: "m", RequestID: "transport",
 	})
+	if sessionKind == types.SessionKindAutomation {
+		require.Error(t, err)
+		require.Nil(t, req)
+		require.Equal(t, types.MessageRunStateAwaitingInput, messages.rows["m"].RunState)
+		return
+	}
 	require.NoError(t, err)
 	require.Equal(t, "original question", req.query)
 	require.Equal(t, req.query, req.userInput)

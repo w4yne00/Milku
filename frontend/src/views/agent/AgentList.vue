@@ -720,7 +720,7 @@
       </div>
     </Transition>
 
-    <AssistantCreateDialog v-model:visible="assistantCreateVisible" kind="agent" @manual="handleCreateAgent" />
+    <AssistantCreateDialog v-model:visible="assistantCreateVisible" @manual="handleCreateAgent" />
 
     <!-- 智能体编辑器弹窗 -->
     <AgentEditorModal :visible="editorVisible" :mode="editorMode" :agent="editingAgent"

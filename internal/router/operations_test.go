@@ -45,7 +45,7 @@ func registerOperationAreas(v1 *gin.RouterGroup, g *rbacGuards) {
 		g,
 	)
 	RegisterDataSourceRoutes(v1, &handler.DataSourceHandler{}, &handler.DataSourceCredentialsHandler{}, g)
-	RegisterAutomationRoutes(v1, &handler.AutomationHandler{}, g)
+	RegisterNotificationRoutes(v1, &handler.NotificationHandler{}, g)
 }
 
 // TestBuiltinOperationsMatchRegisteredRoutes requires every operation to

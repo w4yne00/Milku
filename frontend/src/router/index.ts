@@ -146,8 +146,12 @@ const router = createRouter({
         },
         {
           path: "automations/:automationId?",
-          name: "automationList",
-          component: () => import("../views/automation/AutomationList.vue"),
+          redirect: { path: "/platform/knowledge-bases", query: {}, hash: "" }
+        },
+        {
+          path: "scheduled-chat-history",
+          name: "scheduledChatHistory",
+          component: () => import("../views/chat/ScheduledChatHistory.vue"),
           meta: { requiresInit: true, requiresAuth: true }
         },
         {

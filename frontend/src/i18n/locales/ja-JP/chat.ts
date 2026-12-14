@@ -183,7 +183,6 @@ export default {
       loadFailed: '読み込みに失敗しました'
     },
     automationTask: '自動化',
-    automationOpen: '自動化「{name}」を開く',
     moreActions: 'その他の会話操作',
     toggleSandboxPanel: 'サンドボックスターミナル',
     copySessionId: 'セッションIDをコピー',

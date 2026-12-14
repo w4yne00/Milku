@@ -388,6 +388,50 @@ func TestDelegatedSessionCannotResumeThroughOrdinaryQA(t *testing.T) {
 	require.ErrorContains(t, err, "scheduler-owned execution")
 }
 
+func TestLegacyScheduledAgentRunsCannotExecuteThroughAgentQA(t *testing.T) {
+	s := &sessionService{}
+	t.Run("retired conversation", func(t *testing.T) {
+		req := &types.QARequest{Session: &types.Session{ID: "scheduled", Kind: types.SessionKindAutomation}}
+		err := s.AgentQA(context.Background(), req, event.NewEventBus())
+		require.EqualError(t, err, "scheduled Agent runs are unavailable")
+	})
+	t.Run("queued delegated run", func(t *testing.T) {
+		ctx := types.WithPrincipal(context.Background(), types.Principal{
+			Type: types.PrincipalWebUser, ID: "u", ActingVia: types.AutomationActingVia("retired"),
+		})
+		req := &types.QARequest{Session: &types.Session{ID: "child", Kind: types.SessionKindAgentDelegated}}
+		err := s.AgentQA(ctx, req, event.NewEventBus())
+		require.EqualError(t, err, "scheduled Agent runs are unavailable")
+	})
+}
+
+func TestRetiredAutomationSessionIncludesOnlyItsOwnDelegation(t *testing.T) {
+	s, _, _, ctx := collaborationService(t)
+	for _, item := range []struct {
+		parentKind string
+		retired    bool
+	}{
+		{types.SessionKindAutomation, true},
+		{"", false},
+	} {
+		parent := &types.Session{TenantID: 7, UserID: "u", Kind: item.parentKind}
+		child := &types.Session{TenantID: 7, UserID: "u", Kind: types.SessionKindAgentDelegated}
+		require.NoError(t, s.db.Create(parent).Error)
+		require.NoError(t, s.db.Create(child).Error)
+		data, err := json.Marshal(collaboration.Group{Members: []*collaboration.Member{{SessionID: child.ID}}})
+		require.NoError(t, err)
+		require.NoError(t, s.db.Create(&collaboration.Record{
+			ID: parent.ID, TenantID: 7, UserID: "u", SessionID: parent.ID,
+			Status: "active", Data: string(data),
+		}).Error)
+		for _, id := range []string{parent.ID, child.ID} {
+			retired, err := IsRetiredAutomationSession(ctx, s.db, 7, id)
+			require.NoError(t, err)
+			require.Equal(t, item.retired, retired, id)
+		}
+	}
+}
+
 func TestCollaborationParentSetupFailureStillCompletesMessage(t *testing.T) {
 	s, agents, messages, ctx := collaborationService(t)
 	agents.agent.ID = types.BuiltinWeKnoraAssistantID

@@ -17,7 +17,6 @@ export interface AssistantPageLink {
   knowledge_id?: string
   wiki_slug?: string
   agent_id?: string
-  automation_id?: string
   section?: string
   /** A tab inside a settings section, e.g. system-global's users. */
   panel?: string
@@ -93,16 +92,10 @@ export function pageLinkLocation(link: AssistantPageLink): PageLinkLocation | nu
     case 'agents':
       return { path: '/platform/agents', query: {} }
     case 'knowledge_bases':
+    case 'automations':
       return { path: '/platform/knowledge-bases', query: {} }
     case 'organizations':
       return { path: '/platform/organizations', query: {} }
-    case 'automations':
-      return {
-        path: link.automation_id
-          ? `/platform/automations/${encodeURIComponent(link.automation_id)}`
-          : '/platform/automations',
-        query: {},
-      }
     default:
       return null
   }

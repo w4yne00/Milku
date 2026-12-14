@@ -87,12 +87,8 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	port := allocateFreePort(t)
 	baseURL := fmt.Sprintf("http://127.0.0.1:%d", port)
 
-	var serverLogs syncBuffer
-	srvCmd := exec.Command(binPath)
-	srvCmd.Dir = workDir
-	srvCmd.Stdout = &serverLogs
-	srvCmd.Stderr = &serverLogs
-	srvCmd.Env = append(os.Environ(),
+	dbPath := filepath.Join(workDir, "data", "weknora.db")
+	serverEnv := append(os.Environ(),
 		"ENV_FILE=",
 		"REDIS_ADDR=",
 		"NO_PROXY=127.0.0.1,localhost",
@@ -102,7 +98,7 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 		"SERVER_HOST=127.0.0.1",
 		"SERVER_PORT="+strconv.Itoa(port),
 		"DB_DRIVER=sqlite",
-		"DB_PATH="+filepath.Join(workDir, "data", "weknora.db"),
+		"DB_PATH="+dbPath,
 		"RETRIEVE_DRIVER=sqlite",
 		"STORAGE_TYPE=local",
 		"DUCKDB_SKIP_EXTENSION_LOAD=1",
@@ -120,40 +116,11 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 		"DOCREADER_ADDR=https://weknora.weixin.qq.com/api/v1/doc/reader",
 		"CONCURRENCY_POOL_SIZE=2",
 	)
-	require.NoError(t, srvCmd.Start())
-
-	var waitErr error
-	done := make(chan struct{})
-	go func() {
-		waitErr = srvCmd.Wait()
-		close(done)
-	}()
-	t.Cleanup(func() {
-		select {
-		case <-done:
-		default:
-			if srvCmd.Process != nil {
-				_ = srvCmd.Process.Signal(syscall.SIGTERM)
-			}
-			select {
-			case <-done:
-			case <-time.After(10 * time.Second):
-				if srvCmd.Process != nil {
-					_ = srvCmd.Process.Kill()
-				}
-				<-done
-			}
-		}
-		if t.Failed() {
-			t.Logf("WeKnora-lite server logs:\n%s", serverLogs.String())
-		}
-	})
-
 	client := &http.Client{
 		Timeout:   30 * time.Second,
 		Transport: &http.Transport{Proxy: nil},
 	}
-	waitForHealth(t, client, baseURL, done, func() error { return waitErr }, &serverLogs)
+	stopLiteServer := startLiteServer(t, client, baseURL, binPath, workDir, serverEnv)
 
 	// 1. Register + login user and verify Lite edition metadata.
 	const (
@@ -167,8 +134,11 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	}, http.StatusCreated, nil)
 
 	var loginResp struct {
-		Success      bool   `json:"success"`
-		Token        string `json:"token"`
+		Success bool   `json:"success"`
+		Token   string `json:"token"`
+		User    *struct {
+			ID string `json:"id"`
+		} `json:"user"`
 		ActiveTenant *struct {
 			ID uint64 `json:"id"`
 		} `json:"active_tenant"`
@@ -179,9 +149,28 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	}, http.StatusOK, &loginResp)
 	require.True(t, loginResp.Success)
 	require.NotEmpty(t, loginResp.Token)
+	require.NotNil(t, loginResp.User)
+	require.NotEmpty(t, loginResp.User.ID)
 	require.NotNil(t, loginResp.ActiveTenant)
 	require.NotZero(t, loginResp.ActiveTenant.ID)
 	token := loginResp.Token
+
+	t.Run("retired scheduled Agent routes", func(t *testing.T) {
+		for _, route := range []struct{ method, path string }{
+			{http.MethodGet, "/automations"},
+			{http.MethodPost, "/automations"},
+			{http.MethodPost, "/automations/legacy-task/resume"},
+			{http.MethodPost, "/automations/legacy-task/run"},
+		} {
+			doJSON(t, client, route.method, baseURL+"/api/v1"+route.path, token, nil, http.StatusNotFound, nil)
+		}
+		doJSON(t, client, http.MethodGet, baseURL+"/api/v1/notifications", token, nil, http.StatusOK, nil)
+		var archive struct{ Total int }
+		doJSON(t, client, http.MethodGet, baseURL+"/api/v1/sessions?kind=automation", token, nil, http.StatusOK, &archive)
+		require.Zero(t, archive.Total)
+		doJSON(t, client, http.MethodPost, baseURL+"/api/v1/sessions", token,
+			map[string]string{"kind": "automation", "title": "Retired task"}, http.StatusBadRequest, nil)
+	})
 
 	t.Run("offline integrations with an authenticated workspace owner", func(t *testing.T) {
 		for _, path := range []string{"/web-search/providers", "/web-search-providers"} {
@@ -531,14 +520,23 @@ func TestLiteEditionEndToEndSmoke(t *testing.T) {
 	}
 	moveAndVerify(kbID, moveDstKBID, "reuse_vectors", moveIDs)
 
-	// 9. Graceful shutdown on SIGTERM must exit cleanly (code 0).
-	require.NoError(t, srvCmd.Process.Signal(syscall.SIGTERM))
-	select {
-	case <-done:
-		require.NoErrorf(t, waitErr, "WeKnora-lite did not exit cleanly on SIGTERM:\n%s", serverLogs.String())
-	case <-time.After(15 * time.Second):
-		t.Fatalf("timed out waiting for WeKnora-lite graceful shutdown:\n%s", serverLogs.String())
-	}
+	t.Run("restored GitLab schedule runs while legacy Agent work stays idle", func(t *testing.T) {
+		firstSync := time.Now().Add(5 * time.Second).Truncate(time.Second)
+		nextSync := firstSync.Add(40 * time.Second)
+		schedule := fmt.Sprintf("%d,%d * * * * *", firstSync.Second(), nextSync.Second())
+		sourceID, publishNextRevision := registerScheduledGitLabSource(t, client, baseURL, token, kbID, schedule)
+		waitForScheduledGitLabContent(t, client, baseURL, token, kbID, "Atlas-4017")
+		waitForScheduledGitLabSync(t, client, baseURL, token, sourceID, nextSync.Add(-15*time.Second))
+		stopLiteServer(t)
+
+		verifyLegacyAutomation := seedLegacyAutomation(t, dbPath, loginResp.ActiveTenant.ID, loginResp.User.ID)
+		publishNextRevision()
+		stopRestartedServer := startLiteServer(t, client, baseURL, binPath, workDir, serverEnv)
+		waitForScheduledGitLabContent(t, client, baseURL, token, kbID, "Meridian-5163")
+		verifyLegacyAutomation(t)
+		doJSON(t, client, http.MethodPost, baseURL+"/api/v1/datasource/"+sourceID+"/pause", token, nil, http.StatusOK, nil)
+		stopRestartedServer(t)
+	})
 }
 
 func TestSmokeModelOmitsKnowledgeAnswerWithoutRetrievedContext(t *testing.T) {
@@ -736,6 +734,56 @@ func allocateFreePort(t *testing.T) int {
 	require.NoError(t, err)
 	defer func() { _ = ln.Close() }()
 	return ln.Addr().(*net.TCPAddr).Port
+}
+
+func startLiteServer(t *testing.T, client *http.Client, baseURL, binPath, workDir string, env []string) func(*testing.T) {
+	t.Helper()
+	var serverLogs syncBuffer
+	srvCmd := exec.Command(binPath)
+	srvCmd.Dir = workDir
+	srvCmd.Stdout = &serverLogs
+	srvCmd.Stderr = &serverLogs
+	srvCmd.Env = env
+	require.NoError(t, srvCmd.Start())
+
+	var waitErr error
+	done := make(chan struct{})
+	go func() {
+		waitErr = srvCmd.Wait()
+		close(done)
+	}()
+	t.Cleanup(func() {
+		select {
+		case <-done:
+		default:
+			if srvCmd.Process != nil {
+				_ = srvCmd.Process.Signal(syscall.SIGTERM)
+			}
+			select {
+			case <-done:
+			case <-time.After(10 * time.Second):
+				if srvCmd.Process != nil {
+					_ = srvCmd.Process.Kill()
+				}
+				<-done
+			}
+		}
+		if t.Failed() {
+			t.Logf("WeKnora-lite server logs:\n%s", serverLogs.String())
+		}
+	})
+
+	waitForHealth(t, client, baseURL, done, func() error { return waitErr }, &serverLogs)
+	return func(t *testing.T) {
+		t.Helper()
+		require.NoError(t, srvCmd.Process.Signal(syscall.SIGTERM))
+		select {
+		case <-done:
+			require.NoErrorf(t, waitErr, "WeKnora-lite did not exit cleanly on SIGTERM:\n%s", serverLogs.String())
+		case <-time.After(15 * time.Second):
+			t.Fatalf("timed out waiting for WeKnora-lite graceful shutdown:\n%s", serverLogs.String())
+		}
+	}
 }
 
 func waitForHealth(

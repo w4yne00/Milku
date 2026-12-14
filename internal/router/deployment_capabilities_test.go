@@ -11,6 +11,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/application/service"
 	"github.com/Tencent/WeKnora/internal/config"
 	"github.com/Tencent/WeKnora/internal/handler"
+	"github.com/Tencent/WeKnora/internal/handler/session"
 	"github.com/Tencent/WeKnora/internal/mcpserver"
 	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/gin-gonic/gin"
@@ -35,6 +36,36 @@ func TestDeploymentDoesNotExposePublicSearch(t *testing.T) {
 	}
 	if deploymentCapabilitiesFromRouter(params).Capabilities["settings.websearch"].Supported {
 		t.Error("the deployment advertises public search")
+	}
+}
+
+func TestDeploymentRetiresScheduledAgentRoutes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	t.Setenv("LOCAL_STORAGE_BASE_DIR", t.TempDir())
+	engine := NewRouter(RouterParams{
+		Config:              &config.Config{},
+		SystemHandler:       &handler.SystemHandler{},
+		NotificationHandler: &handler.NotificationHandler{},
+		SessionHandler:      &session.Handler{},
+		MCPServiceHandler:   &handler.MCPServiceHandler{},
+		DataSourceHandler:   &handler.DataSourceHandler{},
+	})
+	active := make(map[string]bool)
+	for _, route := range engine.Routes() {
+		if strings.HasPrefix(route.Path, "/api/v1/automations") || strings.HasPrefix(route.Path, "/api/v1/automation-runs") {
+			t.Errorf("scheduled Agent route is registered: %s %s", route.Method, route.Path)
+		}
+		active[route.Method+" "+route.Path] = true
+	}
+	for _, route := range []string{
+		"GET /api/v1/notifications",
+		"POST /api/v1/agent/prompts/:prompt_id",
+		"POST /api/v1/agent-chat/:session_id",
+		"PATCH /api/v1/datasource/:id/sync-settings",
+	} {
+		if !active[route] {
+			t.Errorf("expected route %s to remain registered", route)
+		}
 	}
 }
 

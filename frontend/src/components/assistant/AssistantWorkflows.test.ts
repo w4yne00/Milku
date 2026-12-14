@@ -61,29 +61,26 @@ test('assistant entries honor access and disabled states and clear stale selecti
   ]))
 })
 
-for (const kind of ['agent', 'automation']) {
-  test(`${kind} creation sends the entered request once after closing the dialog`, async t => {
-    const updates: boolean[] = []
-    const f = setup(t, './AssistantCreateDialog.vue', {
-      visible: true, kind, 'onUpdate:visible': (value: boolean) => updates.push(value),
-    })
-    f.vm.description = '  Summarize product updates  '
-    const pending = f.vm.create()
-    await f.vm.create()
-    await pending
-    assert.deepEqual(updates, [false])
-    assert.deepEqual(f.calls.map(([name]) => name), ['selection', 'context', 'ask'])
-    const query = JSON.parse(f.calls[2][1] as string)
-    assert.equal(query.key, `assistant.prompts.create${kind === 'agent' ? 'Agent' : 'Automation'}`)
-    assert.equal(query.params.request, 'Summarize product updates')
-    assert.ok(query.params.timezone)
-    assert.equal(f.calls[0][1], null)
+test('agent creation sends the entered request once after closing the dialog', async t => {
+  const updates: boolean[] = []
+  const f = setup(t, './AssistantCreateDialog.vue', {
+    visible: true, 'onUpdate:visible': (value: boolean) => updates.push(value),
   })
-}
+  f.vm.description = '  Summarize product updates  '
+  const pending = f.vm.create()
+  await f.vm.create()
+  await pending
+  assert.deepEqual(updates, [false])
+  assert.deepEqual(f.calls.map(([name]) => name), ['selection', 'context', 'ask'])
+  const query = JSON.parse(f.calls[2][1] as string)
+  assert.equal(query.key, 'assistant.prompts.createAgent')
+  assert.equal(query.params.request, 'Summarize product updates')
+  assert.equal(f.calls[0][1], null)
+})
 
 test('empty creation requests and manual configuration never send an assistant message', async t => {
   let manual = 0
-  const f = setup(t, './AssistantCreateDialog.vue', { visible: true, kind: 'agent', onManual: () => { manual++ } })
+  const f = setup(t, './AssistantCreateDialog.vue', { visible: true, onManual: () => { manual++ } })
   f.vm.description = '  '
   await f.vm.create()
   f.vm.manual()

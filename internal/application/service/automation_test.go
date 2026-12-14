@@ -400,8 +400,7 @@ func TestAutomationSuspendsAndResumesAfterApproval(t *testing.T) {
 	notices.now = func() time.Time { return f.now }
 	page, err := notices.List(f.ctx, 10, false, "")
 	require.NoError(t, err)
-	require.Len(t, page.Pending, 1)
-	require.Equal(t, types.AgentPromptKindToolApproval, page.Pending[0].Kind)
+	require.Empty(t, page.Pending)
 
 	prompt, _ := f.broker.Store().Get(f.ctx, run.PendingPromptID)
 	require.True(t, f.svc.HandlesPrompt(f.ctx, prompt), "an automation prompt is not resumed as a chat")

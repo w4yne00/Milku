@@ -14,12 +14,12 @@ export default {
     },
     welcomeTitle: '有什么可以帮你？',
     agentWelcomeDesc: '可以检查这个智能体的配置、调整模型或查看它能检索的知识库。',
-    welcomeDesc: '我可以解答 Milku 的使用问题，整理知识与文档，帮你配置智能体、工具和自动化。',
+    welcomeDesc: '我可以解答 Milku 的使用问题，整理知识与文档，帮你配置智能体和工具。',
     help: {
       label: '助手说明',
       title: 'Milku 助手能做什么',
       identity: '助手以你的身份工作。它能看到和修改的范围，与你在这个空间里的角色一致，不会超出你的权限。',
-      page: '打开后会附带当前页面，可以据此梳理内容、配置智能体和自动化，或代为填写表单。它不会替你点击按钮或保存。',
+      page: '打开后会附带当前页面，可以据此梳理内容、配置智能体或代为填写表单。它不会替你点击按钮或保存。',
       access: '输入框下方可以切换权限：只读、修改前确认、自动执行。删除始终需要你确认。管理员限制的最高等级无法突破。'
     },
     welcomeDescriptions: {
@@ -29,7 +29,6 @@ export default {
       faq: '我可以检查问答覆盖范围、找出重复问题，帮你把答案写得更清楚。',
       wiki: '我可以梳理页面内容、追溯引用来源，帮你找出需要补充或更新的地方。',
       agents: '告诉我想完成什么，我可以帮你创建智能体，搭配模型、知识库和工具。',
-      automation: '我可以把重复工作安排成定时任务，也能查看运行结果、调整执行计划。',
       skills: '告诉我任务目标，我可以帮你查找、添加技能，并配置到合适的智能体。',
       mcp: '我可以帮你查找和接入 MCP 服务，了解可用工具，并配置给智能体使用。',
       browser: '我可以指导你连接浏览器，了解适合自动操作的任务和所需授权。',
@@ -259,9 +258,6 @@ export default {
       agentAction: '用助手创建',
       agentHint: '说说它为谁服务、需要完成什么，助手会帮你选择资源并创建。',
       agentPlaceholder: '例如：创建一个产品客服助手，根据产品知识库回答使用问题，回答附上来源，找不到答案时说明原因。',
-      automationTitle: '用助手创建任务',
-      automationHint: '描述要做什么、何时运行，助手会帮你整理成自动化任务。',
-      automationPlaceholder: '例如：每周五下午 5 点汇总产品知识库本周的更新，列出新增文档和重点变化。',
       requestLabel: '任务描述',
       manual: '手动配置',
       start: '交给助手'
@@ -282,10 +278,7 @@ export default {
       extractFaq: '提取 FAQ',
       answerToDocument: '整理为文档',
       answerToFaq: '保存为 FAQ',
-      answerToAutomation: '设为定时任务',
       analyzeRun: '分析结果',
-      summarizeRun: '总结这次',
-      compareRuns: '对比最近几次',
       writePrompt: '帮我写',
       refinePrompt: '优化提示词',
       diagnose: '分析原因',
@@ -296,7 +289,6 @@ export default {
     prompts: {
       startAgentCreation: '我想用自然语言创建智能体。请先问我它为谁服务、要完成什么任务。需求明确后，检查可用模型、知识库、MCP 和技能，选择合适的资源，遵循当前权限规则创建并打开配置页。',
       createAgent: '请根据我的需求创建智能体：{request}。先检查当前可用的模型、知识库、MCP 和技能，选择合适的资源；只询问必要的缺失信息，遵循当前权限规则，创建成功后打开编辑页。',
-      createAutomation: '请创建定时任务：{request}。未另行指定时使用时区 {timezone}。把说明写成可独立执行的完整任务，先校验时间并展示后续运行时刻，遵循当前权限规则，不提高执行权限；创建后打开任务。',
       writeFaqAnswer: '请根据标准问、已有答案及可核实的资料起草 FAQ 答案，信息不足先询问，不要编造。将草稿填入当前答案输入框，不添加条目、不保存或改动已有答案。',
       refineFaqAnswer: '请读取当前 FAQ 标准问和完整答案草稿，保留事实与原意，优化清晰度和语气。只回填当前答案输入框，不添加条目、不保存或改动已有答案。',
       summarizeDocuments: '请只读取知识库 {kb} 中这些文档：{ids}。汇总重点、共同主题与待办，注明各结论的文档来源；不要修改资料。',
@@ -310,9 +302,6 @@ export default {
       extractFaq: '请读取这份资料：{source}，提取有原文依据的常见问题与答案，逐条注明来源，先展示 FAQ 草稿供我选择，不保存或修改资料。',
       answerToDocument: '请读取这条回答及原问题：{source}，整理成结构清晰的文档，保留来源与不确定性。先展示草稿并让我选择目标知识库，再按当前权限规则创建文档，不覆盖现有资料。',
       answerToFaq: '请读取这条回答及原问题：{source}，整理出标准问和准确答案。先展示草稿并让我选择目标 FAQ 知识库，检查相近条目后按当前权限规则保存，不覆盖已有条目。',
-      answerToAutomation: '请读取这条回答及原问题：{source}，把需要重复完成的工作整理成可独立执行的定时任务。向我确认缺失的频率、时间和时区，校验并展示后续运行时刻，再按当前权限规则创建，不提高执行权限。',
-      summarizeRun: '请读取这次自动化运行的完整记录与回答：{source}。总结产出、重要发现和待办，附带文本只是摘录；不要修改或重跑任务。',
-      compareRuns: '请读取这次自动化运行 {source}，并与同一任务的这些已完成运行比较：{ids}。读取完整回答，比较结果变化，区分输入或执行时间不同造成的差异；不要修改或重跑任务。',
       writePrompt: '请结合当前智能体的用途和配置，帮我起草系统提示词。如果目标还不明确，先询问我。将建议填入当前编辑器，保留模板占位符，不要保存或修改已保存的智能体。',
       refinePrompt: '请优化我附带的系统提示词，使职责、回答要求和工具使用规则更清晰，保留原意及模板占位符。将修改填入当前编辑器，不要保存或修改已保存的智能体。',
       modelFailure: '请结合当前模型配置和附带的连接错误，分析失败原因并给出排查步骤。不要读取或展示密钥，也不要修改或保存配置。',
@@ -413,7 +402,7 @@ export default {
       mcpSetup: '怎样接入一个 MCP 服务？',
       releaseHighlights: '当前版本主要更新了哪些内容？',
       gettingStarted: '第一次使用 Milku，应该先配置什么？',
-      workflow: '知识库、智能体和自动化该怎么配合使用？',
+      workflow: '知识库和智能体该怎么配合使用？',
       knowledgeOverview: '这些知识库分别适合查哪些内容？',
       knowledgeType: '文档、FAQ 和 Wiki，我该怎么选？',
       knowledgeOrganize: '我有一批资料，怎样整理成好用的知识库？',
@@ -427,12 +416,6 @@ export default {
       wikiSources: '这篇 Wiki 的结论有哪些来源支撑？',
       agentCreate: '怎样新建一个能查知识库的智能体？',
       agentChoose: '查知识库时，该用这里的哪个智能体？',
-      automationIdeas: '哪些重复工作适合交给自动化？',
-      automationCreate: '帮我设一个任务，每周汇总知识库的更新',
-      automationOverview: '我的自动化任务最近运行得怎么样？',
-      automationSummary: '这个任务最近一次运行产出了什么？',
-      automationSchedule: '这个任务下次什么时候运行？',
-      automationImprove: '这个任务的提示词和执行安排还能怎么改进？',
       skillFind: '这里有哪些技能适合加到智能体上？',
       skillAdd: '怎样把新技能添加并启用到智能体？',
       skillUse: '已添加的技能分别能做什么？',
@@ -480,193 +463,7 @@ export default {
     }
   },
   automation: {
-    conversationNotice: '此会话由自动化任务运行，不能手动发送消息。请在上方处理待审批事项。',
-    title: '自动化',
-    description: '让 Milku 助手按计划以你的身份执行任务，结果和待审批事项会通知你。',
-    add: '新建自动化',
-    addHint: '也可以直接让 Milku 助手帮你创建',
-    paused: '已暂停',
-    scheduleEnded: '已结束',
-    scheduleEndedHint: '一次性计划已结束。可立即运行，或修改运行时间后恢复。',
-    nextRunAt: '下次 {time}',
-    runConfirm: '立即运行「{name}」？这将启动一次额外运行，不影响原有计划。',
-    deleteBody: '将停止进行中的运行，并删除「{name}」的运行记录、对话和长期授权。此操作无法撤销。',
-    fields: {
-      name: '名称',
-      instruction: '任务',
-      schedule: '运行时间',
-      timezone: '时区',
-      accessLevel: '执行权限',
-      sessionMode: '对话形式',
-      carryLastResult: '把上次成功的结果带入本次对话',
-      overlapPolicy: '上次仍在运行时',
-      misfirePolicy: '错过的运行',
-      approvalTimeout: '审批等待期限',
-      maxDuration: '单次运行时长上限',
-      notifyOnSuccess: '成功时也通知',
-      nextRun: '下次运行',
-      enabled: '启用'
-    },
-    editor: {
-      model: '运行模型',
-      modelHelp: '默认沿用助手的模型设置，也可以单独指定。委派的智能体使用各自的模型。修改后用于后续运行。',
-      modelDefault: '跟随助手默认模型',
-      createTitle: '新建自动化',
-      editTitle: '编辑自动化',
-      namePlaceholder: '例如：每日知识库周报',
-      instructionPlaceholder: '写清楚要做什么、用哪些资料、结果如何输出',
-      variablesHint: '可用变量：',
-      unattendedHint: '运行时无人在场，助手不能向你提问；需要审批的操作会暂停并通知你。',
-      nameDesc: '在列表和通知里显示，方便你认出这项任务',
-      frequency: '重复频率',
-      weekdays: '星期',
-      dayOfMonthDesc: '当月没有这一天时，在最后一天运行',
-      runAt: '运行时间',
-      cron: 'Cron 表达式',
-      timeOfDay: '时间',
-      timezoneDesc: '按这个时区的钟点运行，夏令时会自动换算',
-      previewEmpty: '设置好时间后，这里会显示接下来几次的运行时间',
-      carryDesc: '新对话开头附上上次成功运行的结果，适合做增量汇总',
-      misfireDesc: '服务停机期间错过的运行，恢复后如何处理',
-      maxDurationDesc: '超过这个时长仍未完成，本次运行会被终止',
-      navGroups: {
-        task: '任务',
-        run: '运行'
-      },
-      sections: {
-        basic: {
-          title: '基本信息',
-          desc: '任务由 Milku 助手执行。需要其他智能体时，请在任务中写明委派对象和工作。'
-        },
-        schedule: {
-          title: '运行时间',
-          desc: '设置任务什么时候运行，两次运行至少间隔 5 分钟。'
-        },
-        execution: {
-          title: '执行方式',
-          desc: '运行时可以做哪些修改、在哪个对话里进行，以及重叠和错过时的处理。'
-        },
-        notify: {
-          title: '审批与通知',
-          desc: '运行结果和待审批的操作会出现在右上角的通知里。'
-        }
-      },
-      sessionModeDesc: {
-        per_run: '每次运行开一个新对话，互不影响',
-        persistent: '所有运行都在同一个对话里，助手能看到之前的内容'
-      },
-      errors: {
-        name: '请填写名称',
-        instruction: '请填写要执行的任务',
-        schedule: '请设置有效的运行时间'
-      },
-      approvalTimeoutHelp: '超过期限仍未审批，本次运行记为失败',
-      notifyHint: '失败、等待审批和自动暂停总会通知你',
-      access: {
-        read_only: '只查看，不做任何修改。',
-        confirm: '每次修改前暂停并通知你审批；可在详情里把常用操作设为长期授权。',
-        auto_write: '可恢复的修改直接执行；删除等操作仍暂停等待审批。'
-      }
-    },
-    schedule: {
-      kinds: {
-        daily: '每天',
-        weekdays: '工作日',
-        weekly: '每周',
-        monthly: '每月',
-        hourly: '每小时',
-        once: '仅一次',
-        custom: '自定义 cron'
-      },
-      atMinute: '每小时的第几分钟',
-      dayOfMonth: '每月几号',
-      pickTime: '选择时间',
-      customHint: '五段式：分 时 日 月 周，例如 0 9 * * 1-5 表示工作日 9:00。最短间隔 5 分钟。',
-      nextRuns: '接下来：',
-      invalid: '触发时间不合法',
-      describe: {
-        hourly: '每小时第 {minute} 分',
-        daily: '每天 {time}',
-        weekdays: '工作日 {time}',
-        weekly: '每周 {days} {time}',
-        monthly: '每月 {day} 日 {time}',
-        once: '仅在 {at}',
-        custom: 'cron：{expr}',
-        everyMinutes: '每 {n} 分钟',
-        everyHours: '每 {n} 小时'
-      }
-    },
-    sessionMode: {
-      per_run: '每次新对话',
-      persistent: '始终同一对话'
-    },
-    overlap: {
-      skip: '跳过本次',
-      queue: '排队，等上次结束后运行'
-    },
-    misfire: {
-      skip: '跳过',
-      run_once: '恢复后补跑一次'
-    },
-    units: {
-      hours: '小时',
-      minutes: '分钟'
-    },
-    status: {
-      queued: '排队中',
-      running: '运行中',
-      awaiting_approval: '等待审批',
-      succeeded: '成功',
-      failed: '失败',
-      cancelled: '已停止',
-      skipped: '已跳过',
-      needs_attention: '需要检查',
-      paused: '已暂停'
-    },
-    runTrigger: {
-      schedule: '按计划',
-      manual: '手动',
-      misfire: '补跑'
-    },
-    actions: {
-      runNow: '立即运行',
-      pause: '暂停',
-      resume: '恢复',
-      review: '去审批',
-      openConversation: '查看对话',
-      stop: '停止'
-    },
-    detail: {
-      pausedBecause: '已暂停：{reason}',
-      runs: '运行记录',
-      noRuns: '还没有运行过',
-      stopping: '正在停止',
-      grants: '长期授权',
-      task: '任务内容',
-      durationSeconds: '{n} 秒',
-      durationMinutes: '{n} 分钟'
-    },
-    grants: {
-      intro: '这里的操作在以后的运行中无需再次审批。只针对具体资源；更换智能体或你的空间角色变化后自动失效。需要每次审批的工具不会出现在这里。',
-      active: '已授权',
-      none: '暂无长期授权',
-      lapsed: '配置已变化，此授权暂不生效',
-      revoke: '撤销',
-      candidates: '运行中请求过审批的操作',
-      noCandidates: '还没有可设为长期授权的操作',
-      allow: '以后都允许',
-      allowTitle: '设为长期授权',
-      allowBody: '以后的运行执行「{label}」时将不再暂停等待审批。',
-      allowDestructiveBody: '「{label}」会删除或覆盖数据，且无法撤销。确认后，以后的运行将直接执行它，不再询问。'
-    },
-    risk: {
-      write: '修改',
-      destructive: '删除/覆盖'
-    },
-    messages: {
-      queued: '已开始运行',
-      notFound: '自动化不存在或已删除'
-    }
+    conversationNotice: '这是定时任务的历史会话，仅供查看。'
   },
   agentEditor: {
     builtinHint: '这是内置智能体，名称和描述不可修改，但可以调整配置参数',

@@ -46,7 +46,7 @@
         </div>
         <!-- 非 Agent 模式下才显示传统的 markdown 渲染 -->
         <div ref="parentMd" v-if="!session.hideContent && !session.isAgentMode">
-            <div v-if="session.is_fallback" class="evidence-notice" role="note">
+            <div v-if="session.is_fallback && !session.knowledge_references?.length" class="evidence-notice" role="note">
                 <ChatActionIcon name="info-circle" />
                 <span>{{ $t('chat.fallbackHint') }}</span>
             </div>
@@ -585,26 +585,6 @@ onBeforeUnmount(() => {
 // 内容包装器 - 与 Agent 模式的 answer 样式一致
 .content-wrapper {
     padding: 2px 0;
-}
-
-.evidence-notice {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 4px 0 10px;
-    padding: 9px 12px;
-    border: 1px solid var(--td-component-stroke);
-    border-radius: var(--app-radius-md);
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-text-color-secondary);
-    font-size: var(--app-text-sm);
-    line-height: 1.5;
-
-    :deep(svg) {
-        flex: none;
-        margin-top: 1px;
-        color: var(--td-warning-color);
-    }
 }
 
 .markdown-content {

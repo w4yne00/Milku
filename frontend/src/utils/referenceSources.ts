@@ -5,8 +5,6 @@ export type ReferenceItemKind = 'web' | 'document' | 'tool'
 
 export type ReferenceLocation = {
   page?: number
-  slide?: number
-  section?: number
   title?: string
   chapter?: string
 }
@@ -49,8 +47,8 @@ export type ReferenceListItem = {
   sourceChunkId?: string
   knowledgeId?: string
   knowledgeBaseId?: string
-  /** Only the source position actually supplied by the parser. */
-  location?: ReferenceLocation
+  /** Every distinct position actually supplied by the parser. */
+  locations?: ReferenceLocation[]
   content?: string
 }
 
@@ -107,7 +105,7 @@ function truncateText(text: string, maxLen: number): string {
   return `${normalized.slice(0, maxLen)}…`
 }
 
-function formatContextHeader(value: string | undefined): string {
+export function formatReferenceContextHeader(value: string | undefined): string {
   return String(value || '')
     .split(/\r?\n/)
     .map((line) => line.replace(/^\s*#{1,6}\s*/, '').trim())
@@ -191,7 +189,10 @@ function buildWebItem(item: KnowledgeReferenceLike, index: number): ReferenceLis
   }
 }
 
-function buildDocumentItem(item: KnowledgeReferenceLike, index: number): ReferenceListItem {
+function buildDocumentItem(
+  item: KnowledgeReferenceLike & { locations?: ReferenceLocation[] },
+  index: number,
+): ReferenceListItem {
   const chunkId = item.id !== item.knowledge_id ? item.id : item.chunk_ids?.[0]
   const title = item.knowledge_title || item.knowledge_filename || item.knowledge_id || 'Document'
   const sourceUrl = documentSourceUrl(item)
@@ -199,15 +200,7 @@ function buildDocumentItem(item: KnowledgeReferenceLike, index: number): Referen
     item.knowledge_id ||
     [item.knowledge_base_id, item.knowledge_title || item.knowledge_filename].filter(Boolean).join(':') ||
     chunkId || `doc-${index}`
-  const locator = item.source_locators?.find((value) => value.page || value.slide || value.section)
-  const chapter = formatContextHeader(item.context_header)
-  const location = locator || chapter ? {
-    ...(locator?.page ? { page: locator.page } : {}),
-    ...(locator?.slide ? { slide: locator.slide } : {}),
-    ...(locator?.section ? { section: locator.section } : {}),
-    ...(locator?.title ? { title: locator.title } : {}),
-    ...(chapter ? { chapter } : {}),
-  } : undefined
+  const locations = item.locations?.length ? item.locations : referenceLocations(item)
   return {
     key: `doc:${documentKey}`,
     kind: 'document',
@@ -219,7 +212,7 @@ function buildDocumentItem(item: KnowledgeReferenceLike, index: number): Referen
     sourceChunkId: item.source_chunk_id,
     knowledgeId: item.knowledge_id,
     knowledgeBaseId: item.knowledge_base_id,
-    ...(location && Object.keys(location).length ? { location } : {}),
+    ...(locations.length ? { locations } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
     snippet: truncateText(item.content || '', 220) || undefined,
     content: item.content,
@@ -240,6 +233,22 @@ function buildToolItem(item: KnowledgeReferenceLike, index: number): ReferenceLi
   }
 }
 
+function referenceLocations(item: KnowledgeReferenceLike): ReferenceLocation[] {
+  const locations: ReferenceLocation[] = []
+  for (const locator of item.source_locators || []) {
+    if (!locator.page && !locator.title) continue
+    locations.push({
+      ...(locator.page ? { page: locator.page } : {}),
+      ...(locator.title ? { title: locator.title } : {}),
+    })
+  }
+  const chapter = formatReferenceContextHeader(item.context_header)
+  if (chapter) locations.push({ chapter })
+  return locations.filter((location, index) =>
+    locations.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(location)) === index,
+  )
+}
+
 function getDocumentGroupKey(item: KnowledgeReferenceLike, index: number): string {
   if (item.knowledge_id) return item.knowledge_id
   const title = item.knowledge_title || item.knowledge_filename
@@ -250,14 +259,20 @@ function getDocumentGroupKey(item: KnowledgeReferenceLike, index: number): strin
   )
 }
 
-export function mergeDocumentReferences(refs: KnowledgeReferenceLike[]): KnowledgeReferenceLike[] {
-  const groups = new Map<string, KnowledgeReferenceLike & { content_parts?: string[] }>()
+export function mergeDocumentReferences(
+  refs: KnowledgeReferenceLike[],
+): Array<KnowledgeReferenceLike & { locations?: ReferenceLocation[] }> {
+  const groups = new Map<string, KnowledgeReferenceLike & {
+    content_parts?: string[]
+    location_parts?: ReferenceLocation[]
+  }>()
 
   refs.forEach((item, index) => {
     const key = getDocumentGroupKey(item, index)
     const content = String(item.content || '').trim()
     const chunkIds = Array.from(new Set([...(item.chunk_ids || []), ...(item.id && item.id !== item.knowledge_id ? [item.id] : [])]))
     const located = item.id && item.source_locators?.length ? item.id : undefined
+    const locations = referenceLocations(item)
     const existing = groups.get(key)
 
     if (!existing) {
@@ -267,6 +282,7 @@ export function mergeDocumentReferences(refs: KnowledgeReferenceLike[]): Knowled
         content_parts: content ? [content] : [],
         chunk_ids: chunkIds,
         source_chunk_id: item.source_chunk_id || located,
+        location_parts: locations,
       })
       return
     }
@@ -274,6 +290,11 @@ export function mergeDocumentReferences(refs: KnowledgeReferenceLike[]): Knowled
     if (!existing.source_chunk_id && located) existing.source_chunk_id = located
     if (located && !existing.source_locators?.length) existing.source_locators = item.source_locators
     if (!existing.context_header && item.context_header) existing.context_header = item.context_header
+    for (const location of locations) {
+      if (!existing.location_parts?.some((candidate) => JSON.stringify(candidate) === JSON.stringify(location))) {
+        existing.location_parts = [...(existing.location_parts || []), location]
+      }
+    }
     if (!existing.knowledge_id && item.knowledge_id) existing.knowledge_id = item.knowledge_id
     if (!existing.knowledge_title && item.knowledge_title) existing.knowledge_title = item.knowledge_title
     if (!existing.knowledge_filename && item.knowledge_filename) existing.knowledge_filename = item.knowledge_filename
@@ -289,10 +310,11 @@ export function mergeDocumentReferences(refs: KnowledgeReferenceLike[]): Knowled
   })
 
   return Array.from(groups.values()).map((item) => {
-    const { content_parts: contentParts, ...rest } = item
+    const { content_parts: contentParts, location_parts: locationParts, ...rest } = item
     return {
       ...rest,
       content: contentParts?.slice(0, 3).join('\n\n') || rest.content,
+      ...(locationParts?.length ? { locations: locationParts } : {}),
     }
   })
 }
@@ -422,7 +444,7 @@ export function resolveReferenceSource(
     fileName: ref.knowledge_filename,
     knowledgeSource: ref.knowledge_source,
     chunkType: ref.chunk_type,
-    contextHeader: ref.context_header,
+    contextHeader: formatReferenceContextHeader(ref.context_header),
     // A grouped match belongs to another chunk of the same document.
     content: exact ? exact.content : undefined,
     locators: exact ? exact.source_locators : undefined,

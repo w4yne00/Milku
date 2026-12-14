@@ -395,33 +395,16 @@ watch(
   white-space: nowrap;
 }
 
-.reference-source__kb {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 2px 0 0;
-  font-size: var(--app-text-sm);
-  line-height: 1.4;
-  color: var(--td-text-color-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  .t-icon {
-    flex-shrink: 0;
-    color: var(--td-text-color-placeholder);
-  }
-}
-
+.reference-source__kb,
 .reference-source__section {
   display: flex;
   align-items: center;
   gap: 4px;
   margin: 2px 0 0;
   overflow: hidden;
-  color: var(--td-text-color-secondary);
   font-size: var(--app-text-sm);
   line-height: 1.4;
+  color: var(--td-text-color-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 

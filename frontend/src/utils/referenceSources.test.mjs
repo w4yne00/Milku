@@ -6,6 +6,7 @@ import {
   getDomainFromUrl,
   normalizeReferenceUrl,
   resolveReferenceHighlightKey,
+  resolveReferenceSource,
 } from './referenceSources.ts'
 
 test('buildReferenceList separates web and document references', () => {
@@ -69,7 +70,7 @@ test('grouped document references expose the cited page without inventing a loca
     { id: 'ocr-7', knowledge_id: 'k1', knowledge_title: 'Scan', content: 'Page 7 evidence', source_locators: [{ type: 'pdf', page: 7 }] },
   ])
 
-  assert.deepEqual(item.location, { page: 7 })
+  assert.deepEqual(item.locations, [{ page: 7 }])
 })
 
 test('document references expose a real heading breadcrumb as their chapter', () => {
@@ -83,7 +84,7 @@ test('document references expose a real heading breadcrumb as their chapter', ()
     },
   ])
 
-  assert.deepEqual(item.location, { chapter: '退款政策 › 申请条件' })
+  assert.deepEqual(item.locations, [{ chapter: '退款政策 › 申请条件' }])
 })
 
 test('document references leave location empty when the source has none', () => {
@@ -97,7 +98,45 @@ test('document references leave location empty when the source has none', () => 
     },
   ])
 
-  assert.equal(item.location, undefined)
+  assert.equal(item.locations, undefined)
+})
+
+test('opening a citation formats its chapter instead of exposing Markdown headings', () => {
+  const refs = [{
+    id: 'policy-chunk',
+    knowledge_id: 'policy',
+    knowledge_title: '退款制度',
+    content: '七日内可申请退款',
+    context_header: '# 退款政策\n## 申请条件',
+  }]
+
+  assert.equal(
+    resolveReferenceSource(refs, { chunkId: 'policy-chunk', openSource: true })?.contextHeader,
+    '退款政策 › 申请条件',
+  )
+})
+
+test('grouped document references keep every cited page separate from its snippet', () => {
+  const [item] = buildReferenceList([
+    {
+      id: 'page-2',
+      knowledge_id: 'policy',
+      knowledge_title: 'Policy',
+      content: 'Second-page evidence',
+      source_locators: [{ type: 'pdf', page: 2 }],
+    },
+    {
+      id: 'page-9',
+      knowledge_id: 'policy',
+      knowledge_title: 'Policy',
+      content: 'Ninth-page evidence',
+      source_locators: [{ type: 'pdf', page: 9 }],
+    },
+  ])
+
+  assert.deepEqual(item.locations, [{ page: 2 }, { page: 9 }])
+  assert.match(item.content || '', /Second-page evidence/)
+  assert.match(item.content || '', /Ninth-page evidence/)
 })
 
 test('buildReferenceSections keeps tool results in their own section', () => {

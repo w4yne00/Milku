@@ -289,7 +289,7 @@ function openItemSource(item: ReferenceListItem) {
     knowledgeBaseId: item.knowledgeBaseId,
     title: item.title,
     fileName: item.fileName,
-    contextHeader: item.location?.chapter,
+    contextHeader: item.locations?.find((location) => location.chapter)?.chapter,
   })
 }
 
@@ -403,13 +403,13 @@ function getDocumentHref(item: ReferenceListItem) {
 }
 
 function locationLabel(item: ReferenceListItem) {
-  const location = item.location
-  if (!location) return ''
-  const parts: string[] = []
-  if (location.page) parts.push(t('chat.referencePageLabel', { page: location.page }))
-  if (location.chapter) parts.push(location.chapter)
-  else if (location.title) parts.push(location.title)
-  return parts.join(' · ')
+  const parts = new Set<string>()
+  for (const location of item.locations || []) {
+    if (location.page) parts.add(t('chat.referencePageLabel', { page: location.page }))
+    if (location.chapter) parts.add(location.chapter)
+    else if (location.title) parts.add(location.title)
+  }
+  return Array.from(parts).join(' · ')
 }
 
 function shouldShowItemTitle(item: ReferenceListItem) {

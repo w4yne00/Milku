@@ -170,15 +170,22 @@ esac
         ).returncode:
             self.skipTest("Docker Compose is unavailable")
         root = self.initialized()
-        config = subprocess.check_output(
-            ["docker", "compose", "-p", "milku-offline", "--env-file", ".env",
-             "-f", "compose.yaml", "config", "--format", "json"], cwd=root
-        )
-        services = json.loads(config)["services"]
+
+        def resolve_services():
+            environment = os.environ.copy()
+            environment.pop("MILKU_DNS_SERVER", None)
+            config = subprocess.check_output(
+                ["docker", "compose", "-p", "milku-offline", "--env-file", ".env",
+                 "-f", "compose.yaml", "config", "--format", "json"], cwd=root, env=environment
+            )
+            return json.loads(config)["services"]
+
+        services = resolve_services()
         self.assertEqual(set(services), {"frontend", "app", "docreader", "postgres", "redis"})
         for name, service in services.items():
             self.assertEqual(service["platform"], "linux/amd64")
             self.assertEqual(service["pull_policy"], "never")
+            self.assertEqual(service["dns"], ["127.0.0.1"])
             self.assertNotIn("build", service)
             self.assertIn("healthcheck", service)
             if name != "frontend":
@@ -187,6 +194,10 @@ esac
         self.assertEqual(services["app"]["environment"]["DUCKDB_SKIP_EXTENSION_LOAD"], "1")
         for name in ("app", "docreader"):
             self.assertEqual(services[name]["environment"]["SSRF_DNS_WHITELIST_ONLY"], "true")
+        env = root / ".env"
+        env.write_text(env.read_text().replace("MILKU_DNS_SERVER=", "MILKU_DNS_SERVER=10.30.0.53"))
+        for service in resolve_services().values():
+            self.assertEqual(service["dns"], ["10.30.0.53"])
 
     def test_failed_health_check_propagates_and_points_to_service_logs(self):
         result = self.run_installer(self.initialized(), "install", UP_STATUS="1")

@@ -16,7 +16,7 @@ if [[ ${1:-} == init ]]; then
     umask 077
     set -C
     {
-        printf 'FRONTEND_PORT=8080\nWEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=\nSSRF_WHITELIST_EXTRA=\n'
+        printf 'FRONTEND_PORT=8080\nWEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=\nSSRF_WHITELIST_EXTRA=\nMILKU_DNS_SERVER=\n'
         printf 'SYSTEM_AES_KEY=%s\n' "$(secret 16)"
         for key in SYSTEM_SIGNING_KEY JWT_SECRET DB_PASSWORD REDIS_PASSWORD; do
             printf '%s=%s\n' "$key" "$(secret 32)"
@@ -44,7 +44,7 @@ sha256sum --check --quiet SHA256SUMS || fail '安装包校验失败，请重新�
 source ./image.sh
 # Compose gives the invoking shell precedence over the deployment's secrets.
 unset DB_PASSWORD REDIS_PASSWORD SYSTEM_AES_KEY SYSTEM_SIGNING_KEY JWT_SECRET \
-    FRONTEND_PORT WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL SSRF_WHITELIST_EXTRA
+    FRONTEND_PORT WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL SSRF_WHITELIST_EXTRA MILKU_DNS_SERVER
 compose=(docker compose -p milku-offline --env-file .env -f compose.yaml)
 images=$("${compose[@]}" config --images | sort) || fail '请检查 .env 和 compose.yaml。'
 [[ $images == "$(cut -d ' ' -f1 images.lock | sort)" ]] || fail '镜像清单不匹配，请重新解压安装包。'

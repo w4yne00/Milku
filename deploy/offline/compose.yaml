@@ -1,6 +1,8 @@
 x-runtime: &runtime
   platform: linux/amd64
   pull_policy: never
+  # Keep unresolved service names off the host's public resolvers.
+  dns: ["${MILKU_DNS_SERVER:-127.0.0.1}"]
   restart: unless-stopped
 
 x-health: &health

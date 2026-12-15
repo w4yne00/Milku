@@ -31,13 +31,16 @@ cd "$name"
 bash install.sh init
 ```
 
-编辑生成的 `.env`。例如，示例单位的部署人员使用 `admin@example.invalid` 注册，模型服务分别在 `chat.office.example` 和 `embed.office.example`，应把下面的示例替换为现场值。白名单只填主机名或地址，用英文逗号分隔，服务端口和路径在模型设置中填写。
+编辑生成的 `.env`。例如，示例单位的部署人员使用 `admin@example.invalid` 注册，模型服务分别在 `chat.office.example` 和 `embed.office.example`，内网域名解析服务器为 `10.30.0.53`。把下面的示例替换为现场值。白名单只填主机名或地址，用英文逗号分隔，服务端口和路径在模型设置中填写。
 
 ```dotenv
 WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=admin@example.invalid
 SSRF_WHITELIST_EXTRA=chat.office.example,embed.office.example
+MILKU_DNS_SERVER=10.30.0.53
 FRONTEND_PORT=8080
 ```
+
+模型使用数字地址时，`MILKU_DNS_SERVER` 可留空，容器默认只在本地解析名称。模型使用域名时，填写容器可达、不会向公网转发查询的内网域名解析服务器地址。已安装的环境更改此项后，运行 `bash install.sh restart` 使配置生效。
 
 妥善备份 `.env` 和数据卷，保留自动生成的密钥。已有部署缺少 `.env` 时恢复原文件。不要将 `.env`、模型凭据或完整配置输出附在验收记录中。
 

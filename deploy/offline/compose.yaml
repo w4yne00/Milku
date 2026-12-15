@@ -1,0 +1,110 @@
+x-runtime: &runtime
+  platform: linux/amd64
+  pull_policy: never
+  restart: unless-stopped
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 60s
+
+services:
+  frontend:
+    <<: *runtime
+    image: milku/frontend:@TAG@
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+
+  app:
+    <<: *runtime
+    image: milku/app:@TAG@
+    environment:
+      GIN_MODE: release
+      LOG_LEVEL: info
+      AUTO_MIGRATE: "true"
+      DB_DRIVER: postgres
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_NAME: WeKnora
+      DB_PASSWORD: ${DB_PASSWORD:?请检查 .env 中的 DB_PASSWORD}
+      RETRIEVE_DRIVER: postgres
+      STREAM_MANAGER_TYPE: redis
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?请检查 .env 中的 REDIS_PASSWORD}
+      REDIS_DB: "0"
+      DOCREADER_ADDR: docreader:50051
+      DOCREADER_TRANSPORT: grpc
+      STORAGE_TYPE: local
+      LOCAL_STORAGE_BASE_DIR: /data/files
+      SYSTEM_AES_KEY: ${SYSTEM_AES_KEY:?请检查 .env 中的 SYSTEM_AES_KEY}
+      SYSTEM_SIGNING_KEY: ${SYSTEM_SIGNING_KEY:?请检查 .env 中的 SYSTEM_SIGNING_KEY}
+      JWT_SECRET: ${JWT_SECRET:?请检查 .env 中的 JWT_SECRET}
+      WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL: ${WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL:-}
+      SSRF_DNS_WHITELIST_ONLY: "true"
+      SSRF_WHITELIST_EXTRA: ${SSRF_WHITELIST_EXTRA:-}
+    volumes:
+      - data-files:/data/files
+      - docreader-tmp:/tmp/docreader:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      docreader:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/health"]
+
+  docreader:
+    <<: *runtime
+    image: milku/docreader:@TAG@
+    environment:
+      DOCREADER_IMAGE_OUTPUT_DIR: /tmp/docreader
+      SSRF_DNS_WHITELIST_ONLY: "true"
+      SSRF_WHITELIST_EXTRA: ${SSRF_WHITELIST_EXTRA:-}
+    volumes:
+      - docreader-tmp:/tmp/docreader
+    healthcheck:
+      <<: *health
+      test: ["CMD", "grpc_health_probe", "-addr=localhost:50051"]
+
+  postgres:
+    <<: *runtime
+    image: paradedb/paradedb:v0.25.11-pg17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?请检查 .env 中的 DB_PASSWORD}
+      POSTGRES_DB: WeKnora
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "WeKnora"]
+    stop_grace_period: 1m
+
+  redis:
+    <<: *runtime
+    image: redis:7.0.15-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?请检查 .env 中的 REDIS_PASSWORD}
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?请检查 .env 中的 REDIS_PASSWORD}"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+
+volumes:
+  data-files:
+  docreader-tmp:
+  postgres-data:
+  redis-data:

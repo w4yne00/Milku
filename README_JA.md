@@ -88,7 +88,7 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 
 [Docker](https://www.docker.com/)、[Docker Compose](https://docs.docker.com/compose/)、[Git](https://git-scm.com/) が必要です。
 
-既定の Compose 設定は上流の WeKnora イメージを取得します。Milku のオフライン配布については[初版の計画](https://github.com/w4yne00/Milku/issues/1)を参照してください。
+既定の Compose 設定は上流の WeKnora イメージを取得します。Milku のオフライン検証には以下の手順を省き、[Linux x86_64 向けのパッケージ作成・インストール手順（中国語）](./deploy/offline/README.md)を使用してください。配布範囲は[初版の計画](https://github.com/w4yne00/Milku/issues/1)を参照してください。
 
 ```bash
 git clone https://github.com/w4yne00/Milku.git

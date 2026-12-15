@@ -21,8 +21,12 @@ fi
 name=milku-$version-linux-x86_64-validation
 bundle=$work/$name
 mkdir "$bundle"
-cp VERSION LICENSE THIRD_PARTY_NOTICES.md deploy/offline/{README.md,install.sh} "$bundle/"
+cp VERSION LICENSE THIRD_PARTY_NOTICES.md deploy/offline/{README.md,install.sh,image.sh} "$bundle/"
+source deploy/offline/image.sh
 printf '%s\n' "$revision" > "$bundle/REVISION"
+migrations=(migrations/versioned/*.up.sql)
+last=${migrations[-1]##*/}
+printf '%d\n' "$((10#${last%%_*}))" > "$bundle/SCHEMA_VERSION"
 tag=$version-$revision
 sed "s/@TAG@/$tag/g" deploy/offline/compose.yaml > "$bundle/compose.yaml"
 
@@ -57,7 +61,7 @@ for image in "${images[@]}"; do
         milku/*) ;;
         *) docker pull --platform "$platform" "$image" ;;
     esac
-    metadata=$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{join .RootFS.Layers ","}}' "$image")
+    metadata=$(image_metadata "$image")
     if [[ ${metadata%% *} != "$platform" ]]; then
         echo "$image 的平台为 ${metadata%% *}，请使用 $platform 镜像。" >&2
         exit 1
@@ -67,7 +71,8 @@ done
 
 cd "$bundle"
 docker image save --platform "$platform" -o images.tar "${images[@]}"
-sha256sum VERSION REVISION README.md LICENSE THIRD_PARTY_NOTICES.md install.sh compose.yaml images.lock images.tar > SHA256SUMS
+sha256sum VERSION REVISION SCHEMA_VERSION README.md LICENSE THIRD_PARTY_NOTICES.md \
+    install.sh image.sh compose.yaml images.lock images.tar > SHA256SUMS
 cd "$work"
 tar -czf "$name.tar.gz" "$name"
 mv "$name.tar.gz" "$out/"

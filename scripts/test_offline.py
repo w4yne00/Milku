@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
@@ -30,11 +31,16 @@ class OfflineTest(unittest.TestCase):
         (self.source / "VERSION").write_text("0.9.1\n")
         (self.source / "frontend").mkdir()
         (self.source / "frontend/Dockerfile").touch()
+        migrations = self.source / "migrations/versioned"
+        migrations.mkdir(parents=True)
+        (migrations / "000006_base.up.sql").touch()
+        (migrations / "000013_fixture.up.sql").touch()
         self.git("init", "-q")
         self.git("add", ".")
-        self.git("-c", "user.name=test", "-c", "user.email=test@example.invalid",
-                 "commit", "-qm", "fixture")
+        self.commit_fixture()
         self.rev = self.git("rev-parse", "--short=12", "HEAD").strip()
+        self.template = self.source / "deploy/offline/compose.yaml"
+        self.redis, = re.findall(r"image: (redis:\S+)", self.template.read_text())
         self.log = self.work / "docker.log"
         self.env = dict(os.environ, PATH=f"{self.work}:{os.environ['PATH']}", DOCKER_LOG=str(self.log))
         docker = self.work / "docker"
@@ -44,7 +50,9 @@ echo "$*" >> "$DOCKER_LOG"
 case "$1 $2" in
     'image inspect')
         [[ "${!#}" != "${MISSING:-}" ]] || exit 1
-        echo "${PLATFORM:-linux/amd64} ${LAYERS:-sha256:abc}" ;;
+        metadata="${PLATFORM:-linux/amd64} ${LAYERS:-sha256:abc}"
+        if [[ "$*" == *'.Config'* ]]; then metadata+=" ${ENTRYPOINT:-run}"; fi
+        echo "$metadata" ;;
     'image save') while [[ "$1" != -o ]]; do shift; done; echo images > "$2" ;;
     'build '*|'pull '*|'tag '*) ;;
     'version --format') echo "${ENGINE:-linux/amd64}" ;;
@@ -54,6 +62,7 @@ case "$1 $2" in
         case "$*" in
             *' config --images') awk '$1 == "image:" {print $2}' compose.yaml ;;
             *' up '*) exit "${UP_STATUS:-0}" ;;
+            *' exec -T postgres psql '*) echo "${DB_STATE:-13|f|3}" ;;
             *) exit 1 ;;
         esac ;;
     *) echo "unexpected docker $*" >&2; exit 1 ;;
@@ -63,6 +72,10 @@ esac
 
     def git(self, *args):
         return subprocess.check_output(["git", *args], cwd=self.source, text=True)
+
+    def commit_fixture(self):
+        self.git("-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                 "commit", "-qam", "fixture")
 
     def package(self, **env):
         return subprocess.run(["bash", "scripts/package-offline.sh", str(self.work / "out")],
@@ -75,11 +88,8 @@ esac
         self.assertFalse(list((self.work / "out").glob("*.tar.gz")))
 
     def test_packager_rejects_an_unpinned_dependency_before_downloading(self):
-        template = self.source / "deploy/offline/compose.yaml"
-        template.write_text(template.read_text().replace("redis:7.0.15-alpine", "redis:latest"))
-        self.git("add", ".")
-        self.git("-c", "user.name=test", "-c", "user.email=test@example.invalid",
-                 "commit", "-qm", "unpinned dependency")
+        self.template.write_text(self.template.read_text().replace(self.redis, "redis:latest"))
+        self.commit_fixture()
         result = self.package()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("redis:latest", result.stderr)
@@ -122,11 +132,12 @@ esac
 
     def test_missing_or_replaced_images_block_restart_without_network_access(self):
         root = self.initialized()
-        redis = "redis:7.0.15-alpine"
-        for change, message in (({"MISSING": redis}, redis),
+        for change, message in (({"MISSING": self.redis}, self.redis),
                                 ({"PLATFORM": "linux/arm64"}, "linux/arm64"),
+                                ({"ENTRYPOINT": "other"}, "milku/frontend"),
                                 ({"LAYERS": "sha256:bad"}, "milku/frontend")):
             with self.subTest(change=change):
+                self.log.write_text("")
                 result = self.run_installer(root, "restart", **change)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
@@ -173,6 +184,7 @@ esac
             if name != "frontend":
                 self.assertNotIn("ports", service)
         self.assertEqual(services["frontend"]["ports"][0]["host_ip"], "127.0.0.1")
+        self.assertEqual(services["app"]["environment"]["DUCKDB_SKIP_EXTENSION_LOAD"], "1")
         for name in ("app", "docreader"):
             self.assertEqual(services[name]["environment"]["SSRF_DNS_WHITELIST_ONLY"], "true")
 
@@ -181,6 +193,14 @@ esac
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("docker compose -p milku-offline", result.stderr)
         self.assertIn("logs", result.stderr)
+
+    def test_healthy_services_still_require_current_schema_and_search_extensions(self):
+        root = self.initialized()
+        for state in ("12|f|3", "13|t|3", "13|f|2"):
+            with self.subTest(state=state):
+                result = self.run_installer(root, "install", DB_STATE=state)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("数据库", result.stderr)
 
     def test_init_keeps_secrets_private_and_never_replaces_them(self):
         root = self.unpack()

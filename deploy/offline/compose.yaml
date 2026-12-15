@@ -29,6 +29,7 @@ services:
       GIN_MODE: release
       LOG_LEVEL: info
       AUTO_MIGRATE: "true"
+      DUCKDB_SKIP_EXTENSION_LOAD: "1"
       DB_DRIVER: postgres
       DB_HOST: postgres
       DB_PORT: "5432"

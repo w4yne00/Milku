@@ -6,7 +6,7 @@ platform=${MILKU_OFFLINE_PLATFORM:-linux/amd64}
 case "$platform" in
     linux/amd64) arch=x86_64 ;;
     linux/arm64) arch=arm64 ;;
-    *) echo "不支持的平台 $platform，请使用 linux/amd64 或 linux/arm64。" >&2; exit 1 ;;
+    *) echo "不支持的平台 ${platform}，请使用 linux/amd64 或 linux/arm64。" >&2; exit 1 ;;
 esac
 out=${1:-dist}
 mkdir -p "$out"
@@ -67,7 +67,8 @@ for image in "${images[@]}"; do
         milku/*) ;;
         *) docker pull --platform "$platform" "$image" ;;
     esac
-    metadata=$(image_metadata "$image")
+    metadata=$(image_metadata "$image" --platform "$platform") ||
+        { echo "无法检查 $platform 镜像 $image，请确认 Docker 支持 image inspect --platform。" >&2; exit 1; }
     if [[ ${metadata%% *} != "$platform" ]]; then
         echo "$image 的平台为 ${metadata%% *}，请使用 $platform 镜像。" >&2
         exit 1

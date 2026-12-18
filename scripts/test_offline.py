@@ -43,6 +43,7 @@ class OfflineTest(unittest.TestCase):
         self.redis, = re.findall(r"image: (redis:\S+)", self.template.read_text())
         self.log = self.work / "docker.log"
         self.env = dict(os.environ, PATH=f"{self.work}:{os.environ['PATH']}", DOCKER_LOG=str(self.log))
+        self.env.pop("MILKU_OFFLINE_PLATFORM", None)
         docker = self.work / "docker"
         docker.write_text("""#!/usr/bin/env bash
 set -eu
@@ -95,6 +96,12 @@ esac
         self.assertIn("redis:latest", result.stderr)
         self.assertNotIn("pull ", self.log.read_text())
 
+    def test_packager_rejects_unsupported_platform_before_calling_docker(self):
+        result = self.package(MILKU_OFFLINE_PLATFORM="linux/386")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("linux/386", result.stderr)
+        self.assertFalse(self.log.exists())
+
     def unpack(self, arch="x86_64", **env):
         result = self.package(**env)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -118,6 +125,7 @@ esac
         calls = self.log.read_text().splitlines()
         self.assertEqual(sum("build --platform linux/arm64 " in line for line in calls), 3)
         self.assertEqual(sum("pull --platform linux/arm64 " in line for line in calls), 2)
+        self.assertEqual(sum(line.startswith("image inspect --platform linux/arm64 ") for line in calls), 5)
         self.assertTrue(any(line.startswith("image save --platform linux/arm64 ") for line in calls))
         self.assertIn("platform: linux/arm64", (root / "compose.yaml").read_text())
         self.assertEqual({line.split()[1] for line in (root / "images.lock").read_text().splitlines()},

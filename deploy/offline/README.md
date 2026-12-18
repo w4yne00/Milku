@@ -4,7 +4,7 @@
 
 ## 在联网构建机上打包
 
-使用可构建目标平台镜像的 Linux 环境，准备 Git、Bash 4.3 或更高版本、GNU tar、gzip、sed、GNU coreutils、Docker Buildx 和 Docker Compose 插件。Docker 客户端和引擎需支持 `docker image save --platform`。预留源码、构建缓存、镜像、未压缩归档和压缩包的空间。构建机需要访问镜像仓库和源码依赖站点。构建使用 Docker 默认网络，专用构建机可用 `MILKU_BUILD_NETWORK` 指定构建网络模式。
+使用可构建目标平台镜像的 Linux 环境，准备 Git、Bash 4.4 或更高版本、GNU tar、gzip、sed、GNU coreutils、Docker Buildx 和 Docker Compose 插件。Docker 客户端和引擎需支持 `docker image inspect --platform` 和 `docker image save --platform`。预留源码、构建缓存、镜像、未压缩归档和压缩包的空间。构建机需要访问镜像仓库和源码依赖站点。构建使用 Docker 默认网络，专用构建机可用 `MILKU_BUILD_NETWORK` 指定构建网络模式。
 
 在 Milku 仓库根目录运行以下命令。脚本使用当前提交的干净快照，工作区未提交的修改不会进入安装包。
 

@@ -1,31 +1,35 @@
-# Milku Linux x86_64 离线首装验证包
+# Milku 离线首装验证包
 
-仅供首装验证，未正式发布。包内 `VERSION` 是沿用的上游版本号，`REVISION` 是 Milku 源码提交，`images.lock` 记录每个镜像的标签、平台及根据文件层和运行配置生成的摘要。本文以版本 `0.9.1` 为例。
+仅供首装验证，未正式发布。包内 `VERSION` 是沿用的上游版本号，`REVISION` 是 Milku 源码提交，`PLATFORM` 是目标 Docker 平台，`images.lock` 记录每个镜像的标签、平台及根据文件层和运行配置生成的摘要。本文以版本 `0.9.1` 为例。
 
 ## 在联网构建机上打包
 
-使用 Linux x86_64、Git、Bash、GNU tar、gzip、sed、GNU coreutils、Docker Buildx 和 Docker Compose 插件。Docker 客户端和引擎需支持 `docker image save --platform`。预留源码、构建缓存、镜像、未压缩归档和压缩包的空间。构建机需要访问镜像仓库和源码依赖站点。构建使用 Docker 默认网络，专用构建机可用 `MILKU_BUILD_NETWORK` 指定构建网络模式。
+使用可构建目标平台镜像的 Linux 环境，准备 Git、Bash 4.3 或更高版本、GNU tar、gzip、sed、GNU coreutils、Docker Buildx 和 Docker Compose 插件。Docker 客户端和引擎需支持 `docker image save --platform`。预留源码、构建缓存、镜像、未压缩归档和压缩包的空间。构建机需要访问镜像仓库和源码依赖站点。构建使用 Docker 默认网络，专用构建机可用 `MILKU_BUILD_NETWORK` 指定构建网络模式。
 
 在 Milku 仓库根目录运行以下命令。脚本使用当前提交的干净快照，工作区未提交的修改不会进入安装包。
 
 ```bash
+# Linux x86_64（默认）
 bash scripts/package-offline.sh
+
+# 麒麟 V10 ARM64
+MILKU_OFFLINE_PLATFORM=linux/arm64 bash scripts/package-offline.sh
 ```
 
-脚本从同一提交构建前端、应用和文档解析器，加入 ParadeDB 数据库和 Redis 队列。成功后把 `dist/` 中的 `milku-0.9.1-linux-x86_64-validation.tar.gz` 和同名 `.sha256` 文件一并转交。构建失败时检查首个报错的镜像或依赖，修复后重新执行。勿用仓库根目录的默认 Compose 配置制作交付物。
+脚本从同一提交构建前端、应用和文档解析器，加入 ParadeDB 数据库和 Redis 队列。成功后把 `dist/` 中与目标机匹配的 `milku-0.9.1-linux-x86_64-validation.tar.gz` 或 `milku-0.9.1-linux-arm64-validation.tar.gz` 和同名 `.sha256` 文件一并转交。构建失败时检查首个报错的镜像或依赖，修复后重新执行。勿用仓库根目录的默认 Compose 配置制作交付物。
 
 ## 准备目标机
 
-- 选择未部署 Milku 的 Linux x86_64 主机，处理器支持 x86-64-v2。预装 Bash、GNU coreutils、grep、tar、gzip、Docker 引擎和带 `up --pull never --no-build --wait --wait-timeout` 的 Docker Compose 插件。验证用户须能访问本机 Docker。预留解压、导入镜像及资料卷的空间。
+- 选择未部署 Milku 的目标机。ARM64 包使用麒麟 V10、`uname -m` 为 `aarch64`、Docker 服务端平台为 `linux/arm64`。x86_64 包使用 Linux x86_64，处理器支持 x86-64-v2。预装 Bash、GNU coreutils、grep、tar、gzip、Docker 引擎和带 `up --pull never --no-build --wait --wait-timeout` 的 Docker Compose 插件。验证用户须能访问本机 Docker。预留解压、导入镜像及资料卷的空间。
 - 在网络边界禁止主机和容器访问公网，保留授权网内服务和内部域名解析。从安装开始记录出口连接和域名查询，核对有无公网请求。应用白名单仅约束受其管理的连接。
 - 单位需提供已部署的对话模型、向量模型、服务地址、模型名和访问凭据。包中不含模型权重。确认容器能访问服务地址，容器内的 `127.0.0.1` 指向容器自身。
 
 ## 校验、导入和首次启动
 
-在空目录中核对来自可信渠道的校验文件。校验通过后再解压和执行脚本。
+在空目录中核对来自可信渠道的校验文件。下面以 ARM64 包为例。x86_64 安装时将包名中的 `arm64` 改为 `x86_64`。校验通过后再解压和执行脚本。
 
 ```bash
-name=milku-0.9.1-linux-x86_64-validation
+name=milku-0.9.1-linux-arm64-validation
 sha256sum -c "$name.tar.gz.sha256" && tar -xzf "$name.tar.gz"
 cd "$name"
 bash install.sh init
@@ -76,6 +80,6 @@ cat /etc/os-release
 uname -rm
 docker version
 docker compose version
-cat VERSION REVISION images.lock
+cat VERSION REVISION PLATFORM images.lock
 docker compose -p milku-offline -f compose.yaml ps -a
 ```

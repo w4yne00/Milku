@@ -88,7 +88,7 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 
 需要 [Docker](https://www.docker.com/)、[Docker Compose](https://docs.docker.com/compose/) 与 [Git](https://git-scm.com/)。
 
-默认 Compose 配置拉取上游 WeKnora 镜像。验证 Milku 离线首装请使用 [Linux x86_64 打包与安装说明](./deploy/offline/README.md)，跳过下面的联网步骤。交付范围见[首版方案](https://github.com/w4yne00/Milku/issues/1)。
+默认 Compose 配置拉取上游 WeKnora 镜像。验证 Milku 离线首装请使用 [Linux x86_64 和麒麟 V10 ARM64 打包与安装说明](./deploy/offline/README.md)，跳过下面的联网步骤。交付范围见[首版方案](https://github.com/w4yne00/Milku/issues/1)。
 
 ```bash
 git clone https://github.com/w4yne00/Milku.git

@@ -52,7 +52,11 @@ case "$1 $2" in
     'image inspect')
         [[ "${!#}" != "${MISSING:-}" ]] || exit 1
         metadata="${PLATFORM:-linux/amd64} ${LAYERS:-sha256:abc}"
-        if [[ "$*" == *'.Config'* ]]; then metadata+=" ${ENTRYPOINT:-run}"; fi
+        if [[ "$*" == *'{{json .Config}}'* ]]; then
+            metadata+=" ${ENTRYPOINT:-run}${CONFIG_DEFAULTS:-}"
+        elif [[ "$*" == *'{{json .Config.Entrypoint}}'* ]]; then
+            metadata+=" ${ENTRYPOINT:-run}"
+        fi
         echo "$metadata" ;;
     'image save') while [[ "$1" != -o ]]; do shift; done; echo images > "$2" ;;
     'build '*|'pull '*|'tag '*) ;;
@@ -163,6 +167,11 @@ esac
             self.assertEqual("--force-recreate" in up, action == "restart")
             self.assertEqual(before, (root / ".env").read_bytes())
             self.log.write_text("")
+
+    def test_install_accepts_older_docker_config_defaults(self):
+        result = self.run_installer(self.initialized(), "install",
+                                    CONFIG_DEFAULTS=' {"Hostname":"","AttachStdin":false}')
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_missing_or_replaced_images_block_restart_without_network_access(self):
         root = self.initialized()

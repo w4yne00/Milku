@@ -88,7 +88,7 @@ Beyond the three modes:
 
 Requires [Docker](https://www.docker.com/), [Docker Compose](https://docs.docker.com/compose/) and [Git](https://git-scm.com/).
 
-The default Compose configuration pulls upstream WeKnora images. For offline Milku validation, follow the [Linux x86_64 packaging and installation guide](./deploy/offline/README.md) (in Chinese) and skip the online steps below. See the [first release plan](https://github.com/w4yne00/Milku/issues/1) for scope.
+The default Compose configuration pulls upstream WeKnora images. For offline Milku validation, follow the [Linux x86_64 and Kylin V10 ARM64 packaging and installation guide](./deploy/offline/README.md) (in Chinese) and skip the online steps below. See the [first release plan](https://github.com/w4yne00/Milku/issues/1) for scope.
 
 ```bash
 git clone https://github.com/w4yne00/Milku.git

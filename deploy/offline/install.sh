@@ -35,10 +35,13 @@ esac
 [[ -f .env ]] || fail '缺少 .env。首次安装请运行 bash install.sh init，已有部署请恢复备份。'
 grep -Eq '^SYSTEM_AES_KEY=[0-9a-f]{32}$' .env || fail '请恢复 .env 中原有的 SYSTEM_AES_KEY，值须为 32 个小写十六进制字符。'
 command -v docker >/dev/null || fail '请先安装 Docker 和 Docker Compose 插件。'
-platform=$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}') ||
+command -v sha256sum >/dev/null || fail '缺少 sha256sum，请先安装 GNU coreutils。'
+engine_platform=$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}') ||
     fail '请启动 Docker 并确认当前用户能连接引擎。'
-[[ $platform == linux/amd64 ]] || fail "Docker 引擎平台为 $platform，请使用 Linux x86_64 主机。"
 docker compose version || fail '请安装 Docker Compose 插件。'
+bundle_platform=$(cat PLATFORM) || fail '安装包缺少 PLATFORM，请重新传输并解压。'
+[[ $engine_platform == "$bundle_platform" ]] ||
+    fail "Docker 引擎平台为 $engine_platform，安装包平台为 $bundle_platform，请使用与主机匹配的安装包。"
 sha256sum --check --quiet SHA256SUMS || fail '安装包校验失败，请重新传输并解压。'
 # shellcheck source=deploy/offline/image.sh
 source ./image.sh

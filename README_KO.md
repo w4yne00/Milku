@@ -98,7 +98,7 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 
 [Docker](https://www.docker.com/), [Docker Compose](https://docs.docker.com/compose/), [Git](https://git-scm.com/)이 필요합니다.
 
-기본 Compose 구성은 업스트림 WeKnora 이미지를 가져옵니다. Milku 오프라인 검증 시 아래 온라인 절차를 건너뛰고 [Linux x86_64 패키지 생성 및 설치 가이드(중국어)](./deploy/offline/README.md)를 따르세요. 배포 범위는 [첫 릴리스 계획](https://github.com/w4yne00/Milku/issues/1)을 참고하세요.
+기본 Compose 구성은 업스트림 WeKnora 이미지를 가져옵니다. Milku 오프라인 검증 시 아래 온라인 절차를 건너뛰고 [Linux x86_64 및 Kylin V10 ARM64 패키지 생성 및 설치 가이드(중국어)](./deploy/offline/README.md)를 따르세요. 배포 범위는 [첫 릴리스 계획](https://github.com/w4yne00/Milku/issues/1)을 참고하세요.
 
 ```bash
 git clone https://github.com/w4yne00/Milku.git

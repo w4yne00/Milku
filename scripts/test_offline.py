@@ -43,6 +43,7 @@ class OfflineTest(unittest.TestCase):
         self.redis, = re.findall(r"image: (redis:\S+)", self.template.read_text())
         self.log = self.work / "docker.log"
         self.env = dict(os.environ, PATH=f"{self.work}:{os.environ['PATH']}", DOCKER_LOG=str(self.log))
+        self.env.pop("MILKU_OFFLINE_PLATFORM", None)
         docker = self.work / "docker"
         docker.write_text("""#!/usr/bin/env bash
 set -eu
@@ -51,7 +52,11 @@ case "$1 $2" in
     'image inspect')
         [[ "${!#}" != "${MISSING:-}" ]] || exit 1
         metadata="${PLATFORM:-linux/amd64} ${LAYERS:-sha256:abc}"
-        if [[ "$*" == *'.Config'* ]]; then metadata+=" ${ENTRYPOINT:-run}"; fi
+        if [[ "$*" == *'{{json .Config}}'* ]]; then
+            metadata+=" ${ENTRYPOINT:-run}${CONFIG_DEFAULTS:-}"
+        elif [[ "$*" == *'{{json .Config.Entrypoint}}'* ]]; then
+            metadata+=" ${ENTRYPOINT:-run}"
+        fi
         echo "$metadata" ;;
     'image save') while [[ "$1" != -o ]]; do shift; done; echo images > "$2" ;;
     'build '*|'pull '*|'tag '*) ;;
@@ -95,10 +100,16 @@ esac
         self.assertIn("redis:latest", result.stderr)
         self.assertNotIn("pull ", self.log.read_text())
 
-    def unpack(self):
-        result = self.package()
+    def test_packager_rejects_unsupported_platform_before_calling_docker(self):
+        result = self.package(MILKU_OFFLINE_PLATFORM="linux/386")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("linux/386", result.stderr)
+        self.assertFalse(self.log.exists())
+
+    def unpack(self, arch="x86_64", **env):
+        result = self.package(**env)
         self.assertEqual(result.returncode, 0, result.stderr)
-        bundle = self.work / "out/milku-0.9.1-linux-x86_64-validation.tar.gz"
+        bundle = self.work / f"out/milku-0.9.1-linux-{arch}-validation.tar.gz"
         with tarfile.open(bundle) as archive:
             archive.extractall(self.work, filter="data")
         return self.work / bundle.name.removesuffix(".tar.gz")
@@ -112,6 +123,33 @@ esac
         self.assertEqual(self.run_installer(root, "init").returncode, 0)
         self.log.write_text("")
         return root
+
+    def test_arm64_package_installs_and_restarts_only_on_matching_engine(self):
+        root = self.unpack("arm64", MILKU_OFFLINE_PLATFORM="linux/arm64", PLATFORM="linux/arm64")
+        calls = self.log.read_text().splitlines()
+        self.assertEqual(sum("build --platform linux/arm64 " in line for line in calls), 3)
+        self.assertEqual(sum("pull --platform linux/arm64 " in line for line in calls), 2)
+        self.assertEqual(sum(line.startswith("image inspect --platform linux/arm64 ") for line in calls), 5)
+        self.assertTrue(any(line.startswith("image save --platform linux/arm64 ") for line in calls))
+        self.assertIn("platform: linux/arm64", (root / "compose.yaml").read_text())
+        self.assertEqual({line.split()[1] for line in (root / "images.lock").read_text().splitlines()},
+                         {"linux/arm64"})
+
+        self.assertEqual(self.run_installer(root, "init").returncode, 0)
+        self.log.write_text("")
+        result = self.run_installer(root, "install", ENGINE="linux/amd64")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("linux/arm64", result.stderr)
+        self.assertNotIn("image load", self.log.read_text())
+
+        for action in ("install", "restart"):
+            with self.subTest(action=action):
+                self.log.write_text("")
+                result = self.run_installer(root, action, ENGINE="linux/arm64", PLATFORM="linux/arm64")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                calls = self.log.read_text()
+                self.assertEqual(calls.count("image load"), int(action == "install"))
+                self.assertIn("--pull never --no-build --wait", calls)
 
     def test_install_loads_once_and_restart_waits_without_pulling_or_building(self):
         root = self.initialized()
@@ -129,6 +167,11 @@ esac
             self.assertEqual("--force-recreate" in up, action == "restart")
             self.assertEqual(before, (root / ".env").read_bytes())
             self.log.write_text("")
+
+    def test_install_accepts_older_docker_config_defaults(self):
+        result = self.run_installer(self.initialized(), "install",
+                                    CONFIG_DEFAULTS=' {"Hostname":"","AttachStdin":false}')
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_missing_or_replaced_images_block_restart_without_network_access(self):
         root = self.initialized()

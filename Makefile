@@ -112,6 +112,7 @@ run: build
 # Run tests
 test:
 	bash scripts/docker-entrypoint_test.sh
+	python3 -B -m unittest discover -s scripts -p test_offline.py
 	go test -v ./...
 
 # Generate reviewed metadata + protocol overrides, then verify every model.

@@ -1,13 +1,18 @@
 [Unit]
 Description=Milku knowledge base server
 After=network.target
+StartLimitIntervalSec=10min
+StartLimitBurst=3
 
 [Service]
+Type=notify
+TimeoutStartSec=10min
 User=milku
 Group=milku
 WorkingDirectory=/var/lib/milku
 ExecStart=/opt/milku/run
 Restart=on-failure
+RestartPreventExitStatus=78
 RestartSec=5
 KillMode=mixed
 TimeoutStopSec=90

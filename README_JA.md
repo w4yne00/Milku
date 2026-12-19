@@ -58,6 +58,8 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 
 ## クイックスタート
 
+**Milku のオフライン検証**　Ubuntu 24.04 LTS x86_64 では[ネイティブ .deb のインストール手順（中国語）](./deploy/deb/README.md)を参照してください。インストール先に Docker は不要です。Linux x86_64 および Kylin V10 ARM64 向けのコンテナ版は[オフライン Docker 手順（中国語）](./deploy/offline/README.md)を、配布範囲は[初版の計画](https://github.com/w4yne00/Milku/issues/1)を参照してください。
+
 <table>
   <tr>
     <td width="33%" valign="top">
@@ -88,7 +90,7 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 
 [Docker](https://www.docker.com/)、[Docker Compose](https://docs.docker.com/compose/)、[Git](https://git-scm.com/) が必要です。
 
-既定の Compose 設定は上流の WeKnora イメージを取得します。Milku のオフライン検証には以下の手順を省き、[Linux x86_64 および Kylin V10 ARM64 向けのパッケージ作成・インストール手順（中国語）](./deploy/offline/README.md)を使用してください。配布範囲は[初版の計画](https://github.com/w4yne00/Milku/issues/1)を参照してください。
+既定の Compose 設定は上流の WeKnora イメージを取得します。
 
 ```bash
 git clone https://github.com/w4yne00/Milku.git

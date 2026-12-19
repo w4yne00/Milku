@@ -1,6 +1,9 @@
 #!/bin/bash
 # Download to a private apt cache. Do not install or update host packages.
 set -euo pipefail
+umask 022
+export LC_ALL=C
+here=$(cd "$(dirname "$0")" && pwd)
 cd "${1:?provide an empty work directory}"
 mkdir -p lists/partial deps/partial pkgs native
 touch empty
@@ -33,10 +36,13 @@ apt-get --no-install-recommends --download-only -y install \
     libhyphen0 libnotify4 libegl1 libgles2 libsoup-3.0-0 liblcms2-2 libxtst6 ffmpeg qpdf \
     libzstd1 libgdbm6t64 libsharpyuv0 libgstreamer-plugins-bad1.0-0 \
     libgstreamer-plugins-good1.0-0 libvpx9 libgdk-pixbuf-2.0-0 libx264-164 openssl \
-    ca-certificates libgraphene-1.0-0 libwayland-server0
+    ca-certificates libgraphene-1.0-0 libwayland-server0 openjdk-17-jre-headless
 search=postgresql-17-pg-search_0.25.11-1PARADEDB-noble_amd64.deb
 curl -fsSL --retry 3 "https://github.com/paradedb/paradedb/releases/download/v0.25.11/$search" -o "pkgs/$search"
 echo "94115981342103331904768cd9c7bdadb4ea2329ae7c0a6df61695e30e26e8f4  pkgs/$search" | sha256sum -c -
+# Compare the entire dependency set, including transitive additions and removals.
+sha256sum deps/*.deb "pkgs/$search" > packages.sha256
+diff -u "$here/native.sha256" packages.sha256
 for package in deps/*.deb "pkgs/$search"; do
     dpkg-deb -x "$package" native
 done

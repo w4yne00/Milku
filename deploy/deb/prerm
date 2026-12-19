@@ -1,8 +1,20 @@
 #!/bin/sh
 set -eu
-if [ -d /run/systemd/system ]; then
-    systemctl stop milku.service
-    if [ "$1" = remove ]; then
-        systemctl disable milku.service
+case "$1" in
+    remove|upgrade|failed-upgrade|deconfigure) ;;
+    *) exit 0 ;;
+esac
+if [ -d /run/systemd/system ] && systemctl --quiet is-active milku.service; then
+    deb-systemd-invoke stop milku.service
+    if systemctl --quiet is-active milku.service; then
+        echo "Milku is still active. Stop it before continuing." >&2
+        exit 1
     fi
+    touch /run/milku.was-active
+fi
+# Also cover foreground instances and units still starting up.
+lock=/var/lib/milku/run.lock
+if [ -e "$lock" ] && ! runuser -u milku -- flock -n "$lock" true; then
+    echo "Stop the running Milku instance before changing the package." >&2
+    exit 1
 fi

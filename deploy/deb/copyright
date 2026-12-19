@@ -1,0 +1,54 @@
+Milku native distribution for Ubuntu 24.04 amd64
+https://github.com/w4yne00/Milku
+
+The application license follows this index. Additional notices, license texts
+and the two MPL source archives are in /opt/milku/app/THIRD_PARTY_NOTICES.md
+and /opt/milku/app/licenses/. This package uses an offline resource adapter
+in place of RapidOCR 3.10.0's utils/download_file.py. The adapter, listener
+and launcher changes are in deploy/deb/ in the Milku source tree.
+
+In /opt/milku/share/doc/:
+
+  packages.sha256 and native.tsv identify the input archives, their binary
+  versions and corresponding source package versions. The input list also
+  includes build dependencies whose files were not installed. See each
+  <package>/copyright for notices. To obtain source on a connected machine,
+  enable matching deb-src entries and run
+
+      apt-get source --download-only 'source=source_version'
+
+  Use Ubuntu noble, noble-updates and noble-security (main and universe)
+  for Ubuntu inputs. Historical source records are available at
+  https://launchpad.net/ubuntu/+source/<source>/<source_version>.
+  For pgdg packages use https://apt.postgresql.org/pub/repos/apt noble-pgdg
+  main or https://apt-archive.postgresql.org/. For the Debian compatibility
+  libraries see compat.tsv, compat/<package>/copyright and
+  https://snapshot.debian.org/package/<source>/<source_version>/.
+
+  The pg_search extension comes from the ParadeDB v0.25.11 release.
+  Its GNU AGPL v3 text is in postgresql-17-pg-search/LICENSE.
+  Binary release: https://github.com/paradedb/paradedb/releases/tag/v0.25.11
+  Source and build files:
+  https://github.com/paradedb/paradedb/tree/e66d6b01be8054694d18b1132d8300223f379ac4
+  https://github.com/paradedb/paradedb/archive/e66d6b01be8054694d18b1132d8300223f379ac4.tar.gz
+
+  See images.txt for image IDs and assets.sha256 for extracted inputs
+  before packaging changes. Python distributions retain *.dist-info
+  metadata in /opt/milku/lib/python3.10/site-packages. See docreader/uv.lock
+  in the Milku source tree for versions and checksums.
+
+  CPython 3.10.18: https://github.com/python/cpython/tree/v3.10.18
+  gRPC health probe: https://github.com/grpc-ecosystem/grpc-health-probe/tree/v0.4.24
+  Jieba dictionaries: https://github.com/yanyiwu/gojieba/tree/v1.4.7
+  DuckDB extensions: https://github.com/duckdb/duckdb-excel and
+  https://github.com/duckdb/duckdb-spatial. See the adjacent .info files
+  for the extension revisions and /opt/milku/share/duckdb.sha256 for hashes.
+  BrowserSkill 0.4.1: /opt/milku/browserskill/BrowserSkill-LICENSE
+  https://github.com/Tencent/BrowserSkill/tree/b8f2d4f0fa35c8c7c866229e1cf3b3329ae39de5
+  Playwright 1.55.0, WebKit build 2203 (WPE), patches and upstream baseline:
+  https://github.com/microsoft/playwright/tree/v1.55.0/browser_patches/webkit
+  https://github.com/WebKit/WebKit/tree/153da00a252619799ba4b32cd0ac6c5b8faf6a35
+  https://webkit.org/licensing-webkit/
+
+Application license and notices
+-------------------------------

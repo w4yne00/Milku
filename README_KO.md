@@ -68,6 +68,8 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 
 ## 시작하기
 
+**Milku 오프라인 검증**　Ubuntu 24.04 LTS x86_64에서는 [네이티브 .deb 설치 가이드(중국어)](./deploy/deb/README.md)를 따르세요. 설치 대상 서버에는 Docker가 필요하지 않습니다. Linux x86_64 및 Kylin V10 ARM64용 컨테이너 패키지는 [오프라인 Docker 설치 가이드(중국어)](./deploy/offline/README.md)를, 배포 범위는 [첫 릴리스 계획](https://github.com/w4yne00/Milku/issues/1)을 참고하세요.
+
 <table>
   <tr>
     <td width="33%" valign="top">
@@ -98,7 +100,7 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 
 [Docker](https://www.docker.com/), [Docker Compose](https://docs.docker.com/compose/), [Git](https://git-scm.com/)이 필요합니다.
 
-기본 Compose 구성은 업스트림 WeKnora 이미지를 가져옵니다. Milku 오프라인 검증 시 아래 온라인 절차를 건너뛰고 [Linux x86_64 및 Kylin V10 ARM64 패키지 생성 및 설치 가이드(중국어)](./deploy/offline/README.md)를 따르세요. 배포 범위는 [첫 릴리스 계획](https://github.com/w4yne00/Milku/issues/1)을 참고하세요.
+기본 Compose 구성은 업스트림 WeKnora 이미지를 가져옵니다.
 
 ```bash
 git clone https://github.com/w4yne00/Milku.git

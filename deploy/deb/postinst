@@ -1,0 +1,94 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    configure) ;;
+    abort-upgrade|abort-remove|abort-deconfigure)
+        if [ -f /run/milku.was-active ]; then
+            deb-systemd-invoke start milku.service
+            rm -f /run/milku.was-active
+        fi
+        exit 0 ;;
+    *) exit 0 ;;
+esac
+if ! id milku >/dev/null 2>&1; then
+    useradd --system --user-group --home-dir /var/lib/milku --no-create-home --shell /usr/sbin/nologin milku
+fi
+# Only the dedicated, locked service account may read the configuration.
+uid=$(id -u milku)
+gid=$(id -g milku)
+if [ "$uid" -eq 0 ] || [ "$gid" -eq 0 ] || [ "$(id -Gn milku)" != milku ] ||
+    [ "$(getent passwd milku | cut -d: -f6-7)" != /var/lib/milku:/usr/sbin/nologin ] ||
+    [ "$(LC_ALL=C passwd -S milku | cut -d ' ' -f2)" != L ] ||
+    [ -n "$(getent group milku | cut -d: -f4)" ] ||
+    [ "$(getent passwd | awk -F: -v uid="$uid" -v gid="$gid" '$3 == uid || $4 == gid {print $1}')" != milku ]; then
+    echo "Milku requires a locked, non-login milku account and private milku group." >&2
+    exit 1
+fi
+if [ -L /var/lib/milku ] || [ -L /etc/milku ]; then
+    echo "Milku state and configuration directories must not be symlinks." >&2
+    exit 1
+fi
+if [ ! -d /var/lib/milku ]; then install -d -o milku -g milku -m 700 /var/lib/milku; fi
+if [ ! -d /etc/milku ]; then install -d -o root -g milku -m 750 /etc/milku; fi
+if [ "$(stat -c '%U:%G:%a' /var/lib/milku)" != milku:milku:700 ] ||
+    [ "$(stat -c '%U:%G:%a' /etc/milku)" != root:milku:750 ]; then
+    echo "Expected /var/lib/milku milku:milku 0700 and /etc/milku root:milku 0750." >&2
+    exit 1
+fi
+config=/etc/milku/milku.env
+if [ ! -e "$config" ] && [ ! -L "$config" ]; then
+    if [ -n "${2:-}" ] || [ -e /var/lib/milku-recovery/milku.env ] ||
+        [ -n "$(find /var/lib/milku -mindepth 1 -print -quit)" ]; then
+        echo "Restore the matching $config (root:milku 0640) from backup or /var/lib/milku-recovery/milku.env before configuring Milku." >&2
+        exit 1
+    fi
+    tmp=$(mktemp /etc/milku/milku.env.XXXXXXXX)
+    trap 'rm -f "$tmp"' EXIT
+    secret() { od -An -N "$1" -tx1 /dev/urandom | tr -d ' \n'; }
+    {
+        echo 'WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL='
+        echo 'SSRF_WHITELIST_EXTRA='
+        echo "SYSTEM_AES_KEY=$(secret 16)"
+        for key in JWT_SECRET SYSTEM_SIGNING_KEY DB_PASSWORD REDIS_PASSWORD GRPC_AUTH_TOKEN; do
+            echo "$key=$(secret 32)"
+        done
+    } > "$tmp"
+    chown root:milku "$tmp"
+    chmod 640 "$tmp"
+    mv -T "$tmp" "$config"
+    trap - EXIT
+fi
+if [ -L "$config" ] || [ ! -f "$config" ] || [ "$(stat -c '%U:%G:%a:%h' "$config")" != root:milku:640:1 ]; then
+    echo "Expected $config to be a regular file owned by root:milku with mode 0640." >&2
+    exit 1
+fi
+runuser -u milku -- env -i PATH=/usr/bin:/bin /opt/milku/run --check-env
+# PostgreSQL uses the system timezone directory. Minimal Ubuntu omits tzdata.
+if [ ! -e /usr/share/zoneinfo/UTC ] && [ ! -L /usr/share/zoneinfo/UTC ]; then
+    mkdir -p /usr/share/zoneinfo
+    ln -s /opt/milku/share/UTC /usr/share/zoneinfo/UTC
+fi
+# LibreOffice's liblangtag reads both the language registry and CLDR tables.
+for src in /opt/milku/share/liblangtag/*.xml /opt/milku/share/liblangtag/common/*/*.xml; do
+    dest=/usr/${src#/opt/milku/}
+    if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+        mkdir -p "${dest%/*}"
+        ln -s "$src" "$dest"
+    fi
+done
+deb-systemd-helper unmask milku.service
+if [ -z "${2:-}" ] && [ "$(readlink /etc/systemd/system/milku.service || :)" != /dev/null ]; then
+    deb-systemd-helper enable milku.service
+else
+    # Older packages did not track enablement with deb-systemd-helper.
+    deb-systemd-helper update-state milku.service
+fi
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    if [ -z "${2:-}" ] || [ -f /run/milku.was-active ]; then
+        deb-systemd-invoke start milku.service
+        rm -f /run/milku.was-active
+    fi
+else
+    echo 'No running systemd. Use runuser -u milku -- /opt/milku/run to start in the foreground.'
+fi

@@ -1,0 +1,48 @@
+#!/bin/sh
+set -eu
+if ! id milku >/dev/null 2>&1; then
+    useradd --system --user-group --home-dir /var/lib/milku --no-create-home --shell /usr/sbin/nologin milku
+elif [ "$(id -u milku)" = 0 ] || [ "$(id -gn milku)" != milku ] || [ "$(getent passwd milku | cut -d: -f6)" != /var/lib/milku ]; then
+    echo "Existing milku account conflicts with the service user." >&2
+    exit 1
+fi
+install -d -o milku -g milku -m 700 /var/lib/milku
+install -d -o root -g milku -m 750 /etc/milku
+# PostgreSQL uses the system timezone directory. Minimal Ubuntu omits tzdata.
+if [ ! -e /usr/share/zoneinfo/UTC ] && [ ! -L /usr/share/zoneinfo/UTC ]; then
+    mkdir -p /usr/share/zoneinfo
+    ln -s /opt/milku/share/UTC /usr/share/zoneinfo/UTC
+fi
+# LibreOffice's liblangtag reads both the language registry and CLDR tables.
+for src in /opt/milku/share/liblangtag/*.xml /opt/milku/share/liblangtag/common/*/*.xml; do
+    dest=/usr/${src#/opt/milku/}
+    if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+        mkdir -p "${dest%/*}"
+        ln -s "$src" "$dest"
+    fi
+done
+if [ ! -f /etc/milku/milku.env ]; then
+    if [ -e /var/lib/milku/postgres/PG_VERSION ]; then
+        echo "Restore /etc/milku/milku.env from backup before starting Milku." >&2
+        exit 1
+    fi
+    umask 077
+    secret() { od -An -N "$1" -tx1 /dev/urandom | tr -d ' \n'; }
+    {
+        echo 'WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL='
+        echo 'SSRF_WHITELIST_EXTRA='
+        echo "SYSTEM_AES_KEY=$(secret 16)"
+        for key in JWT_SECRET SYSTEM_SIGNING_KEY DB_PASSWORD REDIS_PASSWORD GRPC_AUTH_TOKEN; do
+            echo "$key=$(secret 32)"
+        done
+    } > /etc/milku/milku.env.new
+    chown root:milku /etc/milku/milku.env.new
+    chmod 640 /etc/milku/milku.env.new
+    mv /etc/milku/milku.env.new /etc/milku/milku.env
+fi
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemctl enable --now milku.service
+else
+    echo 'No running systemd. Use runuser -u milku -- /opt/milku/run to start in the foreground.'
+fi

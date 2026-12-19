@@ -1,0 +1,19 @@
+[Unit]
+Description=Milku knowledge base server
+After=network.target
+
+[Service]
+User=milku
+Group=milku
+WorkingDirectory=/var/lib/milku
+ExecStart=/opt/milku/run
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=90
+PrivateTmp=true
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

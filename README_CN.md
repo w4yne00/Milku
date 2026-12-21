@@ -58,6 +58,8 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 
 ## 快速开始
 
+**Milku 离线验证**　Ubuntu 24.04 LTS x86_64 请按[原生 .deb 安装说明](./deploy/deb/README.md)操作，目标机无需 Docker。Linux x86_64 和麒麟 V10 ARM64 的容器包见[离线 Docker 安装说明](./deploy/offline/README.md)。交付范围见[首版方案](https://github.com/w4yne00/Milku/issues/1)。
+
 <table>
   <tr>
     <td width="33%" valign="top">
@@ -88,7 +90,7 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 
 需要 [Docker](https://www.docker.com/)、[Docker Compose](https://docs.docker.com/compose/) 与 [Git](https://git-scm.com/)。
 
-默认 Compose 配置拉取上游 WeKnora 镜像。验证 Milku 离线首装请使用 [Linux x86_64 和麒麟 V10 ARM64 打包与安装说明](./deploy/offline/README.md)，跳过下面的联网步骤。交付范围见[首版方案](https://github.com/w4yne00/Milku/issues/1)。
+默认 Compose 配置拉取上游 WeKnora 镜像。
 
 ```bash
 git clone https://github.com/w4yne00/Milku.git

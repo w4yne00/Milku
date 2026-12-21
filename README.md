@@ -58,6 +58,8 @@ Beyond the three modes:
 
 ## Quick Start
 
+**Offline Milku validation.** On Ubuntu 24.04 LTS x86_64, follow the [native .deb guide](./deploy/deb/README.md). The target host needs no Docker. For the container packages on Linux x86_64 or Kylin V10 ARM64, see the [offline Docker guide](./deploy/offline/README.md). Both guides are in Chinese. See the [first release plan](https://github.com/w4yne00/Milku/issues/1) for scope.
+
 <table>
   <tr>
     <td width="33%" valign="top">
@@ -88,7 +90,7 @@ Beyond the three modes:
 
 Requires [Docker](https://www.docker.com/), [Docker Compose](https://docs.docker.com/compose/) and [Git](https://git-scm.com/).
 
-The default Compose configuration pulls upstream WeKnora images. For offline Milku validation, follow the [Linux x86_64 and Kylin V10 ARM64 packaging and installation guide](./deploy/offline/README.md) (in Chinese) and skip the online steps below. See the [first release plan](https://github.com/w4yne00/Milku/issues/1) for scope.
+The default Compose configuration pulls upstream WeKnora images.
 
 ```bash
 git clone https://github.com/w4yne00/Milku.git

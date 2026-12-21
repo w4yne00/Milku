@@ -1,0 +1,44 @@
+#!/bin/sh
+set -eu
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+    rm -f /run/milku.was-active
+    if [ "$1" = remove ]; then
+        deb-systemd-helper mask milku.service
+    else
+        deb-systemd-helper purge milku.service
+        deb-systemd-helper unmask milku.service
+    fi
+    if [ "$(readlink /usr/share/zoneinfo/UTC || :)" = /opt/milku/share/UTC ]; then
+        unlink /usr/share/zoneinfo/UTC
+    fi
+    for dest in /usr/share/liblangtag/*.xml /usr/share/liblangtag/common/*/*.xml; do
+        if [ "$(readlink "$dest" || :)" = "/opt/milku/${dest#/usr/}" ]; then
+            unlink "$dest"
+        fi
+    done
+    if [ -d /run/systemd/system ]; then systemctl daemon-reload; fi
+fi
+
+config=/etc/milku/milku.env
+saved=/var/lib/milku-recovery/milku.env
+if [ "$1" = purge ] && [ -e "$config" ]; then
+    if [ -L /etc/milku ] || [ -L "$config" ] || [ ! -f "$config" ] ||
+        [ -L /var/lib/milku ] || [ ! -d /var/lib/milku ] || [ -L /var/lib/milku-recovery ]; then
+        echo "Cannot verify Milku state or configuration. Back up the matching data and keys before purging." >&2
+        exit 1
+    fi
+    state=$(find /var/lib/milku -mindepth 1 -print -quit)
+    if [ -n "$state" ]; then
+        install -d -o root -g root -m 700 /var/lib/milku-recovery
+        if [ ! -e "$saved" ] && [ ! -L "$saved" ]; then
+            install -o root -g root -m 600 "$config" "$saved"
+        fi
+        if [ -L "$saved" ] || [ ! -f "$saved" ] || ! cmp -s "$config" "$saved"; then
+            echo "Cannot replace $saved. Archive it separately before retrying purge." >&2
+            exit 1
+        fi
+        echo "Retained Milku data and account. Restore $saved to $config (root:milku 0640) before reinstalling." >&2
+    fi
+    unlink "$config"
+    rmdir --ignore-fail-on-non-empty /etc/milku
+fi
